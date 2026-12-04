@@ -1,4 +1,4 @@
-ObjectExchange includes sources derived from the Visualization Toolkit (VTK).
+ParallelCommunicator includes sources derived from the Visualization Toolkit (VTK).
 Those sources remain under the BSD-3-Clause terms below.
 
 Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen

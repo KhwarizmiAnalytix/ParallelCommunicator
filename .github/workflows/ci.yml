@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  setup-helpers:
+    name: Setup helpers / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: CMake setup helper tests
+        run: python -m unittest discover -s Testing/CMake -p "test_*.py" -v
+      - name: Bazel setup helper tests
+        run: python -m unittest discover -s Testing/Bazel -p "test_*.py" -v
+
+  configure:
+    name: Configure / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ninja
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
+      - name: Install Ninja
+        if: runner.os == 'macOS'
+        run: brew install ninja cmake
+      - name: Configure
+        run: python3 Scripts/setup.py config --compiler=default --source-dir . --build-dir build --generator Ninja --build-type=Debug --testing=ON --mpi=OFF

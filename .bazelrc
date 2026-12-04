@@ -1,0 +1,14 @@
+# Bzlmod only. Do not set --enable_workspace.
+
+common --enable_platform_specific_config
+common --lockfile_mode=error
+
+# C++20 by default (mirrors PARALLEL_COMMUNICATOR_CXX_STANDARD=20).
+build:linux --cxxopt=-std=c++20 --host_cxxopt=-std=c++20
+build:macos --cxxopt=-std=c++20 --host_cxxopt=-std=c++20
+build:windows --cxxopt=/std:c++20 --host_cxxopt=/std:c++20
+
+# Select the project standard with --define=parallel_communicator_cxx_standard=17
+# (or 23). Enable MPI sources with --define=parallel_communicator_enable_mpi=true
+# once an MPI toolchain is wired. Shared output:
+# --define=build_shared_libs=true

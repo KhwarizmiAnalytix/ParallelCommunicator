@@ -1,6 +1,6 @@
-# ObjectExchange functionality
+# ParallelCommunicator functionality
 
-This file is the class-by-class map of the sources in this repository, and how they differ from VTK 9.7.2. The contract for pricing code is in the [README](../README.md): send pricing objects and numeric arrays, not images or meshes.
+This file is the class-by-class map of the sources in this repository, and how they differ from VTK 9.7.2. The contract for pricing code is in the [README](../README.md): send pricing objects and numeric arrays, not images or meshes. Those sources now live under `include/<module>/` and `src/<module>/` (`core`, `system`, `mpi`, `diy`, `mpi4py`) instead of the old module directories.
 
 `Library/` in PRETORIAN is the quantitative system: dates, market data, instruments, analytics, PDEs, random numbers, and the shared-memory runtime. `Parallel/` is the distributed-process runtime. It was ported from the Visualization Toolkit (VTK) and renamed into the XSIGMA module system. It does not price instruments. It moves bytes, ranks, and callbacks between processes, and it supplies the sockets and filesystem primitives those processes use.
 
@@ -61,11 +61,11 @@ The socket controller is the non-MPI path: one process listens, the other connec
 
 | Class | Role |
 | --- | --- |
-| `xsigmaMPIController` | `MPI_Init` / `MPI_Finalize`, single- and multiple-method launch, duplicate communicator for RMIs so user tags and internal tags do not interfere |
-| `xsigmaMPICommunicator` | Collectives and point-to-point on an `MPI_Comm`, including non-blocking requests (`xsigmaMPICommunicatorOpaqueRequest`) |
-| `xsigmaMPI.h` | Opaque wrappers for `MPI_Comm`, requests, receive bookkeeping, and file handles |
-| `xsigmaMPIUtilities` | `Printf` and `SynchronizedPrintf` so ranks do not interleave console output |
-| `xsigmaMPIEventLog` | MPI event timing log |
+| `mpi_controller` | `MPI_Init` / `MPI_Finalize`, single- and multiple-method launch, duplicate communicator for RMIs so user tags and internal tags do not interfere |
+| `mpi_communicator` | Collectives and point-to-point on an `MPI_Comm`, including non-blocking requests (`mpi_communicator_opaque_request`) |
+| `mpi_handles.h` | Opaque wrappers for `MPI_Comm`, requests, receive bookkeeping, and file handles |
+| `mpi_utilities` | `print` and `synchronized_print` so ranks do not interleave console output |
+| `mpi_event_log` | MPI event timing log |
 
 `Initialize` must be called once, by every rank, before any MPI traffic. Controllers created afterwards pick up the existing ranks. `Finalize` must run before the process exits if this controller performed the init. `CreateSubController` duplicates the user communicator and gives the duplicate a new MPI context.
 
@@ -77,11 +77,11 @@ DIY2 is the block-decomposition library VTK uses for distributed filters. This m
 
 `diy_explicit_assigner` is a `diy::StaticAssigner` for the case where each rank owns an arbitrary number of blocks, rather than a round-robin or equal split. It can pad the global block count to a power of two.
 
-`diy_utilitiesCleanup` finalizes an MPI controller that this module itself created.
+`diy_utilities_cleanup` finalizes an MPI controller that this module itself created.
 
 ### Parallel/MPI4Py — `XSIGMA::ParallelMPI4Py`
 
-`xsigmaMPI4PyCommunicator` converts an `xsigmaMPICommunicator` to an mpi4py communicator (`ConvertToPython`) and the other way (`ConvertToXSIGMA`). It exists so wrapped Python and native MPI ranks can share one communicator. The module is excluded unless Python wrapping is on.
+`mpi4py_communicator` converts an `mpi_communicator` to an mpi4py communicator (`convert_to_python`) and the other way (`convert_from_python`). It exists so wrapped Python and native MPI ranks can share one communicator. The module is excluded unless Python wrapping is on.
 
 ### Parallel/System — `XSIGMA::System`
 
@@ -119,13 +119,13 @@ The port kept VTK’s types and renamed them. Core types mostly became `snake_ca
 | `parallel_sub_group` | `vtkSubGroup` | `Parallel/Core` |
 | `parallel_threaded_task_queue` | removed from `Parallel/Core`; shared-memory queues live with SMP | `Common/Core` (`vtkThreadedCallbackQueue`) |
 | `bounding_box` | `vtkBoundingBox` | `Common/DataModel` |
-| `xsigmaMPICommunicator` | `vtkMPICommunicator` | `Parallel/MPI` |
-| `xsigmaMPIController` | `vtkMPIController` | `Parallel/MPI` |
-| `xsigmaMPIEventLog` | `vtkMPIEventLog` | `Parallel/MPI` |
-| `xsigmaMPIUtilities` | `vtkMPIUtilities` | `Parallel/MPI` |
+| `mpi_communicator` | `vtkMPICommunicator` | `Parallel/MPI` |
+| `mpi_controller` | `vtkMPIController` | `Parallel/MPI` |
+| `mpi_event_log` | `vtkMPIEventLog` | `Parallel/MPI` |
+| `mpi_utilities` | `vtkMPIUtilities` | `Parallel/MPI` |
 | `diy_utilities` | `vtkDIYUtilities` | `Parallel/DIY` |
 | `diy_explicit_assigner` | `vtkDIYExplicitAssigner` | `Parallel/DIY` |
-| `xsigmaMPI4PyCommunicator` | `vtkMPI4PyCommunicator` | `Parallel/MPI4Py` |
+| `mpi4py_communicator` | `vtkMPI4PyCommunicator` | `Parallel/MPI4Py` |
 | `system_socket` | `vtkSocket` | `Common/System` |
 | `system_client_socket` | `vtkClientSocket` | `Common/System` |
 | `system_server_socket` | `vtkServerSocket` | `Common/System` |
@@ -163,7 +163,7 @@ These are the functional gaps relative to VTK 9.7.2. They are consequences of dr
 
 The control flow is the VTK one.
 
-1. Build a controller: `parallel_dummy_controller` for one process, `parallel_socket_controller` for a TCP pair, or `xsigmaMPIController` under `mpiexec`.
+1. Build a controller: `parallel_dummy_controller` for one process, `parallel_socket_controller` for a TCP pair, or `mpi_controller` under `mpiexec`.
 2. `Initialize(&argc, &argv)` on every process. Pass the real `argc`/`argv` addresses so an MPI implementation can strip its own arguments.
 3. Either `SetSingleMethod` / `SetSingleProcessObject` and `SingleMethodExecute`, or `SetMultipleMethod(rank, fn, data)` and `MultipleMethodExecute`.
 4. Inside the method, call `GetCommunicator()` and use `Send` / `Receive` or a collective. For variable-length payloads, fill a `parallel_multi_process_stream` and send that.

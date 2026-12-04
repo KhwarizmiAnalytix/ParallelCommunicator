@@ -1,0 +1,57 @@
+"""Supported, documented setup options. Arbitrary build-tool flags are rejected."""
+
+OPTIONS = [
+    {"name": "shared", "cache": "BUILD_SHARED_LIBS", "kind": "bool"},
+    {
+        "name": "compile-commands",
+        "cache": "CMAKE_EXPORT_COMPILE_COMMANDS",
+        "kind": "bool",
+    },
+    {
+        "name": "install-includedir",
+        "cache": "CMAKE_INSTALL_INCLUDEDIR",
+        "kind": "string",
+    },
+    {"name": "install-libdir", "cache": "CMAKE_INSTALL_LIBDIR", "kind": "string"},
+    {"name": "prefix-path", "cache": "CMAKE_PREFIX_PATH", "kind": "string"},
+    {"name": "mpi", "cache": "PARALLEL_COMMUNICATOR_ENABLE_MPI", "kind": "bool"},
+    {"name": "diy", "cache": "PARALLEL_COMMUNICATOR_ENABLE_DIY", "kind": "bool"},
+    {
+        "name": "mpi4py",
+        "cache": "PARALLEL_COMMUNICATOR_ENABLE_MPI4PY",
+        "kind": "bool",
+    },
+    {
+        "name": "xsigma-dir",
+        "cache": "PARALLEL_COMMUNICATOR_XSIGMA_DIR",
+        "kind": "string",
+    },
+    {
+        "name": "cache-backend",
+        "cache": "PARALLEL_COMMUNICATOR_CACHE_BACKEND",
+        "kind": "enum",
+        "choices": ["none", "ccache", "sccache", "buildcache"],
+    },
+    {"name": "cxx-standard", "cache": "PARALLEL_COMMUNICATOR_CXX_STANDARD", "kind": "string"},
+    {"name": "benchmark", "cache": "PARALLEL_COMMUNICATOR_ENABLE_BENCHMARK", "kind": "bool"},
+    {"name": "cache", "cache": "PARALLEL_COMMUNICATOR_ENABLE_CACHE", "kind": "bool"},
+    {"name": "clangtidy", "cache": "PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY", "kind": "bool"},
+    {"name": "coverage", "cache": "PARALLEL_COMMUNICATOR_ENABLE_COVERAGE", "kind": "bool"},
+    {"name": "examples", "cache": "PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES", "kind": "bool"},
+    {"name": "fix", "cache": "PARALLEL_COMMUNICATOR_ENABLE_FIX", "kind": "bool"},
+    {"name": "gtest", "cache": "PARALLEL_COMMUNICATOR_ENABLE_GTEST", "kind": "bool"},
+    {"name": "icecc", "cache": "PARALLEL_COMMUNICATOR_ENABLE_ICECC", "kind": "bool"},
+    {"name": "iwyu", "cache": "PARALLEL_COMMUNICATOR_ENABLE_IWYU", "kind": "bool"},
+    {"name": "sanitizer", "cache": "PARALLEL_COMMUNICATOR_ENABLE_SANITIZER", "kind": "bool"},
+    {"name": "spell", "cache": "PARALLEL_COMMUNICATOR_ENABLE_SPELL", "kind": "bool"},
+    {"name": "testing", "cache": "PARALLEL_COMMUNICATOR_ENABLE_TESTING", "kind": "bool"},
+    {"name": "valgrind", "cache": "PARALLEL_COMMUNICATOR_ENABLE_VALGRIND", "kind": "bool"},
+    {"name": "linker-choice", "cache": "PARALLEL_COMMUNICATOR_LINKER_CHOICE", "kind": "string"},
+    {
+        "name": "lto-mode",
+        "cache": "PARALLEL_COMMUNICATOR_LTO_MODE",
+        "kind": "enum",
+        "choices": ["off", "thin", "full", "ipo", "auto"],
+    },
+    {"name": "sanitizer-types", "cache": "PARALLEL_COMMUNICATOR_SANITIZER_TYPE", "kind": "string"},
+]

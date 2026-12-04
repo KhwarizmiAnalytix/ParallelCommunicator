@@ -1,0 +1,97 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//bazel:parallel_communicator.bzl", "parallel_communicator_copts", "parallel_communicator_defines", "parallel_communicator_linkopts")
+
+package(default_visibility = ["//visibility:public"])
+
+_INCLUDES = [
+    "include/common",
+    "include/core",
+    "include/system",
+    "include/mpi",
+    "include/diy",
+    "include/mpi4py",
+]
+
+_EXPORTS = select({
+    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_SHARED_DEFINE"],
+    "//conditions:default": ["PARALLEL_COMMUNICATOR_STATIC_DEFINE"],
+})
+
+_BUILDING_SYSTEM = select({
+    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_SYSTEM"],
+    "//conditions:default": [],
+})
+
+_BUILDING_CORE = select({
+    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_CORE"],
+    "//conditions:default": [],
+})
+
+_BUILDING_DIY = select({
+    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_DIY"],
+    "//conditions:default": [],
+})
+
+cc_library(
+    name = "ParallelSystem",
+    srcs = glob(
+        ["src/system/*.cxx"],
+        exclude = ["src/system/system_socket_collection.cxx"],
+    ),
+    hdrs = glob(["include/system/*.h"]) + [
+        "include/common/parallel_communicator_export.h",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines() + _EXPORTS,
+    includes = _INCLUDES,
+    linkopts = parallel_communicator_linkopts(),
+    linkstatic = select({
+        "//bazel:shared_libs": False,
+        "//conditions:default": True,
+    }),
+    local_defines = _BUILDING_SYSTEM,
+)
+
+cc_library(
+    name = "ParallelCore",
+    srcs = glob(["src/core/*.cxx"]),
+    hdrs = glob([
+        "include/core/*.h",
+        "include/core/*.hxx",
+    ]) + ["include/common/parallel_communicator_export.h"],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines() + _EXPORTS,
+    includes = _INCLUDES,
+    linkopts = parallel_communicator_linkopts(),
+    linkstatic = select({
+        "//bazel:shared_libs": False,
+        "//conditions:default": True,
+    }),
+    local_defines = _BUILDING_CORE,
+    deps = [":ParallelSystem"],
+)
+
+cc_library(
+    name = "ParallelDIY",
+    srcs = glob(["src/diy/*.cxx"]),
+    hdrs = glob(["include/diy/*.h"]) + [
+        "include/common/parallel_communicator_export.h",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines() + _EXPORTS + ["DIY_NO_THREADS"],
+    includes = _INCLUDES,
+    linkstatic = select({
+        "//bazel:shared_libs": False,
+        "//conditions:default": True,
+    }),
+    local_defines = _BUILDING_DIY,
+    deps = [":ParallelCore"],
+)
+
+cc_library(
+    name = "ParallelCommunicator",
+    deps = [
+        ":ParallelCore",
+        ":ParallelSystem",
+    ],
+)

@@ -1,0 +1,34 @@
+# Host config for coverage-tool
+# https://github.com/KhwarizmiAnalytix/coverage-tool
+
+[coverage]
+filter = "."
+source_folder = "."
+output_format = "html-and-json"
+coverage_report_dir = "coverage_report"
+# Without this, coverage-tool's discover_modules() treats every immediate
+# source subdirectory (include/) as its own "module", each
+# expected to have its own lib<module>.* + <module>CxxTests binary (XSigma's
+# per-module Library/<Name> convention). ParallelCommunicator builds one flat
+# libParallelCommunicator.* + ParallelCommunicatorCxxTests, so on the Clang/LLVM coverage path this
+# silently produced "Library not found for module X, skipping" for every
+# subdirectory and an empty report. The GCC/lcov backend ignores `modules`
+# entirely (whole-build-dir capture), which is why CI (gcc) never caught this.
+modules = ["ParallelCore", "ParallelSystem"]
+
+[coverage.gcc]
+# coverage-tool's defaults plus "inconsistent": GCC 15 + lcov 2.x report
+# mismatched function end lines for gtest TEST bodies, which is a gcov
+# data quirk rather than a coverage gap.
+lcov_ignore_errors = ["mismatch", "negative", "gcov", "inconsistent"]
+
+[coverage.exclude]
+patterns = [
+    "*ThirdParty*",
+    "*Testing*",
+    "/usr/*",
+]
+llvm_ignore_regex = [
+    ".*Testing[/\\\\].*",
+    ".*ThirdParty[/\\\\].*",
+]
