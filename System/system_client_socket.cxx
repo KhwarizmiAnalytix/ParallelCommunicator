@@ -1,0 +1,48 @@
+
+#include "system_client_socket.h"
+
+#include "Core/util/exception.h"
+
+namespace xsigma
+{
+MACRO_CORE_STANDARD_NEW(system_client_socket);
+
+//-----------------------------------------------------------------------------
+system_client_socket::system_client_socket()
+{
+    this->ConnectingSide = false;
+}
+
+//-----------------------------------------------------------------------------
+system_client_socket::~system_client_socket() = default;
+
+//-----------------------------------------------------------------------------
+int system_client_socket::ConnectToServer(const char* hostName, int port)
+{
+    if (this->SocketDescriptor != -1)
+    {
+        XSIGMA_LOG_WARNING("Client connection already exists. Closing it.");
+        this->CloseSocket(this->SocketDescriptor);
+        this->SocketDescriptor = -1;
+    }
+
+    this->SocketDescriptor = this->CreateSocket();
+    if (this->SocketDescriptor == -1)
+    {
+        XSIGMA_THROW("Failed to create socket.");
+        return -1;
+    }
+
+    if (this->Connect(this->SocketDescriptor, hostName, port) == -1)
+    {
+        this->CloseSocket(this->SocketDescriptor);
+        this->SocketDescriptor = -1;
+
+        XSIGMA_THROW("Failed to connect to server " << hostName << ":" << port);
+        return -1;
+    }
+
+    this->ConnectingSide = true;
+    return 0;
+}
+}  // namespace xsigma
