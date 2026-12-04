@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cmath>
 
-namespace xsigma
+namespace parallel_communicator
 {
 // ---------------------------------------------------------------------------
 namespace
@@ -527,4 +527,4 @@ int64_t bounding_box::ComputeDivisions(int64_t totalBins, double bounds[6], int 
 //   update the bounding interval in that direction based on intersection
 //   of the plane with the four edges
 
-}  // namespace xsigma
+}  // namespace parallel_communicator

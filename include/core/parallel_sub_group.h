@@ -3,32 +3,22 @@
 /**
  * @class   parallel_sub_group
  * @brief   scalable collective communication for a
- *      subset of members of a parallel XSIGMA application
+ *      subset of members of a parallel application
  *
  *
  *     This class provides scalable broadcast, reduce, etc. using
  *     only a parallel_multi_process_controller. It does not require MPI.
- *     Users are xsigmaPKdTree and xsigmaDistributedDataFilter.
- *
- * @attention
- * This class will be deprecated soon.  Instead of using this class, use the
- * collective and subgrouping operations now built into
- * parallel_multi_process_controller.  The only reason this class is not deprecated
- * already is because xsigmaPKdTree relies heavily on this class in ways that are
- * not easy to work around.  Since xsigmaPKdTree is due for a major overhaul
- * anyway, we are leaving things the way they are for now.
- *
- * @sa
- *      xsigmaPKdTree xsigmaDistributedDataFilter
+ *     Prefer the collectives on parallel_multi_process_controller.
+ *     This class addresses a contiguous range of ranks.
  */
 
 #ifndef parallel_sub_group_h
 #define parallel_sub_group_h
 
-#include "Core/memory/base_object.h"
+#include "base_object.h"
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_multi_process_controller;
 class parallel_communicator;
@@ -65,14 +55,14 @@ public:
     int Gather(int* data, int* to, int length, int root);
     int Gather(char* data, char* to, int length, int root);
     int Gather(float* data, float* to, int length, int root);
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int Gather(int64_t* data, int64_t* to, int length, int root);
 #endif
     int Broadcast(float* data, int length, int root);
     int Broadcast(double* data, int length, int root);
     int Broadcast(int* data, int length, int root);
     int Broadcast(char* data, int length, int root);
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int Broadcast(int64_t* data, int length, int root);
 #endif
     int ReduceSum(int* data, int* to, int length, int root);
@@ -134,5 +124,5 @@ private:
     parallel_sub_group(const parallel_sub_group&) = delete;
     void operator=(const parallel_sub_group&)     = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

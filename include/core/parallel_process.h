@@ -25,11 +25,11 @@
 #ifndef parallel_process_h
 #define parallel_process_h
 
-#include "Core/memory/base_object.h"
-#include "Core/util/time_stamp.h"
+#include "base_object.h"
+#include "time_stamp.h"
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_multi_process_controller;
 
@@ -41,7 +41,7 @@ class PARALLEL_COMMUNICATOR_API parallel_process : public base_object
 {
 public:
     MACRO_CORE_TYPE_BASE(parallel_process, base_object);
-    void Modified() { time_.Modified(); }
+    void Modified() override { time_.Modified(); }
     /**
      * Entry point of the process.
      * This method is expected to update ReturnValue.
@@ -75,6 +75,6 @@ private:
     parallel_process(const parallel_process&) = delete;
     void operator=(const parallel_process&)   = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 #endif

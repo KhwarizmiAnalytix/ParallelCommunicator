@@ -32,16 +32,16 @@
  * parallel_communicator mpi_communicator
  */
 
-#ifndef xsigmaMultiProcessController_h
-#define xsigmaMultiProcessController_h
+#ifndef parallel_multi_process_controller_h
+#define parallel_multi_process_controller_h
 
 #include <vector>
 
-#include "Core/util/exception.h"
+#include "exception.h"
 #include "parallel_communicator.h"  // Needed for direct access to parallel_communicator
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class bounding_box;
 class parallel_multi_process_controller;
@@ -54,7 +54,7 @@ typedef void (*parallel_processFunctionType)(
     parallel_multi_process_controller* controller, void* userData);
 
 // The type of function that gets called when an RMI is triggered.
-typedef void (*xsigmaRMIFunctionType)(
+typedef void (*rmi_function)(
     void* localArg, void* remoteArg, int remoteArgLength, int remoteProcessId);
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -65,22 +65,22 @@ class PARALLEL_COMMUNICATOR_API parallel_multi_process_controller : public base_
 {
 public:
     MACRO_CORE_TYPE_BASE(parallel_multi_process_controller, base_object);
-    void Modified() { time_.Modified(); }
+    void Modified() override { time_.Modified(); }
 
     /**
      * This method is for setting up the processes.
      * If a subclass needs to initialize process communication (i.e. MPI)
      * it would over ride this method.
      */
-    virtual void Initialize(int* XSIGMA_UNUSED(argc), char*** XSIGMA_UNUSED(argv)) = 0;
+    virtual void Initialize(int* MACRO_UNUSED(argc), char*** MACRO_UNUSED(argv)) = 0;
 
     /**
      * This method is for setting up the processes.
      * If a subclass needs to initialize process communication (i.e. MPI)
-     * it would over ride this method.  Provided for initialization outside xsigma.
+     * it would over ride this method.  Provided for initialization outside this package.
      */
     virtual void Initialize(
-        int* XSIGMA_UNUSED(argc), char*** XSIGMA_UNUSED(argv), int initializedExternally) = 0;
+        int* MACRO_UNUSED(argc), char*** MACRO_UNUSED(argv), int initializedExternally) = 0;
 
     /**
      * This method is for cleaning up.
@@ -92,7 +92,7 @@ public:
     /**
      * This method is for cleaning up.
      * If a subclass needs to clean up process communication (i.e. MPI)
-     * it would over ride this method.  Provided for finalization outside xsigma.
+     * it would over ride this method.  Provided for finalization outside this package.
      */
     virtual void Finalize(int finalizedExternally) = 0;
 
@@ -186,7 +186,7 @@ public:
     /**
      * Register remote method invocation in the receiving process
      * which makes the call.  It must have a unique tag as an RMI id.
-     * The xsigmaRMIFunctionType has several arguments: localArg (same as passed in),
+     * The rmi_function has several arguments: localArg (same as passed in),
      * remoteArg, remoteArgLength (memory passed by process triggering the RMI),
      * remoteProcessId.
      * Since only one callback can be registered per tag, this method will remove
@@ -195,7 +195,7 @@ public:
      * unregister the callback. RemoveRMI() should be preferred over
      * RemoveFirstRMI() since it avoid accidental removal of callbacks.
      */
-    virtual unsigned long AddRMI(xsigmaRMIFunctionType, void* localArg, int tag);
+    virtual unsigned long AddRMI(rmi_function, void* localArg, int tag);
 
     /**
      * Remove the first RMI matching the tag.
@@ -211,12 +211,12 @@ public:
     /**
      * Take an RMI away.
      */
-    virtual void RemoveRMI(xsigmaRMIFunctionType f, void* arg, int tag)
+    virtual void RemoveRMI(rmi_function f, void* arg, int tag)
     {
         (void)f;
         (void)arg;
         (void)tag;
-        XSIGMA_THROW("RemoveRMI Not Implemented Yet");
+        MACRO_THROW("RemoveRMI Not Implemented Yet");
     };
 
     /**
@@ -224,7 +224,7 @@ public:
      * When the RMI is triggered, all the callbacks are called
      * Adds a new callback for an RMI. Returns the identifier for the callback.
      */
-    virtual unsigned long AddRMICallback(xsigmaRMIFunctionType, void* localArg, int tag);
+    virtual unsigned long AddRMICallback(rmi_function, void* localArg, int tag);
 
     /**
      * These methods are a part of the newer API to add multiple rmi callbacks.
@@ -290,7 +290,7 @@ public:
      * RMI_NO_ERROR,
      * RMI_TAG_ERROR : rmi tag could not be received,
      * RMI_ARG_ERROR : rmi arg could not be received.
-     * If reportErrors is false, no XSIGMA_THROW is called.
+     * If reportErrors is false, no MACRO_THROW is called.
      * ProcessRMIs() calls ProcessRMIs(int) with reportErrors = 0.
      * If dont_loop is 1, this call just process one RMI message
      * and exits.
@@ -303,8 +303,7 @@ public:
     //@{
     /**
      * Setting this flag to 1 will cause the ProcessRMIs loop to return.
-     * This also causes xsigmaUpStreamPorts to return from
-     * their WaitForUpdate loops.
+     * Callers waiting in ProcessRMIs return as well.
      */
     MACRO_CORE_SET(BreakFlag, int);
     MACRO_CORE_GET(BreakFlag, int);
@@ -390,8 +389,8 @@ public:
     int Send(const long long* data, int64_t length, int remoteProcessId, int tag);
     int Send(const unsigned long long* data, int64_t length, int remoteProcessId, int tag);
 
-    // int Send(xsigmaDataObject* data, int remoteId, int tag);
-    // int Send(xsigmaDataArray* data, int remoteId, int tag);
+    // int Send(data_object* data, int remoteId, int tag);
+    // int Send(data_array* data, int remoteId, int tag);
     //@}
 
     /**
@@ -427,8 +426,8 @@ public:
     int Receive(long long* data, int64_t maxLength, int remoteProcessId, int tag);
     int Receive(unsigned long long* data, int64_t maxLength, int remoteProcessId, int tag);
 
-    // int Receive(xsigmaDataObject* data, int remoteId, int tag);
-    // int Receive(xsigmaDataArray* data, int remoteId, int tag);
+    // int Receive(data_object* data, int remoteId, int tag);
+    // int Receive(data_array* data, int remoteId, int tag);
     //@}
 
     /**
@@ -436,7 +435,7 @@ public:
      */
     int Receive(parallel_multi_process_stream& stream, int remoteId, int tag);
 
-    // xsigmaDataObject* ReceiveDataObject(int remoteId, int tag);
+    // data_object* ReceiveDataObject(int remoteId, int tag);
 
     /**
      * Returns the number of words received by the most recent Receive().
@@ -508,11 +507,11 @@ public:
     {
         return parallel_communicator_->Broadcast(data, length, srcProcessId);
     }
-    /* int Broadcast(xsigmaDataObject* data, int srcProcessId)
+    /* int Broadcast(data_object* data, int srcProcessId)
      {
          return parallel_communicator_->Broadcast(data, srcProcessId);
      }
-     int Broadcast(xsigmaDataArray* data, int srcProcessId)
+     int Broadcast(data_array* data, int srcProcessId)
      {
          return parallel_communicator_->Broadcast(data, srcProcessId);
      }*/
@@ -605,14 +604,14 @@ public:
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
 
-    /*int Gather(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int destProcessId)
+    /*int Gather(data_array* sendBuffer, data_array* recvBuffer, int destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, destProcessId);
     }*/
     //@}
 
     /**
-     * Gathers xsigmaDataObject (\c sendBuffer) from all ranks to the \c destProcessId.
+     * Gathers data_object (\c sendBuffer) from all ranks to the \c destProcessId.
      * @param[in] sendBuffer - data object to send from local process. Can be null if
      * not sending any data from the current process.
      * @param[out] recvBuffer - vector of data objects to receive data on the receiving
@@ -624,8 +623,8 @@ public:
      * @return - 1 on success, 0 on failure.
      */
     /*int Gather(
-        xsigmaDataObject*                                   sendBuffer,
-        ::std::vector<smart_ptr<xsigmaDataObject>>& recvBuffer,
+        data_object*                                   sendBuffer,
+        ::std::vector<smart_ptr<data_object>>& recvBuffer,
         int                                                destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, destProcessId);
@@ -789,8 +788,8 @@ public:
     //@}
 
     /*int GatherV(
-        xsigmaDataArray* sendBuffer,
-        xsigmaDataArray* recvBuffer,
+        data_array* sendBuffer,
+        data_array* recvBuffer,
         int64_t*        recvLengths,
         int64_t*        offsets,
         int             destProcessId)
@@ -799,10 +798,10 @@ public:
     destProcessId);
     }
     int GatherV(
-        xsigmaDataArray*   sendBuffer,
-        xsigmaDataArray*   recvBuffer,
-        xsigmaIdTypeArray* recvLengths,
-        xsigmaIdTypeArray* offsets,
+        data_array*   sendBuffer,
+        data_array*   recvBuffer,
+        id_typeArray* recvLengths,
+        id_typeArray* offsets,
         int               destProcessId)
     {
         return parallel_communicator_->GatherV(sendBuffer, recvBuffer, recvLengths, offsets,
@@ -816,12 +815,12 @@ public:
      * order.  It will also resize \c recvBuffer in order to accommodate the
      * incoming data (unlike the other GatherV variants).
      */
-    /* int GatherV(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int destProcessId)
+    /* int GatherV(data_array* sendBuffer, data_array* recvBuffer, int destProcessId)
      {
          return parallel_communicator_->GatherV(sendBuffer, recvBuffer, destProcessId);
      }
      int GatherV(
-         xsigmaDataObject* sendData, smart_ptr<xsigmaDataObject>* recvData, int destProcessId)
+         data_object* sendData, smart_ptr<data_object>* recvData, int destProcessId)
      {
          return parallel_communicator_->GatherV(sendData, recvData, destProcessId);
      }*/
@@ -906,7 +905,7 @@ public:
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
-    /* int Scatter(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int srcProcessId)
+    /* int Scatter(data_array* sendBuffer, data_array* recvBuffer, int srcProcessId)
      {
          return parallel_communicator_->Scatter(sendBuffer, recvBuffer, srcProcessId);
      }*/
@@ -1122,7 +1121,7 @@ public:
     {
         return parallel_communicator_->AllGather(sendBuffer, recvBuffer, length);
     }
-    /*int AllGather(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer)
+    /*int AllGather(data_array* sendBuffer, data_array* recvBuffer)
     {
         return parallel_communicator_->AllGather(sendBuffer, recvBuffer);
     }*/
@@ -1263,8 +1262,8 @@ public:
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
     /* int AllGatherV(
-         xsigmaDataArray* sendBuffer,
-         xsigmaDataArray* recvBuffer,
+         data_array* sendBuffer,
+         data_array* recvBuffer,
          int64_t*        recvLengths,
          int64_t*        offsets)
      {
@@ -1278,7 +1277,7 @@ public:
      * order.  It will also resize \c recvBuffer in order to accommodate the
      * incoming data (unlike the other GatherV variants).
      */
-    /*int AllGatherV(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer)
+    /*int AllGatherV(data_array* sendBuffer, data_array* recvBuffer)
     {
         return parallel_communicator_->AllGatherV(sendBuffer, recvBuffer);
     }*/
@@ -1408,7 +1407,7 @@ public:
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
     /*int Reduce(
-        xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int operation, int destProcessId)
+        data_array* sendBuffer, data_array* recvBuffer, int operation, int destProcessId)
     {
         return parallel_communicator_->Reduce(sendBuffer, recvBuffer, operation, destProcessId);
     }*/
@@ -1550,8 +1549,8 @@ public:
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
     /* int Reduce(
-         xsigmaDataArray*               sendBuffer,
-         xsigmaDataArray*               recvBuffer,
+         data_array*               sendBuffer,
+         data_array*               recvBuffer,
          parallel_communicator::Operation* operation,
          int                           destProcessId)
      {
@@ -1625,7 +1624,7 @@ public:
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
 
-    /*int AllReduce(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int operation)
+    /*int AllReduce(data_array* sendBuffer, data_array* recvBuffer, int operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, operation);
     }*/
@@ -1737,8 +1736,8 @@ public:
     }
 
     /* int AllReduce(
-         xsigmaDataArray*               sendBuffer,
-         xsigmaDataArray*               recvBuffer,
+         data_array*               sendBuffer,
+         data_array*               recvBuffer,
          parallel_communicator::Operation* operation)
      {
          return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, operation);
@@ -1812,7 +1811,7 @@ private:
     internal* Internal;
 };
 
-// inline int parallel_multi_process_controller::Send(xsigmaDataObject* data, int remoteProcessId,
+// inline int parallel_multi_process_controller::Send(data_object* data, int remoteProcessId,
 // int tag)
 //{
 //    if (parallel_communicator_)
@@ -1825,7 +1824,7 @@ private:
 //    }
 //}
 //
-// inline int parallel_multi_process_controller::Send(xsigmaDataArray* data, int remoteProcessId, int
+// inline int parallel_multi_process_controller::Send(data_array* data, int remoteProcessId, int
 // tag)
 //{
 //    if (parallel_communicator_)
@@ -2017,7 +2016,7 @@ inline int parallel_multi_process_controller::Send(
     return 0;
 }
 
-// inline int parallel_multi_process_controller::Receive(xsigmaDataObject* data, int remoteProcessId,
+// inline int parallel_multi_process_controller::Receive(data_object* data, int remoteProcessId,
 // int tag)
 //{
 //    if (parallel_communicator_)
@@ -2030,7 +2029,7 @@ inline int parallel_multi_process_controller::Send(
 //    }
 //}
 //
-// inline xsigmaDataObject* parallel_multi_process_controller::ReceiveDataObject(int remoteProcessId,
+// inline data_object* parallel_multi_process_controller::ReceiveDataObject(int remoteProcessId,
 // int tag)
 //{
 //    if (parallel_communicator_)
@@ -2043,7 +2042,7 @@ inline int parallel_multi_process_controller::Send(
 //    }
 //}
 //
-// inline int parallel_multi_process_controller::Receive(xsigmaDataArray* data, int remoteProcessId,
+// inline int parallel_multi_process_controller::Receive(data_array* data, int remoteProcessId,
 // int tag)
 //{
 //    if (parallel_communicator_)
@@ -2251,5 +2250,5 @@ inline int64_t parallel_multi_process_controller::GetCount()
     }
     return 0;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

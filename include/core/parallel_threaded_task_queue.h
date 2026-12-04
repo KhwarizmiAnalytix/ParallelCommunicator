@@ -158,4 +158,3 @@ private:
 #endif  // !defined(__WRAP__)
 
 #endif
-// XSIGMA-HeaderTest-Exclude: parallel_threaded_task_queue.h

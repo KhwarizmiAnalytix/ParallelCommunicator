@@ -15,11 +15,11 @@
 #include <string>  // for string functions in Directory
 #include <vector>
 
-#include "Core/memory/base_object.h"
-#include "Core/util/time_stamp.h"
+#include "base_object.h"
+#include "time_stamp.h"
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -31,7 +31,7 @@ class PARALLEL_COMMUNICATOR_API parallel_directory : public base_object
 public:
     MACRO_CORE_TYPE_BASE(parallel_directory, base_object);
     static parallel_directory* New();
-    void                       Modified() { time_.Modified(); }
+    void Modified() override { time_.Modified(); }
     //@{
     /**
      * Open/Load the specified directory and load the names of the files
@@ -86,7 +86,7 @@ protected:
 
 private:
     // Array of Files
-    std::vector<std::string>* Files;  // XSIGMA array of files
+    std::vector<std::string>* Files;  // file names
 
     // Path to Open'ed directory
     std::string Path;
@@ -95,5 +95,5 @@ private:
     parallel_directory(const parallel_directory&) = delete;
     void operator=(const parallel_directory&)     = delete;
 };  // End Class: parallel_directory
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

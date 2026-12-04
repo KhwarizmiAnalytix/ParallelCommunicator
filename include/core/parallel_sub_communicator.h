@@ -24,7 +24,7 @@
 
 #include "parallel_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_process_group;
 
@@ -63,6 +63,6 @@ private:
     parallel_sub_communicator(const parallel_sub_communicator&) = delete;
     void operator=(const parallel_sub_communicator&)            = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 #endif  // parallel_sub_communicator_h

@@ -1,11 +1,13 @@
 
 #include "system_directory.h"
 
-#include <xsigmasys/SystemTools.hxx>
+#include <filesystem>
+#include <sys/stat.h>
+#include <system_error>
 
-#include "Core/util/exception.h"
+#include "exception.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 system_directory::system_directory() : Path(nullptr)
 {
@@ -42,7 +44,7 @@ system_directory::~system_directory()
 #include <cstdlib>
 #include <cstring>
 
-#include "common/core_windows.h"
+#include "core_windows.h"
 
 int system_directory::Open(const char* name)
 {
@@ -106,13 +108,13 @@ const char* system_directory::GetCurrentWorkingDirectory(char* buf, unsigned int
 //  p=1992&sid=f16167f51964f1a68fe5041b8eb213b6
 // Work around the problem by mapping dirent the same way as readdir.
 #if defined(__PGI) && defined(__GLIBC__)
-#define xsigmadirectory_dirent_readdir dirent
-#define xsigmadirectory_dirent_readdir64 dirent64
-#define xsigmadirectory_dirent xsigmadirectory_dirent_lookup(readdir)
-#define xsigmadirectory_dirent_lookup(x) xsigmadirectory_dirent_lookup_delay(x)
-#define xsigmadirectory_dirent_lookup_delay(x) xsigmadirectory_dirent_##x
+#define directory_dirent_readdir dirent
+#define directory_dirent_readdir64 dirent64
+#define directory_dirent directory_dirent_lookup(readdir)
+#define directory_dirent_lookup(x) directory_dirent_lookup_delay(x)
+#define directory_dirent_lookup_delay(x) directory_dirent_##x
 #else
-#define xsigmadirectory_dirent dirent
+#define directory_dirent dirent
 #endif
 
 int system_directory::Open(const char* name)
@@ -127,7 +129,7 @@ int system_directory::Open(const char* name)
         return 0;
     }
 
-    xsigmadirectory_dirent* d = nullptr;
+    directory_dirent* d = nullptr;
 
     for (d = readdir(dir); d; d = readdir(dir))
     {
@@ -150,14 +152,16 @@ const char* system_directory::GetCurrentWorkingDirectory(char* buf, unsigned int
 //----------------------------------------------------------------------------
 int system_directory::MakeDirectory(const char* dir)
 {
-    return xsigmasys::SystemTools::MakeDirectory(dir);
+    std::error_code error;
+    std::filesystem::create_directories(dir, error);
+    return error ? 0 : 1;
 }
 
 const char* system_directory::GetFile(int64_t index)
 {
     if (static_cast<size_t>(index) >= Files->size() || index < 0)
     {
-        XSIGMA_THROW("Bad index for GetFile on system_directory\n");
+        MACRO_THROW("Bad index for GetFile on system_directory\n");
         return nullptr;
     }
 
@@ -172,10 +176,10 @@ int64_t system_directory::GetNumberOfFiles()
 //----------------------------------------------------------------------------
 int system_directory::FileIsDirectory(const char* name)
 {
-    // The xsigmasys::SystemTools::FileIsDirectory()
+    // The std::filesystem::FileIsDirectory()
     // does not equal the following code (it probably should),
     // and it will broke KWWidgets. Reverse back to 1.30
-    // return xsigmasys::SystemTools::FileIsDirectory(name);
+    // return std::filesystem::FileIsDirectory(name);
 
     if (name == nullptr)
     {
@@ -244,9 +248,9 @@ int system_directory::FileIsDirectory(const char* name)
 
     strcpy(&fullPath[n], name);
 
-    int                            result = 0;
-    xsigmasys::SystemTools::Stat_t fs;
-    if (xsigmasys::SystemTools::Stat(fullPath, &fs) == 0)
+    int         result = 0;
+    struct stat fs;
+    if (stat(fullPath, &fs) == 0)
     {
 #if defined(_WIN32)
         result = ((fs.st_mode & _S_IFDIR) != 0);
@@ -262,11 +266,13 @@ int system_directory::FileIsDirectory(const char* name)
 
 int system_directory::DeleteDirectory(const char* dir)
 {
-    return xsigmasys::SystemTools::RemoveADirectory(dir);
+    std::error_code error;
+    std::filesystem::remove_all(dir, error);
+    return error ? 0 : 1;
 }
 
 int system_directory::Rename(const char* oldname, const char* newname)
 {
     return 0 == rename(oldname, newname);
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

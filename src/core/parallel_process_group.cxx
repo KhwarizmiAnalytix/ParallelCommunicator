@@ -6,7 +6,7 @@
 #include "parallel_communicator.h"
 #include "parallel_multi_process_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_process_group);
 
@@ -65,7 +65,7 @@ void parallel_process_group::SetCommunicator(parallel_communicator* communicator
     this->ProcessIds         = newProcessIds;
     this->NumberOfProcessIds = newNumberOfProcessIds;
 
-    MACRO_PARALLEL_SET_OBJECT_BODY(Communicator, xsigma::parallel_communicator, communicator);
+    MACRO_PARALLEL_SET_OBJECT_BODY(Communicator, parallel_communicator, communicator);
 }
 
 //-----------------------------------------------------------------------------
@@ -141,4 +141,4 @@ void parallel_process_group::Copy(parallel_process_group* group)
         this->ProcessIds[i] = group->ProcessIds[i];
     }
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

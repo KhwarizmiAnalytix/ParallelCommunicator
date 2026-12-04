@@ -1,26 +1,26 @@
 # Apply the Logging-style toolchain options to one ParallelCommunicator target.
 function(parallel_communicator_apply_target target_name)
-  xsigma_target_apply_lto("${target_name}" PARALLEL_COMMUNICATOR)
-  xsigma_find_linker(
+  parallel_communicator_target_apply_lto("${target_name}" PARALLEL_COMMUNICATOR)
+  parallel_communicator_find_linker(
     "${PARALLEL_COMMUNICATOR_LINKER_CHOICE}" "${target_name}"
     PARALLEL_COMMUNICATOR_LTO_MODE
   )
-  xsigma_target_apply_cache(
+  parallel_communicator_target_apply_cache(
     "${target_name}" PARALLEL_COMMUNICATOR_ENABLE_CACHE
     PARALLEL_COMMUNICATOR_CACHE_BACKEND
   )
-  xsigma_target_optional_icecc(
+  parallel_communicator_target_optional_icecc(
     "${target_name}" PARALLEL_COMMUNICATOR_ENABLE_ICECC
   )
   if(PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY)
     include(clang_tidy)
-    xsigma_target_clang_tidy("${target_name}"
+    parallel_communicator_target_clang_tidy("${target_name}"
                              "${PARALLEL_COMMUNICATOR_ENABLE_FIX}"
     )
   endif()
   if(PARALLEL_COMMUNICATOR_ENABLE_IWYU)
     include(iwyu)
-    xsigma_apply_iwyu("${target_name}")
+    parallel_communicator_apply_iwyu("${target_name}")
   endif()
   set_target_properties(
     "${target_name}"

@@ -1,4 +1,4 @@
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_multi_process_controller;
 
@@ -6,4 +6,4 @@ class parallel_multi_process_controller;
 // value is 0 on success (so that it may be passed back from the main
 // application.
 int ExerciseMultiProcessController(parallel_multi_process_controller* controller);
-}  // namespace xsigma
+}  // namespace parallel_communicator

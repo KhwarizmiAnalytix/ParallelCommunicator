@@ -3,19 +3,18 @@
 #include "parallel_multi_process_controller.h"
 
 #include <list>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
-#include "Core/memory/aligned_allocator.h"
-#include "Core/memory/weak_ptr.h"
-#include "Core/util/byte_swap.h"
 #include "bounding_box.h"
+#include "byte_swap.h"
 #include "parallel_dummy_controller.h"
 #include "parallel_process.h"
 #include "parallel_process_group.h"
 #include "parallel_sub_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 //-----------------------------------------------------------------------------
 // Stores internal members that cannot or should not be exposed in the header
@@ -30,7 +29,7 @@ public:
     {
     public:
         unsigned long         Id;
-        xsigmaRMIFunctionType Function;
+        rmi_function Function;
         void*                 LocalArgument;
     };
 
@@ -43,8 +42,8 @@ public:
 
 //----------------------------------------------------------------------------
 // An RMI function that will break the "ProcessRMIs" loop.
-static void xsigmaMultiProcessControllerBreakRMI(
-    void* localArg, void* remoteArg, int remoteArgLength, int XSIGMA_UNUSED(remoteId))
+static void controller_break_rmi(
+    void* localArg, void* remoteArg, int remoteArgLength, int MACRO_UNUSED(remoteId))
 {
     (void)remoteArg;
     (void)remoteArgLength;
@@ -54,7 +53,7 @@ static void xsigmaMultiProcessControllerBreakRMI(
 
 // ----------------------------------------------------------------------------
 // Single method used when launching a single process.
-static void xsigmaMultiProcessControllerRun(parallel_multi_process_controller* c, void* arg)
+static void controller_run(parallel_multi_process_controller* c, void* arg)
 {
     parallel_process* p = reinterpret_cast<parallel_process*>(arg);
     p->SetController(c);
@@ -80,7 +79,7 @@ parallel_multi_process_controller::parallel_multi_process_controller()
     this->BroadcastTriggerRMI = false;
 
     // Define an rmi internally to exit from the processing loop.
-    this->AddRMI(xsigmaMultiProcessControllerBreakRMI, this, BREAK_RMI_TAG);
+    this->AddRMI(controller_break_rmi, this, BREAK_RMI_TAG);
 }
 
 //----------------------------------------------------------------------------
@@ -100,7 +99,7 @@ void parallel_multi_process_controller::SetNumberOfProcesses(int num)
     }
     else
     {
-        XSIGMA_THROW("Communicator not set.");
+        MACRO_THROW("Communicator not set.");
     }
 }
 
@@ -113,7 +112,7 @@ int parallel_multi_process_controller::GetNumberOfProcesses()
     }
     else
     {
-        XSIGMA_THROW("Communicator not set.");
+        MACRO_THROW("Communicator not set.");
         return 0;
     }
 }
@@ -127,7 +126,7 @@ int parallel_multi_process_controller::GetLocalProcessId()
     }
     else
     {
-        XSIGMA_THROW("Communicator not set.");
+        MACRO_THROW("Communicator not set.");
         return -1;
     }
 }
@@ -142,7 +141,7 @@ void parallel_multi_process_controller::SetSingleMethod(parallel_processFunction
 // ----------------------------------------------------------------------------
 void parallel_multi_process_controller::SetSingleProcessObject(parallel_process* p)
 {
-    this->SetSingleMethod(xsigmaMultiProcessControllerRun, p);
+    this->SetSingleMethod(controller_run, p);
 }
 
 //----------------------------------------------------------------------------
@@ -156,9 +155,8 @@ void parallel_multi_process_controller::SetMultipleMethod(
     // You can only set the method for 0 through number_of_processes_-1
     if (index >= this->GetNumberOfProcesses())
     {
-        XSIGMA_THROW(
-            "Can't set method " << index << " with a processes count of "
-                                << this->GetNumberOfProcesses());
+        MACRO_THROW("Can't set method " << index << " with a processes count of "
+                                         << this->GetNumberOfProcesses());
     }
     else
     {
@@ -189,7 +187,7 @@ parallel_multi_process_controller* parallel_multi_process_controller::CreateSubC
 {
     if (group->GetCommunicator() != parallel_communicator_)
     {
-        XSIGMA_THROW("Invalid group for creating a sub controller.");
+        MACRO_THROW("Invalid group for creating a sub controller.");
         return nullptr;
     }
 
@@ -251,16 +249,17 @@ parallel_multi_process_controller* parallel_multi_process_controller::PartitionC
             partitionIds.insert(iter, j);
         }
         // Copy list into process group.
-        memory_new<parallel_process_group> group;
+        std::shared_ptr<parallel_process_group> group(
+            parallel_process_group::New(), detail::release<parallel_process_group>);
         group->Initialize(this);
         group->RemoveAllProcessIds();
         for (std::list<int>::iterator iter = partitionIds.begin(); iter != partitionIds.end();
-             ++iter)
+            ++iter)
         {
             group->AddProcessId(*iter);
         }
         // Use group to create controller.
-        parallel_multi_process_controller* sc = this->CreateSubController(group);
+        parallel_multi_process_controller* sc = this->CreateSubController(group.get());
         if (sc)
         {
             subController = sc;
@@ -272,7 +271,7 @@ parallel_multi_process_controller* parallel_multi_process_controller::PartitionC
 
 //----------------------------------------------------------------------------
 unsigned long parallel_multi_process_controller::AddRMICallback(
-    xsigmaRMIFunctionType callback, void* localArg, int tag)
+    rmi_function callback, void* localArg, int tag)
 {
     internal::rmi_callback callbackInfo;
     callbackInfo.Id            = this->RMICount++;
@@ -297,8 +296,8 @@ bool parallel_multi_process_controller::RemoveRMICallback(unsigned long id)
 {
     internal::RMICallbackMap::iterator iterMap;
     for (iterMap = this->Internal->RMICallbacks.begin();
-         iterMap != this->Internal->RMICallbacks.end();
-         ++iterMap)
+        iterMap != this->Internal->RMICallbacks.end();
+        ++iterMap)
     {
         internal::RMICallbackVector::iterator iterVec;
         for (iterVec = iterMap->second.begin(); iterVec != iterMap->second.end(); ++iterVec)
@@ -336,7 +335,7 @@ int parallel_multi_process_controller::RemoveRMI(unsigned long id)
 
 //----------------------------------------------------------------------------
 unsigned long parallel_multi_process_controller::AddRMI(
-    xsigmaRMIFunctionType f, void* localArg, int tag)
+    rmi_function f, void* localArg, int tag)
 {
     // Remove any previously registered RMI handler for the tag.
     this->RemoveAllRMICallbacks(tag);
@@ -374,7 +373,7 @@ void parallel_multi_process_controller::TriggerRMI(
 {
     if (this->BroadcastTriggerRMI)
     {
-        XSIGMA_THROW("TriggerRMI should not be called when BroadcastTriggerRMI is ON");
+        MACRO_THROW("TriggerRMI should not be called when BroadcastTriggerRMI is ON");
     }
 
     // Deal with sending RMI to ourself here for now.
@@ -422,7 +421,7 @@ void parallel_multi_process_controller::BroadcastTriggerRMIOnAllChildren(
 
 //----------------------------------------------------------------------------
 int parallel_multi_process_controller::BroadcastProcessRMIs(
-    XSIGMA_UNUSED int reportErrors, int dont_loop)
+    int MACRO_UNUSED(reportErrors), int dont_loop)
 {
     int            triggerMessage[128];
     int            rmiTag;
@@ -430,13 +429,13 @@ int parallel_multi_process_controller::BroadcastProcessRMIs(
     unsigned char* arg   = nullptr;
     int            error = RMI_NO_ERROR;
 
-    // this->InvokeEvent(xsigma::command::StartEvent);
+    // this->InvokeEvent(parallel_communicator::command::StartEvent);
 
     do
     {
         this->RMICommunicator->Broadcast(triggerMessage, 128, 0);
 
-#ifdef XSIGMA_WORDS_BIGENDIAN
+#ifdef HOST_BIG_ENDIAN
         // Header is sent in little-endian form. We need to convert it to big
         // endian.
         byte_swap::SwapLERange(triggerMessage, 2);
@@ -470,13 +469,13 @@ int parallel_multi_process_controller::BroadcastProcessRMIs(
         if (this->BreakFlag)
         {
             this->BreakFlag = 0;
-            // this->InvokeEvent(xsigma::command::EndEvent);
+            // this->InvokeEvent(parallel_communicator::command::EndEvent);
             return error;
         }
 
     } while (!dont_loop);
 
-    // this->InvokeEvent(xsigma::command::EndEvent);
+    // this->InvokeEvent(parallel_communicator::command::EndEvent);
     return error;
 }
 
@@ -515,8 +514,7 @@ void parallel_multi_process_controller::TriggerRMIInternal(
     }
     else
     {
-        this->RMICommunicator->Send(
-            reinterpret_cast<unsigned char*>(triggerMessage),
+        this->RMICommunicator->Send(reinterpret_cast<unsigned char*>(triggerMessage),
             static_cast<int>(4 * sizeof(int)),
             remoteProcessId,
             RMI_TAG);
@@ -540,7 +538,7 @@ void parallel_multi_process_controller::TriggerBreakRMIs()
 
     if (this->GetLocalProcessId() != 0)
     {
-        XSIGMA_THROW("Break should be triggered from process 0.");
+        MACRO_THROW("Break should be triggered from process 0.");
         return;
     }
 
@@ -565,15 +563,14 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
         return this->BroadcastProcessRMIs(reportErrors, dont_loop);
     }
 
-    // this->InvokeEvent(xsigma::command::StartEvent);
+    // this->InvokeEvent(parallel_communicator::command::StartEvent);
     int            triggerMessage[128];
     unsigned char* arg   = nullptr;
     int            error = RMI_NO_ERROR;
 
     do
     {
-        if (!this->RMICommunicator->Receive(
-                reinterpret_cast<unsigned char*>(triggerMessage),
+        if (!this->RMICommunicator->Receive(reinterpret_cast<unsigned char*>(triggerMessage),
                 static_cast<int64_t>(128 * sizeof(int)),
                 ANY_SOURCE,
                 RMI_TAG) ||
@@ -581,12 +578,12 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
         {
             if (reportErrors)
             {
-                XSIGMA_THROW("Could not receive RMI trigger message.");
+                MACRO_THROW("Could not receive RMI trigger message.");
             }
             error = RMI_TAG_ERROR;
             break;
         }
-#ifdef XSIGMA_WORDS_BIGENDIAN
+#ifdef HOST_BIG_ENDIAN
         // Header is sent in little-endian form. We need to convert it to big
         // endian.
         byte_swap::SwapLERange(triggerMessage, 4);
@@ -605,7 +602,7 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
                 {
                     if (reportErrors)
                     {
-                        XSIGMA_THROW("Could not receive the RMI argument in its entirety.");
+                        MACRO_THROW("Could not receive the RMI argument in its entirety.");
                     }
                     error = RMI_ARG_ERROR;
                     break;
@@ -620,7 +617,7 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
                 {
                     if (reportErrors)
                     {
-                        XSIGMA_THROW("Could not receive RMI argument.");
+                        MACRO_THROW("Could not receive RMI argument.");
                     }
                     error = RMI_ARG_ERROR;
                     break;
@@ -639,12 +636,12 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
         if (this->BreakFlag)
         {
             this->BreakFlag = 0;
-            // this->InvokeEvent(xsigma::command::EndEvent);
+            // this->InvokeEvent(parallel_communicator::command::EndEvent);
             return error;
         }
     } while (!dont_loop);
 
-    // this->InvokeEvent(xsigma::command::EndEvent);
+    // this->InvokeEvent(parallel_communicator::command::EndEvent);
     return error;
 }
 
@@ -671,7 +668,7 @@ void parallel_multi_process_controller::ProcessRMI(
 
     if (callbacks.empty())
     {
-        XSIGMA_THROW(
+        MACRO_THROW(
             "Process " << this->GetLocalProcessId() << " Could not find RMI with tag " << rmiTag);
     }
 
@@ -691,12 +688,10 @@ int parallel_multi_process_controller::Reduce(
         return 1;
     }
 
-    double send_min[3] = {
-        std::numeric_limits<double>::max(),
+    double send_min[3] = {std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max()};
-    double send_max[3] = {
-        std::numeric_limits<double>::min(),
+    double send_max[3] = {std::numeric_limits<double>::min(),
         std::numeric_limits<double>::min(),
         std::numeric_limits<double>::min()};
     if (sendBuffer.IsValid())
@@ -729,12 +724,10 @@ int parallel_multi_process_controller::AllReduce(
         return 1;
     }
 
-    double send_min[3] = {
-        std::numeric_limits<double>::max(),
+    double send_min[3] = {std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max(),
         std::numeric_limits<double>::max()};
-    double send_max[3] = {
-        std::numeric_limits<double>::min(),
+    double send_max[3] = {std::numeric_limits<double>::min(),
         std::numeric_limits<double>::min(),
         std::numeric_limits<double>::min()};
     if (sendBuffer.IsValid())
@@ -757,24 +750,24 @@ int parallel_multi_process_controller::AllReduce(
 //============================================================================
 // The intent is to give access to a processes controller from a static method.
 
-static xsigma::weak_ptr<parallel_multi_process_controller> XSIGMA_GLOBAL_MULTI_PROCESS_CONTROLLER;
+static parallel_multi_process_controller* global_multi_process_controller = nullptr;
 
 //----------------------------------------------------------------------------
 parallel_multi_process_controller* parallel_multi_process_controller::GetGlobalController()
 {
-    if (XSIGMA_GLOBAL_MULTI_PROCESS_CONTROLLER == nullptr)
+    if (global_multi_process_controller == nullptr)
     {
         return nullptr;
     }
 
-    return XSIGMA_GLOBAL_MULTI_PROCESS_CONTROLLER->GetLocalController();
+    return global_multi_process_controller->GetLocalController();
 }
 
 //----------------------------------------------------------------------------
 // This can be overridden in the subclass to translate controllers.
 parallel_multi_process_controller* parallel_multi_process_controller::GetLocalController()
 {
-    return XSIGMA_GLOBAL_MULTI_PROCESS_CONTROLLER;
+    return global_multi_process_controller;
 }
 
 //----------------------------------------------------------------------------
@@ -782,6 +775,6 @@ parallel_multi_process_controller* parallel_multi_process_controller::GetLocalCo
 void parallel_multi_process_controller::SetGlobalController(
     parallel_multi_process_controller* controller)
 {
-    XSIGMA_GLOBAL_MULTI_PROCESS_CONTROLLER = controller;
+    global_multi_process_controller = controller;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

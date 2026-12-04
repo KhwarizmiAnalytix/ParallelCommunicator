@@ -1,5 +1,5 @@
 # """ Test for various numpy_interface modules. Main goal is to test
-# parallel algorithms in xsigma.numpy_interface.algorithms."""
+# parallel algorithms in parallel_communicator.numpy_interface.algorithms."""
 
 # from __future__ import print_function
 
@@ -9,13 +9,13 @@
 # except ImportError:
 # print("Numpy (http://numpy.scipy.org) not found.", end=' ')
 # print("This test requires numpy!")
-# from xsigmamodules.test import Testing
+# from modules.test import Testing
 # Testing.skip()
 
-# import xsigma
+# import parallel_communicator
 # from mpi4py import MPI
 
-# c = xsigma.mpi_controller()
+# c = parallel_communicator.mpi_controller()
 # #c.SetGlobalController(None)
 # rank = c.GetLocalProcessId()
 # size = c.GetNumberOfProcesses()
@@ -53,7 +53,7 @@
 # PRINT( "grad var:", (algs.var(grad) - numpy.var(grad2)) / numpy.var(grad2) )
 # PRINT( "grad var 0:", (algs.var(grad, 0) - numpy.var(grad2, 0)) / numpy.var(grad2, 0) )
 
-# w = xsigma.xsigmaRTAnalyticSource()
+# w = parallel_communicator.RTAnalyticSource()
 # # Update with ghost level because gradient needs it
 # # to be piece independent
 # w.UpdatePiece(rank, size, 1)
@@ -70,7 +70,7 @@
 # # Crop the any ghost points out
 # org_ext = w.GetOutput().GetExtent()
 # ext = list(org_ext)
-# wext = w.GetOutputInformation(0).Get(xsigma.xsigmaStreamingDemandDrivenPipeline.WHOLE_EXTENT())
+# wext = w.GetOutputInformation(0).Get(parallel_communicator.StreamingDemandDrivenPipeline.WHOLE_EXTENT())
 # for i in range(3):
 # if ext[2*i] != wext[2*i]:
 # ext[2*i] = ext[2*i] + 2
@@ -85,7 +85,7 @@
 
 # # The whole dataset so that we can compare
 # # against parallel algorithms.
-# w2 = xsigma.xsigmaRTAnalyticSource()
+# w2 = parallel_communicator.RTAnalyticSource()
 # w2.Update()
 
 # ds2 = dsa.WrapDataObject(w2.GetOutput())
@@ -101,7 +101,7 @@
 
 # # Check that we can disable parallelism by using a dummy controller
 # # even when a global controller is set
-# assert algs.sum(rtData / rtData, controller=xsigma.parallel_dummy_controller()) != total_npts
+# assert algs.sum(rtData / rtData, controller=parallel_communicator.parallel_dummy_controller()) != total_npts
 
 # # Test where arrays are NoneArray on one of the ranks.
 # if size > 1:
@@ -115,8 +115,8 @@
 # testArrays(rtData3, rtData2, grad3, grad2, total_npts)
 
 # # Test composite arrays
-# rtData3 = dsa.XSIGMACompositeDataArray([rtData, dsa.NoneArray])
-# grad3 = dsa.XSIGMACompositeDataArray([dsa.NoneArray, grad])
+# rtData3 = dsa.CompositeDataArray([rtData, dsa.NoneArray])
+# grad3 = dsa.CompositeDataArray([dsa.NoneArray, grad])
 
 # testArrays(rtData3, rtData2, grad3, grad2, total_npts)
 
@@ -124,8 +124,8 @@
 # # and composite on others.
 # if size > 1:
 # if rank == 1:
-# rtData3 = dsa.XSIGMACompositeDataArray([rtData2])
-# grad3 = dsa.XSIGMACompositeDataArray([grad2])
+# rtData3 = dsa.CompositeDataArray([rtData2])
+# grad3 = dsa.CompositeDataArray([grad2])
 # else:
 # rtData3 = dsa.NoneArray
 # grad3 = dsa.NoneArray
@@ -137,9 +137,9 @@
 # # Split the local image to 2.
 # datasets = []
 # for i in range(2):
-# image = xsigma.xsigmaImageData()
+# image = parallel_communicator.ImageData()
 # image.ShallowCopy(w.GetOutput())
-# t = xsigma.xsigmaExtentTranslator()
+# t = parallel_communicator.ExtentTranslator()
 # wext = image.GetExtent()
 # t.SetWholeExtent(wext)
 # t.SetPiece(i)
@@ -156,19 +156,19 @@
 
 # datasets.append(dsa.WrapDataObject(image))
 
-# rtData3 = dsa.XSIGMACompositeDataArray([datasets[0].PointData['RTData'], datasets[1].PointData['RTData']])
-# grad3 = dsa.XSIGMACompositeDataArray([datasets[0].PointData['gradient'], datasets[1].PointData['gradient']])
+# rtData3 = dsa.CompositeDataArray([datasets[0].PointData['RTData'], datasets[1].PointData['RTData']])
+# grad3 = dsa.CompositeDataArray([datasets[0].PointData['gradient'], datasets[1].PointData['gradient']])
 
 # testArrays(rtData3, rtData2, grad3, grad2, total_npts)
 
 # # Test min/max per block
 # NUM_BLOCKS = 10
 
-# w = xsigma.xsigmaRTAnalyticSource()
+# w = parallel_communicator.RTAnalyticSource()
 # w.SetWholeExtent(0, 10, 0, 10, 0, 10)
 # w.Update()
 
-# c = xsigma.xsigmaMultiBlockDataSet()
+# c = parallel_communicator.MultiBlockDataSet()
 # c.SetNumberOfBlocks(size*NUM_BLOCKS)
 
 # if rank == 0:
@@ -179,12 +179,12 @@
 # end = start + NUM_BLOCKS
 
 # for i in range(start, end):
-# a = xsigma.xsigmaImageData()
+# a = parallel_communicator.ImageData()
 # a.ShallowCopy(w.GetOutput())
 # c.SetBlock(i, a)
 
 # if rank == 0:
-# c.SetBlock(NUM_BLOCKS - 1, xsigma.xsigmaPolyData())
+# c.SetBlock(NUM_BLOCKS - 1, parallel_communicator.PolyData())
 
 # cdata = dsa.WrapDataObject(c)
 # rtdata = cdata.PointData['RTData']
@@ -193,7 +193,7 @@
 # g2 = algs.gradient(g)
 
 # res = True
-# dummy = xsigma.parallel_dummy_controller()
+# dummy = parallel_communicator.parallel_dummy_controller()
 # for axis in [None, 0]:
 # for array in [rtdata, g, g2]:
 # if rank == 0:

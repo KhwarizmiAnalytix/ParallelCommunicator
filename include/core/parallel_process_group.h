@@ -21,11 +21,11 @@
 #ifndef parallel_process_group_h
 #define parallel_process_group_h
 
-#include "Core/memory/base_object.h"
-#include "Core/util/time_stamp.h"
+#include "base_object.h"
+#include "time_stamp.h"
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_multi_process_controller;
 class parallel_communicator;
@@ -39,7 +39,7 @@ class PARALLEL_COMMUNICATOR_API parallel_process_group : public base_object
 public:
     MACRO_CORE_TYPE_BASE(parallel_process_group, base_object);
     static parallel_process_group* New();
-    void                           Modified() { time_.Modified(); }
+    void Modified() override { time_.Modified(); }
     //@{
     /**
      * Initialize the group to the given controller or parallel_communicator.  The group
@@ -132,5 +132,5 @@ private:
     parallel_process_group(const parallel_process_group&) = delete;
     void operator=(const parallel_process_group&)         = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif  // parallel_process_group_h

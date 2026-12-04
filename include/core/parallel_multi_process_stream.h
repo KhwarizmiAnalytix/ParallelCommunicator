@@ -13,15 +13,15 @@
  * For example, if you push an array to the stream,
  */
 
-#ifndef xsigmaMultiProcessStream_h
-#define xsigmaMultiProcessStream_h
+#ifndef parallel_multi_process_stream_h
+#define parallel_multi_process_stream_h
 
 #include <string>  // needed for string.
 #include <vector>  // needed for vector.
 
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -146,7 +146,6 @@ private:
         LittleEndian
     };
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
 
-// XSIGMA-HeaderTest-Exclude: parallel_multi_process_stream.h

@@ -3,7 +3,7 @@
  * @class   system_socket_collection
  * @brief    a collection for sockets.
  *
- * Apart from being xsigmaCollection subclass for sockets, this class
+ * As a collection of sockets, this class
  * provides means to wait for activity on all the sockets in the
  * collection simultaneously.
  */
@@ -11,10 +11,10 @@
 #ifndef system_socket_collection_h
 #define system_socket_collection_h
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
+#include "macros.h"
+#include "base_object.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class system_socket;
 
@@ -25,7 +25,7 @@ class system_socket;
 class PARALLEL_COMMUNICATOR_API system_socket_collection : public base_object
 {
 public:
-    xsigmaBaseTypeMacro(system_socket_collection, base_object);
+    MACRO_CORE_TYPE_BASE(system_socket_collection, base_object);
     static system_socket_collection* New();
 
     // Add Socket to the collection.
@@ -69,5 +69,5 @@ private:
     system_socket_collection(const system_socket_collection&) = delete;
     void operator=(const system_socket_collection&)           = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

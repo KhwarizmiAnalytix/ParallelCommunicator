@@ -1,13 +1,13 @@
 # =============================================================================
 # ParallelCommunicator — test dependency resolution (standalone + embedded)
 # =============================================================================
-# Resolves Google Test and Google Benchmark without requiring an XSigma tree.
+# Resolves Google Test and Google Benchmark without requiring an ParallelCommunicator tree.
 #
 # fmt / loguru / glog / spdlog / magic_enum are intentionally NOT handled here:
 # they are set up by this repo's CMakeLists.txt "Third-party dependencies"
 # section via add_third_party_library() (Cmake/third_party_helpers.cmake), which
 # resolves them from this repo's nested ThirdParty/ submodules (standalone) or
-# from the host's third-party root (embedded in XSigma).
+# from the host's third-party root (embedded in ParallelCommunicator).
 # =============================================================================
 
 include_guard(GLOBAL)
@@ -29,9 +29,6 @@ set(PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR "${_parallel_communicator_repo_root}/T
 function(parallel_communicator_setup_gtest)
   if(TARGET gtest_main OR TARGET GTest::gtest_main)
     # Fall through to alias normalization below.
-  elseif(COMMAND xsigma_add_googletest)
-    # Embedded in XSigma: reuse the host's googletest wiring.
-    xsigma_add_googletest()
   elseif(EXISTS "${PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR}/googletest/CMakeLists.txt")
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
@@ -57,7 +54,7 @@ function(parallel_communicator_setup_gtest)
   if(TARGET gtest_main AND NOT TARGET GTest::gtest_main)
     add_library(GTest::gtest_main ALIAS gtest_main)
   endif()
-  # XSigma-style namespaced aliases used by this repo's test targets.
+  # ParallelCommunicator-style namespaced aliases used by this repo's test targets.
   _create_third_party_interface_targets(
     "Gtest::gtest=GTest::gtest|gtest"
     "Gtest::gtest_main=GTest::gtest_main|gtest_main"

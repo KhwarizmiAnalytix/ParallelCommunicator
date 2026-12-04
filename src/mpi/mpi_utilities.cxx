@@ -1,6 +1,6 @@
 #include "mpi_utilities.h"
 
-// XSIGMA includes
+// Local includes
 #include "mpi_communicator.h"
 #include "mpi_controller.h"
 
@@ -9,7 +9,7 @@
 #include <cstdarg>
 #include <cstdio>
 
-namespace xsigma
+namespace parallel_communicator
 {
 namespace mpi_utilities
 {
@@ -97,4 +97,4 @@ void synchronized_print(mpi_controller* comm, const char* format, ...)
     comm->Barrier();
 }
 }  // namespace mpi_utilities
-}  // namespace xsigma
+}  // namespace parallel_communicator

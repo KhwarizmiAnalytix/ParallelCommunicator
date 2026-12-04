@@ -1,16 +1,10 @@
 #ifndef mpi_handles_h
 #define mpi_handles_h
-#ifndef __XSIGMA_WRAP__
+#ifndef __PARALLEL_COMMUNICATOR_WRAP__
 
-#ifndef USE_STDARG
-#define USE_STDARG
-#include "xsigma_mpi.h"
-#undef USE_STDARG
-#else
-#include "xsigma_mpi.h"
-#endif
+#include <mpi.h>
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_MPI
@@ -53,7 +47,6 @@ class mpi_communicator_opaque_request
 public:
     MPI_Request Handle;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
 #endif  // mpi_handles_h
-// XSIGMA-HeaderTest-Exclude: mpi_handles.h

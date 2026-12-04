@@ -3,11 +3,6 @@ load("//bazel:parallel_communicator.bzl", "parallel_communicator_copts", "parall
 
 package(default_visibility = ["//visibility:public"])
 
-# These tests include XSigma headers (Core/memory, Core/util) that are not in
-# this repository. They stay manual until PARALLEL_COMMUNICATOR_XSIGMA_DIR is
-# available to the toolchain.
-_MANUAL = ["manual"]
-
 cc_test(
     name = "TestDirectory",
     size = "small",
@@ -18,7 +13,6 @@ cc_test(
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines(),
     linkopts = parallel_communicator_linkopts(),
-    tags = _MANUAL,
     deps = ["//:ParallelSystem"],
 )
 
@@ -32,6 +26,5 @@ cc_test(
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines(),
     linkopts = parallel_communicator_linkopts(),
-    tags = _MANUAL,
     deps = ["//:ParallelCore"],
 )

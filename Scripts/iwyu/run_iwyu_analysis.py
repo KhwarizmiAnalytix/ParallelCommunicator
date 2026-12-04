@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-IWYU Analysis Runner for XSigma Project
+IWYU Analysis Runner for ParallelCommunicator Project
 Runs IWYU analysis on source files and captures output to log file.
 """
 
@@ -144,7 +144,7 @@ def run_iwyu_on_file(
 
 def main() -> int:
     """Run IWYU analysis on source files and log results."""
-    parser = argparse.ArgumentParser(description="Run IWYU analysis on XSigma source files")
+    parser = argparse.ArgumentParser(description="Run IWYU analysis on ParallelCommunicator source files")
     parser.add_argument("--source-dir", required=True, help="Source directory to analyze")
     parser.add_argument("--log-file", required=True, help="Output log file")
     parser.add_argument("--iwyu-executable", required=True, help="Path to IWYU executable")

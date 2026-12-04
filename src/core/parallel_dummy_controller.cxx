@@ -3,7 +3,7 @@
 
 #include "parallel_dummy_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_dummy_controller);
 
@@ -38,7 +38,7 @@ void parallel_dummy_controller::SingleMethodExecute()
     }
     else
     {
-        XSIGMA_LOG_WARNING("SingleMethod not set.");
+        MACRO_LOG_WARNING("SingleMethod not set.");
     }
 }
 
@@ -60,7 +60,7 @@ void parallel_dummy_controller::MultipleMethodExecute()
     }
     else
     {
-        XSIGMA_LOG_WARNING("MultipleMethod " << i << " not set.");
+        MACRO_LOG_WARNING("MultipleMethod " << i << " not set.");
     }
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

@@ -32,7 +32,7 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 include(lto)
-xsigma_lto_compute_default(_lto_default PROFILE SUPPORT)
+parallel_communicator_lto_compute_default(_lto_default PROFILE SUPPORT)
 set(PARALLEL_COMMUNICATOR_LTO_MODE "${_lto_default}"
     CACHE STRING
           "LTO mode for ParallelCommunicator: off | thin | full | ipo | auto"
@@ -62,10 +62,6 @@ option(PARALLEL_COMMUNICATOR_ENABLE_DIY
 )
 option(PARALLEL_COMMUNICATOR_ENABLE_MPI4PY
        "Build the mpi4py communicator bridge" OFF
-)
-set(PARALLEL_COMMUNICATOR_XSIGMA_DIR ""
-    CACHE PATH
-          "Include root that provides Core/memory and common XSigma headers"
 )
 
 option(PARALLEL_COMMUNICATOR_ENABLE_ICECC
@@ -142,7 +138,7 @@ include(cache)
 include(helper_macros)
 if(PARALLEL_COMMUNICATOR_ENABLE_SANITIZER)
   include(sanitize)
-  xsigma_configure_sanitizer(PARALLEL_COMMUNICATOR)
+  parallel_communicator_configure_sanitizer(PARALLEL_COMMUNICATOR)
 endif()
 if(PARALLEL_COMMUNICATOR_ENABLE_SPELL)
   include(spell)
@@ -162,8 +158,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(ParallelCommunicatorOptions)
-include("${CMAKE_CURRENT_SOURCE_DIR}/Cmake/xsigmaTestSocketFeatures.cmake")
-include(xsigmaHashSource)
+include("${CMAKE_CURRENT_SOURCE_DIR}/Cmake/socket_features.cmake")
+include(hash_source)
 
 find_package(Threads REQUIRED)
 
@@ -175,11 +171,6 @@ set(_pc_common_includes
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/core>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/system>
 )
-if(PARALLEL_COMMUNICATOR_XSIGMA_DIR)
-  list(APPEND _pc_common_includes
-       $<BUILD_INTERFACE:${PARALLEL_COMMUNICATOR_XSIGMA_DIR}>
-  )
-endif()
 
 function(parallel_communicator_add_module module_name)
   cmake_parse_arguments(ARG "" "" "SOURCES;DEPS;INCLUDES" ${ARGN})
@@ -203,6 +194,7 @@ function(parallel_communicator_add_module module_name)
 endfunction()
 
 set(_system_sources
+    src/common/base_object.cxx
     src/system/system_client_socket.cxx
     src/system/system_directory.cxx
     src/system/system_server_socket.cxx
@@ -210,11 +202,11 @@ set(_system_sources
     src/system/system_thread_messager.cxx
 )
 set(_system_defines)
-if(XSIGMA_HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
-  list(APPEND _system_defines "XSIGMA_HAVE_GETSOCKNAME_WITH_SOCKLEN_T")
+if(HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
+  list(APPEND _system_defines "HAVE_GETSOCKNAME_WITH_SOCKLEN_T")
 endif()
-if(XSIGMA_HAVE_SO_REUSEADDR)
-  list(APPEND _system_defines "XSIGMA_HAVE_SO_REUSEADDR")
+if(HAVE_SO_REUSEADDR)
+  list(APPEND _system_defines "HAVE_SO_REUSEADDR")
 endif()
 set_source_files_properties(
   src/system/system_socket.cxx PROPERTIES COMPILE_DEFINITIONS "${_system_defines}"
@@ -230,11 +222,11 @@ parallel_communicator_add_module(
 if(WIN32)
   target_link_libraries(ParallelSystem PUBLIC ws2_32 wsock32)
 endif()
-if(XSIGMA_HAVE_LIBSOCKET)
+if(HAVE_LIBSOCKET)
   target_link_libraries(ParallelSystem PUBLIC socket)
 endif()
 
-xsigma_hash_source(
+parallel_communicator_hash_source(
   INPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/core/parallel_socket_communicator.cxx"
   NAME "parallel_socket_communicator_hash" HEADER_OUTPUT _socket_hash_header
 )
@@ -377,10 +369,27 @@ if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
   add_subdirectory(Testing/Cxx)
 endif()
 
+if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES)
+  add_executable(monte_carlo examples/monte_carlo.cxx)
+  if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
+    target_compile_definitions(monte_carlo PRIVATE MONTE_CARLO_USE_MPI)
+    target_link_libraries(monte_carlo PRIVATE ParallelCommunicator::ParallelMPI)
+  else()
+    target_link_libraries(monte_carlo PRIVATE ParallelCommunicator::ParallelCore)
+  endif()
+  if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
+    add_test(NAME monte_carlo COMMAND monte_carlo)
+    set_tests_properties(
+      monte_carlo PROPERTIES TIMEOUT 60 LABELS "ParallelCommunicator"
+    )
+  endif()
+endif()
+
 message(STATUS "ParallelCommunicator configuration")
 message("  C++ standard        : ${PARALLEL_COMMUNICATOR_CXX_STANDARD}")
 message("  Shared libraries    : ${BUILD_SHARED_LIBS}")
 message("  Testing             : ${PARALLEL_COMMUNICATOR_ENABLE_TESTING}")
+message("  Examples            : ${PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES}")
 message("  MPI                 : ${PARALLEL_COMMUNICATOR_ENABLE_MPI}")
 message("  DIY                 : ${PARALLEL_COMMUNICATOR_ENABLE_DIY}")
 message("  MPI4Py              : ${PARALLEL_COMMUNICATOR_ENABLE_MPI4PY}")
@@ -393,12 +402,3 @@ message(
 )
 message("  Icecc               : ${PARALLEL_COMMUNICATOR_ENABLE_ICECC}")
 message("  LTO mode            : ${PARALLEL_COMMUNICATOR_LTO_MODE}")
-if(PARALLEL_COMMUNICATOR_XSIGMA_DIR)
-  message("  XSigma includes     : ${PARALLEL_COMMUNICATOR_XSIGMA_DIR}")
-else()
-  message("  XSigma includes     : unset")
-  message(
-    WARNING
-      "PARALLEL_COMMUNICATOR_XSIGMA_DIR is empty. Headers such as Core/memory/base_object.h are not in this repository."
-  )
-endif()

@@ -5,8 +5,7 @@
  *
  * A class with only static methods for doing parallel file system
  * introspection. It limits doing file stats on process 0 and
- * broadcasting the results to other processes. It is built on XSIGMA's
- * SystemTools class and uses the global controller for communication.
+ * broadcasting the results to other processes. It uses the global controller for communication.
  * It uses blocking collective communication operations.
  */
 
@@ -17,7 +16,7 @@
 
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -26,7 +25,7 @@ namespace xsigma
 
 class PARALLEL_COMMUNICATOR_API parallel_system_tools
 {
-    XSIGMA_DELETE_CLASS(parallel_system_tools);
+    MACRO_DELETE_CLASS(parallel_system_tools);
 
 public:
     /**
@@ -99,6 +98,6 @@ public:
      */
     static std::string GetProgramPath(const std::string&);
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 #endif

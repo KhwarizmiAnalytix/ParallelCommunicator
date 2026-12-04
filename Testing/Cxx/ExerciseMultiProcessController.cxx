@@ -7,17 +7,17 @@
 #include <iostream>
 #include <vector>
 
-#include "Core/memory/smart_ptr.h"
-#include "common/xsigma_type_traits.h"
+#include <memory>
+
 #include "parallel_multi_process_controller.h"
 #include "parallel_process_group.h"
+#include "type_traits.h"
 
-#define XSIGMA_CREATE(type, name) \
-    xsigma::smart_ptr<xsigma::type> name = xsigma::smart_ptr<type>::New()
+#define OBJECT_CREATE(type, name) std::shared_ptr<type> name(type::New(), detail::release<type>)
 
 // Update progress only on root node.
-#define COUT(msg)                             \
-    if (controller->GetLocalProcessId() == 0) \
+#define COUT(msg)                                                                                  \
+    if (controller->GetLocalProcessId() == 0)                                                      \
         std::cout << "" msg << std::endl;
 
 #include <random>
@@ -31,7 +31,7 @@ double Random(double min, double max)
     return min * (1 - w) + w * max;
 }
 
-namespace xsigma
+namespace parallel_communicator
 {
 //=============================================================================
 // A simple structure for passing data in and out of the parallel function.
@@ -48,8 +48,7 @@ class ExerciseMultiProcessControllerError
 
 //=============================================================================
 // Establish a custom reduction operation that multiplies 2x2 matrices.
-template <class T>
-void MatrixMultArray(const T* A, T* B, int64_t length)
+template <class T> void MatrixMultArray(const T* A, T* B, int64_t length)
 {
     for (int64_t i = 0; i < length / 4; i++)
     {
@@ -65,8 +64,7 @@ void MatrixMultArray(const T* A, T* B, int64_t length)
 }
 
 // Specialize for floats for greater precision.
-template <>
-void MatrixMultArray(const float* A, float* B, int64_t length)
+template <> void MatrixMultArray(const float* A, float* B, int64_t length)
 {
     double* tmpA = new double[length];
     double* tmpB = new double[length];
@@ -91,7 +89,7 @@ public:
     {
         switch (type)
         {
-            MACRO_PARALLEL_TEMPLATE(MatrixMultArray((const XSIGMA_TT*)A, (XSIGMA_TT*)B, length));
+            MACRO_PARALLEL_TEMPLATE(MatrixMultArray((const scalar_tag*)A, (scalar_tag*)B, length));
         }
     }
     int Commutative() { return 0; }
@@ -99,27 +97,23 @@ public:
 
 //=============================================================================
 // Compare if things are equal (or as close as we can expect).
-template <class T>
-inline int AreEqual(T a, T b)
+template <class T> inline int AreEqual(T a, T b)
 {
     return a == b;
 }
 
-template <class T>
-inline T myAbs(T x)
+template <class T> inline T myAbs(T x)
 {
     return (x < 0) ? -x : x;
 }
 
-template <>
-inline int AreEqual(float a, float b)
+template <> inline int AreEqual(float a, float b)
 {
     float tolerance = myAbs(0.01f * a);
     return (myAbs(a - b) <= tolerance);
 }
 
-template <>
-inline int AreEqual(double a, double b)
+template <> inline int AreEqual(double a, double b)
 {
     double tolerance = myAbs(0.000001f * a);
     return (myAbs(a - b) <= tolerance);
@@ -141,14 +135,13 @@ static void CheckSuccess(parallel_multi_process_controller* controller, int succ
 }
 
 //-----------------------------------------------------------------------------
-template <class T>
-int CompareArrays(const T* A, const T* B, int64_t length)
+template <class T> int CompareArrays(const T* A, const T* B, int64_t length)
 {
     for (int64_t i = 0; i < length; i++)
     {
         if (A[i] != B[i])
         {
-            XSIGMA_LOG_WARNING("Encountered mismatched arrays.");
+            MACRO_LOG_WARNING("Encountered mismatched arrays.");
             return 0;
         }
     }
@@ -156,12 +149,11 @@ int CompareArrays(const T* A, const T* B, int64_t length)
 }
 
 //-----------------------------------------------------------------------------
-template <class baseType>
-void ExerciseType(parallel_multi_process_controller* controller)
+template <class baseType> void ExerciseType(parallel_multi_process_controller* controller)
 {
-    COUT("---- Exercising " << xsigma::type_traits<baseType>::sized_name());
+    COUT("---- Exercising " << parallel_communicator::type_traits<baseType>::sized_name());
 
-    // typedef typename xsigma::type_traits<baseType>::print_type print_type;
+    // typedef typename parallel_communicator::type_traits<baseType>::print_type print_type;
 
     const int            rank    = controller->GetLocalProcessId();
     const int            numProc = controller->GetNumberOfProcesses();
@@ -248,7 +240,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
             {
                 if (sourceArrays[i][j] != buffer[i * arraySize + j])
                 {
-                    XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+                    MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
                     result = 0;
                     break;
                 }
@@ -270,7 +262,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
         {
             if (sourceArrays[i][j] != buffer[i * arraySize + j])
             {
-                XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+                MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
                 result = 0;
                 break;
             }
@@ -291,8 +283,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     result = 1;
     if (rank == destProcessId)
     {
-        controller->GatherV(
-            &sourceArrays[rank][0],
+        controller->GatherV(&sourceArrays[rank][0],
             &buffer[0],
             lengths[rank],
             &lengths[0],
@@ -304,7 +295,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
             {
                 if (sourceArrays[i][j] != buffer[offsets[i] + j])
                 {
-                    XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+                    MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
                     result = 0;
                     break;
                 }
@@ -336,7 +327,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
         {
             if (sourceArrays[i][j] != buffer[offsets[i] + j])
             {
-                XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+                MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
                 result = 0;
                 break;
             }
@@ -361,7 +352,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     {
         if (sourceArrays[srcProcessId][rank * length + i] != buffer[i])
         {
-            XSIGMA_LOG_WARNING("Scattered array from " << srcProcessId << " incorrect.");
+            MACRO_LOG_WARNING("Scattered array from " << srcProcessId << " incorrect.");
             result = 0;
             break;
         }
@@ -378,8 +369,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     buffer.resize(lengths[rank]);
     if (rank == srcProcessId)
     {
-        controller->ScatterV(
-            &sourceArrays[rank][0],
+        controller->ScatterV(&sourceArrays[rank][0],
             &buffer[0],
             &lengths[0],
             &offsets[0],
@@ -396,7 +386,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     {
         if (sourceArrays[srcProcessId][offsets[rank] + i] != buffer[i])
         {
-            XSIGMA_LOG_WARNING("Scattered array from " << srcProcessId << " incorrect.");
+            MACRO_LOG_WARNING("Scattered array from " << srcProcessId << " incorrect.");
             result = 0;
             break;
         }
@@ -410,8 +400,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
         destProcessId = static_cast<int>(Random(0.0, numProc - 0.01));
         buffer.resize(arraySize);
         result = 1;
-        controller->Reduce(
-            &sourceArrays[rank][0],
+        controller->Reduce(&sourceArrays[rank][0],
             &buffer[0],
             arraySize,
             parallel_communicator::SUM_OP,
@@ -425,7 +414,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
                     total += sourceArrays[j][i];
                 if (!AreEqual(total, buffer[i]))
                 {
-                    XSIGMA_LOG_WARNING(
+                    MACRO_LOG_WARNING(
                         "Unequal computation in reduce: " << total << " vs. " << buffer[i]);
                     result = 0;
                     break;
@@ -453,7 +442,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
         {
             if (!AreEqual(totalArray[i], buffer[i]))
             {
-                XSIGMA_LOG_WARNING(
+                MACRO_LOG_WARNING(
                     "Unequal computation in reduce: " << totalArray[i] << " vs. " << buffer[i]);
                 result = 0;
                 break;
@@ -477,7 +466,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
                 total += sourceArrays[j][i];
             if (!AreEqual(total, buffer[i]))
             {
-                XSIGMA_LOG_WARNING(
+                MACRO_LOG_WARNING(
                     "Unequal computation in reduce: " << total << " vs. " << buffer[i]);
                 result = 0;
                 break;
@@ -494,7 +483,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     {
         if (!AreEqual(totalArray[i], buffer[i]))
         {
-            XSIGMA_LOG_WARNING(
+            MACRO_LOG_WARNING(
                 "Unequal computation in reduce: " << totalArray[i] << " vs. " << buffer[i]);
             result = 0;
             break;
@@ -503,8 +492,8 @@ void ExerciseType(parallel_multi_process_controller* controller)
     CheckSuccess(controller, result);
 
     ////------------------------------------------------------------------
-    //// Repeat all the tests, but this time passing the xsigmaDataArray directly.
-    // COUT("Basic send and receive with xsigmaDataArray.");
+    //// Repeat all the tests, but this time passing the data_array directly.
+    // COUT("Basic send and receive with data_array.");
     // result = 1;
     // buffer->Initialize();
     // for (i = 0; i < numProc; i++)
@@ -524,7 +513,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Send and receive xsigmaDataArray with ANY_SOURCE as source.");
+    // COUT("Send and receive data_array with ANY_SOURCE as source.");
     // if (rank == 0)
     //{
     //    for (i = 1; i < numProc; i++)
@@ -540,7 +529,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Broadcast with xsigmaDataArray");
+    // COUT("Broadcast with data_array");
     // buffer->Initialize();
     // srcProcessId = static_cast<int>(Random(0.0, numProc - 0.01));
     // if (rank == srcProcessId)
@@ -552,7 +541,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     // result = CompareDataArrays(sourceArrays[srcProcessId], buffer);
     // CheckSuccess(controller, result);
 
-    // COUT("Gather with xsigmaDataArray");
+    // COUT("Gather with data_array");
     // destProcessId = static_cast<int>(Random(0.0, numProc - 0.99));
     // buffer->Initialize();
     // result = 1;
@@ -565,7 +554,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //        {
     //            if (sourceArrays[i][j) != buffer[i * arraySize + j))
     //            {
-    //                    XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                    MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                    result = 0;
     //                    break;
     //            }
@@ -578,7 +567,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Vector Gather with xsigmaDataArray");
+    // COUT("Vector Gather with data_array");
     // offsets[0] = static_cast<int64_t>(Random(0.0, 2.99));
     // lengths[0] = static_cast<int64_t>(Random(0.0, arraySize + 0.99));
     // for (i = 1; i < numProc; i++)
@@ -601,7 +590,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //        {
     //            if (sourceArrays[i][j) != buffer[offsets[i] + j))
     //            {
-    //                    XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                    MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                    result = 0;
     //                    break;
     //            }
@@ -610,7 +599,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Vector Gather with xsigmaDataArray (automatic receive sizes)");
+    // COUT("Vector Gather with data_array (automatic receive sizes)");
     // lengths[0] = static_cast<int64_t>(Random(0.0, arraySize + 0.99));
     // for (i = 1; i < numProc; i++)
     //{
@@ -631,7 +620,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //        {
     //            if (sourceArrays[i][j) != buffer[k++))
     //            {
-    //                    XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                    MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                    result = 0;
     //                    break;
     //            }
@@ -644,7 +633,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("All Gather with xsigmaDataArray");
+    // COUT("All Gather with data_array");
     // buffer->Initialize();
     // result = 1;
     // controller->AllGather(sourceArrays[rank], buffer);
@@ -654,7 +643,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    {
     //        if (sourceArrays[i][j) != buffer[i * arraySize + j))
     //        {
-    //                XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                result = 0;
     //                break;
     //        }
@@ -662,7 +651,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Vector All Gather with xsigmaDataArray");
+    // COUT("Vector All Gather with data_array");
     // offsets[0] = static_cast<int64_t>(Random(0.0, 2.99));
     // lengths[0] = static_cast<int64_t>(Random(0.0, arraySize + 0.99));
     // for (i = 1; i < numProc; i++)
@@ -682,7 +671,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    {
     //        if (sourceArrays[i][j) != buffer[offsets[i] + j))
     //        {
-    //                XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                result = 0;
     //                break;
     //        }
@@ -690,7 +679,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Vector All Gather with xsigmaDataArray (automatic receive sizes)");
+    // COUT("Vector All Gather with data_array (automatic receive sizes)");
     // lengths[0] = static_cast<int64_t>(Random(0.0, arraySize + 0.99));
     // for (i = 1; i < numProc; i++)
     //{
@@ -708,7 +697,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    {
     //        if (sourceArrays[i][j) != buffer[k++))
     //        {
-    //                XSIGMA_LOG_WARNING("Gathered array from " << i << " incorrect.");
+    //                MACRO_LOG_WARNING("Gathered array from " << i << " incorrect.");
     //                result = 0;
     //                break;
     //        }
@@ -716,7 +705,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //}
     // CheckSuccess(controller, result);
 
-    // COUT("Scatter with xsigmaDataArray");
+    // COUT("Scatter with data_array");
     // srcProcessId = static_cast<int>(Random(0.0, numProc - 0.01));
     // length       = arraySize / numProc;
     // buffer.resize(length);
@@ -733,7 +722,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //{
     //    if (sourceArrays[srcProcessId][rank * length + i) != buffer[i])
     //    {
-    //            XSIGMA_LOG_WARNING(
+    //            MACRO_LOG_WARNING(
     //                << "Scattered array from " << srcProcessId << " incorrect.");
     //            result = 0;
     //            break;
@@ -744,7 +733,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     // if (sizeof(baseType) > 1)
     //{
     //    // Sum operation not defined for char/byte in some MPI implementations.
-    //    COUT("Reduce with xsigmaDataArray");
+    //    COUT("Reduce with data_array");
     //    destProcessId = static_cast<int>(Random(0.0, numProc - 0.01));
     //    buffer->Initialize();
     //    result = 1;
@@ -759,7 +748,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //                total += sourceArrays[j][i];
     //            if (!AreEqual(total, buffer[i]))
     //            {
-    //                XSIGMA_LOG_WARNING(
+    //                MACRO_LOG_WARNING(
     //                    << "Unequal computation in reduce: " << total << " vs. "
     //                    << buffer[i]);
     //                result = 0;
@@ -770,7 +759,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    CheckSuccess(controller, result);
     //}
 
-    // COUT("Custom Reduce with xsigmaDataArray");
+    // COUT("Custom Reduce with data_array");
     // destProcessId = static_cast<int>(Random(0.0, numProc - 0.01));
     // buffer->Initialize();
     // result = 1;
@@ -781,7 +770,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    {
     //        if (!AreEqual(totalArray[i], buffer[i]))
     //            {
-    //            XSIGMA_LOG_WARNING(
+    //            MACRO_LOG_WARNING(
     //                << "Unequal computation in reduce: " << totalArray[i] << " vs. "
     //                << buffer[i]);
     //            result = 0;
@@ -794,7 +783,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     // if (sizeof(baseType) > 1)
     //{
     //    // Sum operation not defined for char/byte in some MPI implementations.
-    //    COUT("All Reduce with xsigmaDataArray");
+    //    COUT("All Reduce with data_array");
     //    buffer->Initialize();
     //    result = 1;
     //    controller->AllReduce(sourceArrays[rank], buffer, parallel_communicator::SUM_OP);
@@ -805,7 +794,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //            total += sourceArrays[j][i];
     //        if (!AreEqual(total, buffer[i]))
     //        {
-    //            XSIGMA_LOG_WARNING(
+    //            MACRO_LOG_WARNING(
     //                << "Unequal computation in reduce: " << total << " vs. "
     //                << buffer[i]);
     //            result = 0;
@@ -815,7 +804,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //    CheckSuccess(controller, result);
     //}
 
-    // COUT("Custom All Reduce with xsigmaDataArray");
+    // COUT("Custom All Reduce with data_array");
     // buffer->Initialize();
     // result = 1;
     // controller->AllReduce(sourceArrays[rank], buffer, &operation);
@@ -823,7 +812,7 @@ void ExerciseType(parallel_multi_process_controller* controller)
     //{
     //    if (!AreEqual(totalArray[i], buffer[i]))
     //        {
-    //        XSIGMA_LOG_WARNING(
+    //        MACRO_LOG_WARNING(
     //            << "Unequal computation in reduce: " << totalArray[i] << " vs. "
     //            << buffer[i]);
     //        result = 0;
@@ -840,10 +829,9 @@ static void Run(parallel_multi_process_controller* controller, void* _args)
         reinterpret_cast<ExerciseMultiProcessControllerArgs*>(_args);
     args->retval = 0;
 
-    COUT(
-        << std::endl
-        << "Exercising "
-        << ", " << controller->GetNumberOfProcesses() << " processes");
+    COUT(<< std::endl
+         << "Exercising "
+         << ", " << controller->GetNumberOfProcesses() << " processes");
 
     try
     {
@@ -881,8 +869,8 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
 
     // Run the same tests, except this time on a subgroup of processes.
     // We make sure that each subgroup has at least one process in it.
-    XSIGMA_CREATE(parallel_process_group, group1);
-    XSIGMA_CREATE(parallel_process_group, group2);
+    OBJECT_CREATE(parallel_process_group, group1);
+    OBJECT_CREATE(parallel_process_group, group2);
     group1->Initialize(controller);
     group1->RemoveProcessId(controller->GetNumberOfProcesses() - 1);
     group2->Initialize(controller);
@@ -897,8 +885,8 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
         }
     }
     parallel_multi_process_controller *subcontroller1, *subcontroller2;
-    subcontroller1 = controller->CreateSubController(group1);
-    subcontroller2 = controller->CreateSubController(group2);
+    subcontroller1 = controller->CreateSubController(group1.get());
+    subcontroller2 = controller->CreateSubController(group2.get());
     if (subcontroller1 && subcontroller2)
     {
         std::cout << "**** ERROR: Process " << controller->GetLocalProcessId()
@@ -950,4 +938,4 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
 
     return args.retval;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

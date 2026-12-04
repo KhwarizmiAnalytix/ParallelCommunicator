@@ -22,7 +22,7 @@
  * CreateCompliantController instead.
  *
  * @sa
- * parallel_multi_process_controller parallel_socket_communicator xsigmaInputPort xsigmaOutputPort
+ * parallel_multi_process_controller parallel_socket_communicator
  */
 
 #ifndef parallel_socket_controller_h
@@ -30,7 +30,7 @@
 
 #include "parallel_multi_process_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class parallel_socket_communicator;
 
@@ -122,5 +122,5 @@ private:
     parallel_socket_controller(const parallel_socket_controller&) = delete;
     void operator=(const parallel_socket_controller&)             = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif  // parallel_socket_controller_h

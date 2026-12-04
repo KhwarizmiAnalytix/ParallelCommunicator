@@ -21,21 +21,21 @@
 #ifndef parallel_socket_communicator_h
 #define parallel_socket_communicator_h
 
-#include "Core/util/byte_swap.h"  // Needed for xsigmaSwap macros
+#include "byte_swap.h"  // Needed for byte swapping
 #include "parallel_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
-#ifdef XSIGMA_WORDS_BIGENDIAN
-#define xsigmaSwap4 byte_swap::Swap4LE
-#define xsigmaSwap4Range byte_swap::Swap4LERange
-#define xsigmaSwap8 byte_swap::Swap8LE
-#define xsigmaSwap8Range byte_swap::Swap8LERange
+#ifdef HOST_BIG_ENDIAN
+#define swap4 byte_swap::Swap4LE
+#define swap4_range byte_swap::Swap4LERange
+#define swap8 byte_swap::Swap8LE
+#define swap8_range byte_swap::Swap8LERange
 #else
-#define xsigmaSwap4 byte_swap::Swap4BE
-#define xsigmaSwap4Range byte_swap::Swap4BERange
-#define xsigmaSwap8 byte_swap::Swap8BE
-#define xsigmaSwap8Range byte_swap::Swap8BERange
+#define swap4 byte_swap::Swap4BE
+#define swap4_range byte_swap::Swap4BERange
+#define swap8 byte_swap::Swap8BE
+#define swap8_range byte_swap::Swap8BERange
 #endif
 
 class system_client_socket;
@@ -206,7 +206,7 @@ public:
 
     //@{
     /**
-     * If ReportErrors if false, all xsigmaErrorMacros are suppressed.
+     * If ReportErrors if false, all MACRO_LOG_WARNINGs are suppressed.
      */
     MACRO_CORE_SET(ReportErrors, int);
     MACRO_CORE_GET(ReportErrors, int);
@@ -255,7 +255,7 @@ public:
     static int GetVersion();
 
     /**
-     * This flag is cleared before xsigma::command::WrongTagEvent is fired when ever a
+     * This flag is cleared before parallel_communicator::command::WrongTagEvent is fired when ever a
      * message with mismatched tag is received. If the handler wants the message
      * to be buffered for later use, it should set this flag to true. In which
      * case the parallel_socket_communicator will buffer the message and it will be
@@ -331,5 +331,5 @@ private:
     //  Buffer to save messages received with different tag than requested.
     message_buffer* ReceivedMessageBuffer;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

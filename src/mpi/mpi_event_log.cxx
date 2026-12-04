@@ -16,18 +16,20 @@
 #include "mpi_event_log.h"
 
 // clang-format off
-#include "xsigma_mpi.h" // required before "mpe.h" to avoid "C vs C++" conflicts
+#include <mpi.h>  // required before "mpe.h" to avoid "C vs C++" conflicts
 #include "mpe.h"
 // clang-format on
 
 #include "mpi_controller.h"
-#include "xsigmaObjectFactory.h"
+
+namespace parallel_communicator
+{
 
 int mpi_event_log::LastEventId = 0;
 
-xsigmaStandardNewMacro(mpi_event_log);
+MACRO_CORE_STANDARD_NEW(mpi_event_log);
 
-void mpi_event_log::PrintSelf(ostream& os, xsigmaIndent indent)
+void mpi_event_log::PrintSelf(std::ostream& os, int indent) const
 {
     this->Superclass::PrintSelf(os, indent);
 }
@@ -53,7 +55,7 @@ int mpi_event_log::SetDescription(const char* name, const char* desc)
     if ((err = MPI_Comm_rank(MPI_COMM_WORLD, &processId)) != MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        xsigmaErrorMacro("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
         return 0;
     }
@@ -76,7 +78,7 @@ void mpi_event_log::StartLogging()
 {
     if (!this->Active)
     {
-        xsigmaWarningMacro("This mpi_event_log has not been initialized. Can not log event.");
+        MACRO_LOG_WARNING("This mpi_event_log has not been initialized. Can not log event.");
         return;
     }
 
@@ -87,10 +89,12 @@ void mpi_event_log::StopLogging()
 {
     if (!this->Active)
     {
-        xsigmaWarningMacro("This mpi_event_log has not been initialized. Can not log event.");
+        MACRO_LOG_WARNING("This mpi_event_log has not been initialized. Can not log event.");
         return;
     }
     MPE_Log_event(this->EndId, 0, "end");
 }
 
 mpi_event_log::~mpi_event_log() {}
+
+}  // namespace parallel_communicator

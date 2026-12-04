@@ -14,10 +14,10 @@
 #ifndef parallel_dummy_communicator_h
 #define parallel_dummy_communicator_h
 
-#include "Core/util/exception.h"
+#include "exception.h"
 #include "parallel_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -36,12 +36,12 @@ public:
      */
     int SendVoidArray(const void*, int64_t, int, int, int) override
     {
-        XSIGMA_LOG_WARNING("There is no one to send to.");
+        MACRO_LOG_WARNING("There is no one to send to.");
         return 0;
     }
     int ReceiveVoidArray(void*, int64_t, int, int, int) override
     {
-        XSIGMA_LOG_WARNING("There is no one to receive from.");
+        MACRO_LOG_WARNING("There is no one to receive from.");
         return 0;
     }
     //@}
@@ -52,6 +52,6 @@ private:
     parallel_dummy_communicator(const parallel_dummy_communicator&) = delete;
     void operator=(const parallel_dummy_communicator&)              = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 #endif  // parallel_dummy_communicator_h

@@ -3,10 +3,10 @@
 
 #include <limits>
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
+#include "macros.h"
+#include "base_object.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -48,7 +48,7 @@ public:
 
     //@{
     /**
-     * Set the bounds explicitly of the box (using the XSIGMA convention for
+     * Set the bounds explicitly of the box (using the bounds convention for
      * representing a bounding box).  Returns 1 if the box was changed else 0.
      */
     void SetBounds(const double bounds[6]);
@@ -99,7 +99,7 @@ public:
 
     /**
      * Adjust the bounding box so it contains the specified bounds (defined by
-     * the XSIGMA representation (xmin,xmax, ymin,ymax, zmin,zmax).
+     * the bounds representation (xmin,xmax, ymin,ymax, zmin,zmax).
      */
     void AddBounds(const double bounds[]);
 
@@ -123,7 +123,7 @@ public:
 
     //@{
     /**
-     * Get the bounds of the box (defined by XSIGMA style).
+     * Get the bounds of the box (defined as xmin, xmax, ymin, ymax, zmin, zmax).
      */
     void GetBounds(double bounds[6]) const;
     void GetBounds(
@@ -131,7 +131,7 @@ public:
     //@}
 
     /**
-     * Return the ith bounds of the box (defined by XSIGMA style).
+     * Return the ith bounds of the box (defined as xmin, xmax, ymin, ymax, zmin, zmax).
      */
     double GetBound(int i) const;
 
@@ -139,7 +139,7 @@ public:
     /**
      * Get the minimum point of the bounding box.
      */
-    const double* GetMinPoint() const XSIGMA_SIZEHINT(3);
+    const double* GetMinPoint() const MACRO_SIZEHINT(3);
     void          GetMinPoint(double& x, double& y, double& z) const;
     void          GetMinPoint(double x[3]) const;
     //@}
@@ -148,7 +148,7 @@ public:
     /**
      * Get the maximum point of the bounding box.
      */
-    const double* GetMaxPoint() const XSIGMA_SIZEHINT(3);
+    const double* GetMaxPoint() const MACRO_SIZEHINT(3);
     void          GetMaxPoint(double& x, double& y, double& z) const;
     void          GetMaxPoint(double x[3]) const;
     //@}
@@ -459,6 +459,5 @@ inline void bounding_box::GetCorner(int corner, double p[3]) const
     p[1]                 = pts[iy][1];
     p[2]                 = pts[iz][2];
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
-// XSIGMA-HeaderTest-Exclude: bounding_box.h

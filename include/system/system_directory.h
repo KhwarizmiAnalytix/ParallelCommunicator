@@ -15,10 +15,10 @@
 
 #include <vector>
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
+#include "macros.h"
+#include "base_object.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_SYSTEM
@@ -91,7 +91,7 @@ protected:
 
 private:
     char*                     Path;   // Path to Open'ed directory
-    std::vector<std::string>* Files;  // XSIGMA array of files
+    std::vector<std::string>* Files;  // file names
 
     static int CreateDirectoryInternal(const char* dir);
 
@@ -99,5 +99,5 @@ private:
     system_directory(const system_directory&) = delete;
     void operator=(const system_directory&)   = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

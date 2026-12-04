@@ -1,14 +1,11 @@
 #include "mpi_communicator.h"
 
-#include "Core/memory/smart_ptr.h"
 #include "parallel_process_group.h"
 #include "mpi_handles.h"
 #include "mpi_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
-#define XSIGMA_CREATE(type, name) xsigma::smart_ptr<type> name = xsigma::smart_ptr<type>::New()
-
 #include <cassert>
 #include <vector>
 
@@ -45,7 +42,7 @@ extern "C" void mpi_communicator_mpi_error_handler(MPI_Comm* comm, int* errorcod
     char ErrorMessage[MPI_MAX_ERROR_STRING];
     int  len;
     MPI_Error_string(*errorcode, ErrorMessage, &len);
-    XSIGMA_LOG_WARNING(
+    MACRO_LOG_WARNING(
         "MPI had an error" << endl
                            << "------------------------------------------------" << endl
                            << ErrorMessage << endl
@@ -54,7 +51,7 @@ extern "C" void mpi_communicator_mpi_error_handler(MPI_Comm* comm, int* errorcod
 }
 
 //----------------------------------------------------------------------------
-// I wish I could think of a better way to convert a XSIGMA type enum to an MPI
+// I wish I could think of a better way to convert a scalar type enum to an MPI
 // type enum and back.
 
 // Make sure MPI_LONG_LONG and MPI_UNSIGNED_LONG_LONG are defined, if at all
@@ -76,66 +73,66 @@ extern "C" void mpi_communicator_mpi_error_handler(MPI_Comm* comm, int* errorcod
 #endif
 #endif
 
-inline MPI_Datatype mpi_communicator_get_mpi_type(int xsigmaType)
+inline MPI_Datatype mpi_communicator_get_mpi_type(int scalar_type)
 {
-    switch (xsigmaType)
+    switch (scalar_type)
     {
-    case XSIGMA_CHAR:
+    case SCALAR_CHAR:
         return MPI_CHAR;
 #ifdef MPI_SIGNED_CHAR
-    case XSIGMA_SIGNED_CHAR:
+    case SCALAR_SIGNED_CHAR:
         return MPI_SIGNED_CHAR;
 #else
-    case XSIGMA_SIGNED_CHAR:
+    case SCALAR_SIGNED_CHAR:
         return MPI_CHAR;
 #endif
-    case XSIGMA_UNSIGNED_CHAR:
+    case SCALAR_UNSIGNED_CHAR:
         return MPI_UNSIGNED_CHAR;
-    case XSIGMA_SHORT:
+    case SCALAR_SHORT:
         return MPI_SHORT;
-    case XSIGMA_UNSIGNED_SHORT:
+    case SCALAR_UNSIGNED_SHORT:
         return MPI_UNSIGNED_SHORT;
-    case XSIGMA_INT:
+    case SCALAR_INT:
         return MPI_INT;
-    case XSIGMA_UNSIGNED_INT:
+    case SCALAR_UNSIGNED_INT:
         return MPI_UNSIGNED;
-    case XSIGMA_LONG:
+    case SCALAR_LONG:
         return MPI_LONG;
-    case XSIGMA_UNSIGNED_LONG:
+    case SCALAR_UNSIGNED_LONG:
         return MPI_UNSIGNED_LONG;
-    case XSIGMA_FLOAT:
+    case SCALAR_FLOAT:
         return MPI_FLOAT;
-    case XSIGMA_DOUBLE:
+    case SCALAR_DOUBLE:
         return MPI_DOUBLE;
 
-#ifdef __XSIGMA_USE_64BIT_IDS__
-#if XSIGMA_SIZEOF_LONG == 8
-    case XSIGMA_ID_TYPE:
+#ifdef USE_64BIT_IDS
+#if SCALAR_SIZEOF_LONG == 8
+    case SCALAR_ID_TYPE:
         return MPI_LONG;
 #elif defined(MPI_LONG_LONG)
-    case XSIGMA_ID_TYPE:
+    case SCALAR_ID_TYPE:
         return MPI_LONG_LONG;
 #else
-    case XSIGMA_ID_TYPE:
-        XSIGMA_LOG_WARNING(
+    case SCALAR_ID_TYPE:
+        MACRO_LOG_WARNING(
             "This systems MPI doesn't seem to support 64 bit ids and you have 64 bit IDs turned "
-            "on. Please seek assistance on the XSIGMA Discourse.");
+            "on. Please seek assistance from the project maintainers.");
         return MPI_LONG;
 #endif
-#else   // __XSIGMA_USE_64BIT_IDS__
-    case XSIGMA_ID_TYPE:
+#else   // USE_64BIT_IDS
+    case SCALAR_ID_TYPE:
         return MPI_INT;
-#endif  // __XSIGMA_USE_64BIT_IDS__
+#endif  // USE_64BIT_IDS
 
 #ifdef MPI_LONG_LONG
-    case XSIGMA_LONG_LONG:
+    case SCALAR_LONG_LONG:
         return MPI_LONG_LONG;
-    case XSIGMA_UNSIGNED_LONG_LONG:
+    case SCALAR_UNSIGNED_LONG_LONG:
         return MPI_UNSIGNED_LONG_LONG;
 #endif
 
     default:
-        XSIGMA_LOG_WARNING("Could not find a supported MPI type for XSIGMA type " << xsigmaType);
+        MACRO_LOG_WARNING("Could not find a supported MPI type for scalar type " << scalar_type);
         return MPI_BYTE;
     }
 }
@@ -143,49 +140,49 @@ inline MPI_Datatype mpi_communicator_get_mpi_type(int xsigmaType)
 inline int mpi_communicator_get_scalar_type(MPI_Datatype type)
 {
     if (type == MPI_FLOAT)
-        return XSIGMA_FLOAT;
+        return SCALAR_FLOAT;
     if (type == MPI_DOUBLE)
-        return XSIGMA_DOUBLE;
+        return SCALAR_DOUBLE;
     if (type == MPI_BYTE)
-        return XSIGMA_CHAR;
+        return SCALAR_CHAR;
     if (type == MPI_CHAR)
-        return XSIGMA_CHAR;
+        return SCALAR_CHAR;
     if (type == MPI_UNSIGNED_CHAR)
-        return XSIGMA_UNSIGNED_CHAR;
+        return SCALAR_UNSIGNED_CHAR;
 #ifdef MPI_SIGNED_CHAR
     if (type == MPI_SIGNED_CHAR)
-        return XSIGMA_SIGNED_CHAR;
+        return SCALAR_SIGNED_CHAR;
 #endif
     if (type == MPI_SHORT)
-        return XSIGMA_SHORT;
+        return SCALAR_SHORT;
     if (type == MPI_UNSIGNED_SHORT)
-        return XSIGMA_UNSIGNED_SHORT;
+        return SCALAR_UNSIGNED_SHORT;
     if (type == MPI_INT)
-        return XSIGMA_INT;
+        return SCALAR_INT;
     if (type == MPI_UNSIGNED)
-        return XSIGMA_UNSIGNED_INT;
+        return SCALAR_UNSIGNED_INT;
     if (type == MPI_LONG)
-        return XSIGMA_LONG;
+        return SCALAR_LONG;
     if (type == MPI_UNSIGNED_LONG)
-        return XSIGMA_UNSIGNED_LONG;
+        return SCALAR_UNSIGNED_LONG;
 #ifdef MPI_LONG_LONG
     if (type == MPI_LONG_LONG)
-        return XSIGMA_LONG_LONG;
+        return SCALAR_LONG_LONG;
 #endif
 #ifdef MPI_UNSIGNED_LONG_LONG
     if (type == MPI_UNSIGNED_LONG_LONG)
-        return XSIGMA_UNSIGNED_LONG_LONG;
+        return SCALAR_UNSIGNED_LONG_LONG;
 #endif
 
-    XSIGMA_LOG_WARNING("Received unrecognized MPI type.");
-    return XSIGMA_CHAR;
+    MACRO_LOG_WARNING("Received unrecognized MPI type.");
+    return SCALAR_CHAR;
 }
 
 inline int mpi_communicator_check_size(int64_t length)
 {
     if (length > std::numeric_limits<int>::max())
     {
-        XSIGMA_LOG_WARNING(
+        MACRO_LOG_WARNING(
             "This operation not yet supported for more than " << std::numeric_limits<int>::max()
                                                               << " objects");
         return 0;
@@ -399,8 +396,8 @@ extern "C" void mpi_communicator_user_function(
     void* invec, void* inoutvec, int* len, MPI_Datatype* datatype)
 #endif
 {
-    int xsigmaType = mpi_communicator_get_scalar_type(*datatype);
-    CurrentOperation->Function(invec, inoutvec, *len, xsigmaType);
+    int scalar_type = mpi_communicator_get_scalar_type(*datatype);
+    CurrentOperation->Function(invec, inoutvec, *len, scalar_type);
 }
 
 //----------------------------------------------------------------------------
@@ -429,7 +426,7 @@ mpi_communicator* mpi_communicator::GetWorldCommunicator()
         if ((err = MPI_Comm_size(MPI_COMM_WORLD, &size)) != MPI_SUCCESS)
         {
             char* msg = mpi_controller::ErrorString(err);
-            XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+            MACRO_LOG_WARNING("MPI error occurred: " << msg);
             delete[] msg;
             delete comm->MPIComm->Handle;
             comm->MPIComm = 0;
@@ -483,7 +480,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
     mpi_communicator* mpiComm = mpi_communicator::SafeDownCast(group->GetCommunicator());
     if (!mpiComm)
     {
-        XSIGMA_THROW("The group is not attached to an MPI parallel_communicator!");
+        MACRO_THROW("The group is not attached to an MPI parallel_communicator!");
         return 0;
     }
 
@@ -491,7 +488,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
     // return an error somewhere) to have valid Communicator.
     if (!mpiComm->Initialized)
     {
-        XSIGMA_LOG_WARNING("The parallel_communicator passed has not been initialized!");
+        MACRO_LOG_WARNING("The parallel_communicator passed has not been initialized!");
         return 0;
     }
 
@@ -501,7 +498,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
         // requirement but in practical terms it doesn't seem to make sense
         // to create an MPI parallel_communicator with 0 processes. Also, some
         // implementations of MPI crash if this is the case.
-        XSIGMA_LOG_WARNING("The group doesn't contain any process ids!");
+        MACRO_LOG_WARNING("The group doesn't contain any process ids!");
         return 0;
     }
 
@@ -526,7 +523,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
         MPI_Group_free(&superGroup);
 
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
 
         return 0;
@@ -540,7 +537,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
         MPI_Group_free(&subGroup);
 
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
 
         return 0;
@@ -559,7 +556,7 @@ int mpi_communicator::Initialize(parallel_process_group* group)
         this->MPIComm->Handle = 0;
 
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
 
         return 0;
@@ -593,7 +590,7 @@ int mpi_communicator::SplitInitialize(parallel_communicator* oldcomm, int color,
     mpi_communicator* mpiComm = mpi_communicator::SafeDownCast(oldcomm);
     if (!mpiComm)
     {
-        XSIGMA_THROW("Split parallel_communicator must be an MPI parallel_communicator.");
+        MACRO_THROW("Split parallel_communicator must be an MPI parallel_communicator.");
         return 0;
     }
 
@@ -601,7 +598,7 @@ int mpi_communicator::SplitInitialize(parallel_communicator* oldcomm, int color,
     // return an error somewhere) to have valid Communicator.
     if (!mpiComm->Initialized)
     {
-        XSIGMA_LOG_WARNING("The parallel_communicator passed has not been initialized!");
+        MACRO_LOG_WARNING("The parallel_communicator passed has not been initialized!");
         return 0;
     }
 
@@ -616,7 +613,7 @@ int mpi_communicator::SplitInitialize(parallel_communicator* oldcomm, int color,
         this->MPIComm->Handle = 0;
 
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
 
         return 0;
@@ -680,7 +677,7 @@ int mpi_communicator::InitializeNumberOfProcesses()
         MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
         return 0;
     }
@@ -690,7 +687,7 @@ int mpi_communicator::InitializeNumberOfProcesses()
     if ((err = MPI_Comm_rank(*(this->MPIComm->Handle), &(this->local_process_id_))) != MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_THROW("MPI error occurred: " << msg);
+        MACRO_THROW("MPI error occurred: " << msg);
         delete[] msg;
         return 0;
     }
@@ -726,7 +723,7 @@ void mpi_communicator::Duplicate(mpi_communicator* source)
         if ((err = MPI_Comm_dup(*(source->MPIComm->Handle), this->MPIComm->Handle)) != MPI_SUCCESS)
         {
             char* msg = mpi_controller::ErrorString(err);
-            XSIGMA_THROW("MPI error occurred: " << msg);
+            MACRO_THROW("MPI error occurred: " << msg);
             delete[] msg;
         }
     }
@@ -764,7 +761,7 @@ int mpi_communicator::CheckForMPIError(int err)
     else
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
         return 0;
     }
@@ -779,9 +776,9 @@ int mpi_communicator::SendVoidArray(
     int          sizeOfType;
     switch (type)
     {
-        MACRO_PARALLEL_TEMPLATE(sizeOfType = sizeof(XSIGMA_TT));
+        MACRO_PARALLEL_TEMPLATE(sizeOfType = sizeof(scalar_tag));
     default:
-        XSIGMA_LOG_WARNING("Invalid data type " << type);
+        MACRO_LOG_WARNING("Invalid data type " << type);
         sizeOfType = 1;
         break;
     }
@@ -834,9 +831,9 @@ int mpi_communicator::ReceiveVoidArray(
     int          sizeOfType;
     switch (type)
     {
-        MACRO_PARALLEL_TEMPLATE(sizeOfType = sizeof(XSIGMA_TT));
+        MACRO_PARALLEL_TEMPLATE(sizeOfType = sizeof(scalar_tag));
     default:
-        XSIGMA_LOG_WARNING("Invalid data type " << type);
+        MACRO_LOG_WARNING("Invalid data type " << type);
         sizeOfType = 1;
         break;
     }
@@ -925,7 +922,7 @@ int mpi_communicator::NoBlockSend(
     return CheckForMPIError(mpi_communicator_no_block_send_data(
         data, length, remoteProcessId, tag, MPI_DOUBLE, req, this->MPIComm->Handle));
 }
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
 //----------------------------------------------------------------------------
 int mpi_communicator::NoBlockSend(
     const int64_t* data, int length, int remoteProcessId, int tag, Request& req)
@@ -935,7 +932,7 @@ int mpi_communicator::NoBlockSend(
         length,
         remoteProcessId,
         tag,
-        mpi_communicator_get_mpi_type(XSIGMA_ID_TYPE),
+        mpi_communicator_get_mpi_type(SCALAR_ID_TYPE),
         req,
         this->MPIComm->Handle));
 }
@@ -983,7 +980,7 @@ int mpi_communicator::NoBlockReceive(
     return CheckForMPIError(mpi_communicator_no_block_receive_data(
         data, length, remoteProcessId, tag, MPI_DOUBLE, req, this->MPIComm->Handle));
 }
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
 //----------------------------------------------------------------------------
 int mpi_communicator::NoBlockReceive(
     int64_t* data, int length, int remoteProcessId, int tag, Request& req)
@@ -993,7 +990,7 @@ int mpi_communicator::NoBlockReceive(
         length,
         remoteProcessId,
         tag,
-        mpi_communicator_get_mpi_type(XSIGMA_ID_TYPE),
+        mpi_communicator_get_mpi_type(SCALAR_ID_TYPE),
         req,
         this->MPIComm->Handle));
 }
@@ -1045,7 +1042,7 @@ int mpi_communicator::Request::Test()
     else
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
         return 0;
     }
@@ -1061,7 +1058,7 @@ void mpi_communicator::Request::Wait()
     if (err != MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
     }
 }
@@ -1074,7 +1071,7 @@ void mpi_communicator::Request::Cancel()
     if (err != MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
     }
 
@@ -1083,7 +1080,7 @@ void mpi_communicator::Request::Cancel()
     if (err != MPI_SUCCESS)
     {
         char* msg = mpi_controller::ErrorString(err);
-        XSIGMA_LOG_WARNING("MPI error occurred: " << msg);
+        MACRO_LOG_WARNING("MPI error occurred: " << msg);
         delete[] msg;
     }
 }
@@ -1156,9 +1153,9 @@ int mpi_communicator::GatherVVoidArray(
             switch (type)
             {
                 MACRO_CORE_TEMPLATE(std::copy(
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer),
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer) + sendLength,
-                    reinterpret_cast<XSIGMA_TT*>(recvBuffer) + offsets[0]));
+                    reinterpret_cast<const scalar_tag*>(sendBuffer),
+                    reinterpret_cast<const scalar_tag*>(sendBuffer) + sendLength,
+                    reinterpret_cast<scalar_tag*>(recvBuffer) + offsets[0]));
             }
             return 1;
         }
@@ -1251,9 +1248,9 @@ int mpi_communicator::ScatterVVoidArray(
             switch (type)
             {
                 MACRO_CORE_TEMPLATE(std::copy(
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer) + offsets[0],
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer) + offsets[0] + sendLengths[0],
-                    reinterpret_cast<XSIGMA_TT*>(recvBuffer)));
+                    reinterpret_cast<const scalar_tag*>(sendBuffer) + offsets[0],
+                    reinterpret_cast<const scalar_tag*>(sendBuffer) + offsets[0] + sendLengths[0],
+                    reinterpret_cast<scalar_tag*>(recvBuffer)));
             }
             return 1;
         }
@@ -1342,9 +1339,9 @@ int mpi_communicator::AllGatherVVoidArray(
         switch (type)
         {
             MACRO_CORE_TEMPLATE(std::copy(
-                reinterpret_cast<const XSIGMA_TT*>(sendBuffer),
-                reinterpret_cast<const XSIGMA_TT*>(sendBuffer) + sendLength,
-                reinterpret_cast<XSIGMA_TT*>(recvBuffer) + offsets[0]));
+                reinterpret_cast<const scalar_tag*>(sendBuffer),
+                reinterpret_cast<const scalar_tag*>(sendBuffer) + sendLength,
+                reinterpret_cast<scalar_tag*>(recvBuffer) + offsets[0]));
         }
         return 1;
     }
@@ -1431,7 +1428,7 @@ int mpi_communicator::ReduceVoidArray(
         mpiOp = MPI_BXOR;
         break;
     default:
-        XSIGMA_LOG_WARNING("Operation number " << operation << " not supported.");
+        MACRO_LOG_WARNING("Operation number " << operation << " not supported.");
         return 0;
     }
     return CheckForMPIError(mpi_communicator_reduce_data(
@@ -1502,7 +1499,7 @@ int mpi_communicator::AllReduceVoidArray(
         mpiOp = MPI_BXOR;
         break;
     default:
-        XSIGMA_LOG_WARNING("Operation number " << operation << " not supported.");
+        MACRO_LOG_WARNING("Operation number " << operation << " not supported.");
         return 0;
     }
     return CheckForMPIError(mpi_communicator_all_reduce_data(
@@ -1660,7 +1657,7 @@ int mpi_communicator::Iprobe(int source, int tag, int* flag, int* actualSource)
 
 //-----------------------------------------------------------------------------
 int mpi_communicator::Iprobe(
-    int source, int tag, int* flag, int* actualSource, int* XSIGMA_UNUSED(type), int* size)
+    int source, int tag, int* flag, int* actualSource, int* MACRO_UNUSED(type), int* size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
         source, tag, flag, actualSource, MPI_INT, size, this->MPIComm->Handle));
@@ -1672,7 +1669,7 @@ int mpi_communicator::Iprobe(
     int            tag,
     int*           flag,
     int*           actualSource,
-    unsigned long* XSIGMA_UNUSED(type),
+    unsigned long* MACRO_UNUSED(type),
     int*           size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
@@ -1681,7 +1678,7 @@ int mpi_communicator::Iprobe(
 
 //-----------------------------------------------------------------------------
 int mpi_communicator::Iprobe(
-    int source, int tag, int* flag, int* actualSource, const char* XSIGMA_UNUSED(type), int* size)
+    int source, int tag, int* flag, int* actualSource, const char* MACRO_UNUSED(type), int* size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
         source, tag, flag, actualSource, MPI_CHAR, size, this->MPIComm->Handle));
@@ -1689,7 +1686,7 @@ int mpi_communicator::Iprobe(
 
 //-----------------------------------------------------------------------------
 int mpi_communicator::Iprobe(
-    int source, int tag, int* flag, int* actualSource, float* XSIGMA_UNUSED(type), int* size)
+    int source, int tag, int* flag, int* actualSource, float* MACRO_UNUSED(type), int* size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
         source, tag, flag, actualSource, MPI_FLOAT, size, this->MPIComm->Handle));
@@ -1697,9 +1694,9 @@ int mpi_communicator::Iprobe(
 
 //-----------------------------------------------------------------------------
 int mpi_communicator::Iprobe(
-    int source, int tag, int* flag, int* actualSource, double* XSIGMA_UNUSED(type), int* size)
+    int source, int tag, int* flag, int* actualSource, double* MACRO_UNUSED(type), int* size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
         source, tag, flag, actualSource, MPI_DOUBLE, size, this->MPIComm->Handle));
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

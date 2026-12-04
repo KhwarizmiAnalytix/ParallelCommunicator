@@ -9,14 +9,14 @@
 #ifndef system_thread_messager_h
 #define system_thread_messager_h
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
+#include "macros.h"
+#include "base_object.h"
 
-#if defined(XSIGMA_USE_PTHREADS)
+#if defined(USE_PTHREADS)
 #include <pthread.h>  // Needed for pthread types
 #endif
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_SYSTEM
@@ -66,18 +66,18 @@ protected:
     system_thread_messager();
     ~system_thread_messager();
 
-#ifdef XSIGMA_USE_PTHREADS
+#ifdef USE_PTHREADS
     pthread_mutex_t Mutex;
     pthread_cond_t  PSignal;
 #endif
 
-#ifdef XSIGMA_USE_WIN32_THREADS
-    xsigmaWindowsHANDLE WSignal;
+#ifdef USE_WIN32_THREADS
+    windows_handle WSignal;
 #endif
 
 private:
     system_thread_messager(const system_thread_messager&) = delete;
     void operator=(const system_thread_messager&)         = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

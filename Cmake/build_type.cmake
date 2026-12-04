@@ -1,7 +1,7 @@
 include_guard(GLOBAL)
 
 # =============================================================================
-# XSigma Build Type Configuration Module
+# ParallelCommunicator Build Type Configuration Module
 
 # This module optimizes build configurations for maximum performance and minimal
 # CMake reconfiguration overhead through aggressive caching.

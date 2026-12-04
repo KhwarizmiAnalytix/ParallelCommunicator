@@ -1,5 +1,5 @@
 # =============================================================================
-# XSigma Clang-Tidy Static Analysis Configuration Module
+# ParallelCommunicator Clang-Tidy Static Analysis Configuration Module
 
 # This module configures clang-tidy for static code analysis and automated
 # fixes. It enables code quality checks and optional automatic error correction.
@@ -7,7 +7,7 @@
 # Include guard to prevent multiple inclusions
 include_guard(GLOBAL)
 
-# XSigma ClangTidy Configuration
+# ParallelCommunicator ClangTidy Configuration
 find_program(CLANG_TIDY_PATH NAMES clang-tidy DOC "Path to clang-tidy.")
 
 if(NOT CLANG_TIDY_PATH)
@@ -44,11 +44,11 @@ message(
 # enable_fix — pass the caller's XXX_ENABLE_FIX variable value as the second
 # argument. WARNING: fix mode modifies source files. Use with caution in version
 # control.
-function(xsigma_target_clang_tidy target_name enable_fix)
-  set(XSIGMA_CLANG_TIDY_HEADER_FILTER
+function(parallel_communicator_target_clang_tidy target_name enable_fix)
+  set(PARALLEL_COMMUNICATOR_CLANG_TIDY_HEADER_FILTER
       "^${PROJECT_SOURCE_DIR}/(include|src|Testing|Tests|examples|Examples)/.*"
   )
-  set(XSIGMA_CLANG_TIDY_EXCLUDE_FILTER
+  set(PARALLEL_COMMUNICATOR_CLANG_TIDY_EXCLUDE_FILTER
       ".*/(ThirdParty|third_party|3rdparty|third-party)/.*"
   )
 
@@ -58,11 +58,11 @@ function(xsigma_target_clang_tidy target_name enable_fix)
     list(APPEND _tidy_args -fix-errors -fix)
   endif()
   list(APPEND _tidy_args "-warnings-as-errors=*"
-       "--header-filter=${XSIGMA_CLANG_TIDY_HEADER_FILTER}"
+       "--header-filter=${PARALLEL_COMMUNICATOR_CLANG_TIDY_HEADER_FILTER}"
   )
   if(CLANG_TIDY_VERSION_MAJOR GREATER_EQUAL 19)
     list(APPEND _tidy_args
-         "--exclude-header-filter=${XSIGMA_CLANG_TIDY_EXCLUDE_FILTER}"
+         "--exclude-header-filter=${PARALLEL_COMMUNICATOR_CLANG_TIDY_EXCLUDE_FILTER}"
     )
   endif()
 

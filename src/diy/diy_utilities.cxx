@@ -1,13 +1,12 @@
 #include "diy_utilities.h"
 
 #include "bounding_box.h"
-#include "Core/util/exception.h"
+#include "exception.h"
 #include "parallel_multi_process_controller.h"
-//#include "xsigmaXMLDataObjectWriter.h"
-//#include "xsigmaXMLUnstructuredGridReader.h"
-#include "Core/memory/aligned_allocator.h"
+//#include "xml_data_object_writer.h"
+//#include "xml_unstructured_grid_reader.h"
 
-#if XSIGMA_MODULE_ENABLE_XSIGMA_ParallelMPI
+#if PARALLEL_COMMUNICATOR_ENABLE_MPI
 #include "mpi_handles.h"
 #include "mpi_communicator.h"
 #include "mpi_controller.h"
@@ -16,11 +15,11 @@
 #include <cassert>
 
 static unsigned int diy_utilities_cleanup_counter = 0;
-#if XSIGMA_MODULE_ENABLE_XSIGMA_ParallelMPI
-static xsigma::mpi_controller* diy_utilities_cleanup_mpi_controller = nullptr;
+#if PARALLEL_COMMUNICATOR_ENABLE_MPI
+static parallel_communicator::mpi_controller* diy_utilities_cleanup_mpi_controller = nullptr;
 #endif
 
-namespace xsigma
+namespace parallel_communicator
 {
 diy_utilities_cleanup::diy_utilities_cleanup()
 {
@@ -31,10 +30,10 @@ diy_utilities_cleanup::~diy_utilities_cleanup()
 {
     if (--diy_utilities_cleanup_counter == 0)
     {
-#if XSIGMA_MODULE_ENABLE_XSIGMA_ParallelMPI
+#if PARALLEL_COMMUNICATOR_ENABLE_MPI
         if (diy_utilities_cleanup_mpi_controller)
         {
-            XSIGMA_LOGF(TRACE, "Cleaning up MPI controller created for DIY filters.");
+            MACRO_LOGF(TRACE, "Cleaning up MPI controller created for DIY filters.");
             diy_utilities_cleanup_mpi_controller->Finalize();
             diy_utilities_cleanup_mpi_controller->Delete();
             diy_utilities_cleanup_mpi_controller = nullptr;
@@ -46,12 +45,12 @@ diy_utilities_cleanup::~diy_utilities_cleanup()
 //----------------------------------------------------------------------------
 void diy_utilities::InitializeEnvironmentForDIY()
 {
-#if XSIGMA_MODULE_ENABLE_XSIGMA_ParallelMPI
+#if PARALLEL_COMMUNICATOR_ENABLE_MPI
     int mpiOk;
     MPI_Initialized(&mpiOk);
     if (!mpiOk)
     {
-        XSIGMA_LOGF(
+        MACRO_LOGF(
             TRACE,
             "Initializing MPI for DIY filters since process did not do so in an MPI enabled "
             "build.");
@@ -70,10 +69,10 @@ diy::mpi::communicator diy_utilities::GetCommunicator(parallel_multi_process_con
 {
     diy_utilities::InitializeEnvironmentForDIY();
 
-#if XSIGMA_MODULE_ENABLE_XSIGMA_ParallelMPI
-    mpi_communicator* xsigmacomm =
+#if PARALLEL_COMMUNICATOR_ENABLE_MPI
+    mpi_communicator* mpi_comm =
         mpi_communicator::SafeDownCast(controller ? controller->GetCommunicator() : nullptr);
-    return xsigmacomm ? diy::mpi::communicator(*xsigmacomm->GetMPIComm()->GetHandle())
+    return mpi_comm ? diy::mpi::communicator(*mpi_comm->GetMPIComm()->GetHandle())
                       : diy::mpi::communicator(MPI_COMM_SELF);
 #else
     (void)controller;
@@ -100,12 +99,12 @@ void diy_utilities::AllReduce(diy::mpi::communicator& comm, bounding_box& bbox)
 }
 /*
 //----------------------------------------------------------------------------
-void diy_utilities::Save(diy::BinaryBuffer& bb, xsigmaDataSet* p)
+void diy_utilities::Save(diy::BinaryBuffer& bb, data_set* p)
 {
     if (p)
     {
         diy::save(bb, p->GetDataObjectType());
-        auto writer = xsigmaXMLDataObjectWriter::NewWriter(p->GetDataObjectType());
+        auto writer = xml_data_object_writer::NewWriter(p->GetDataObjectType());
         if (writer)
         {
             writer->WriteToOutputStringOn();
@@ -118,7 +117,7 @@ void diy_utilities::Save(diy::BinaryBuffer& bb, xsigmaDataSet* p)
         }
         else
         {
-            XSIGMA_LOGF(
+            MACRO_LOGF(
                 ERROR,
                 "Cannot serialize `%s` yet. Aborting for debugging purposes.",
                 p->GetClassName());
@@ -128,12 +127,12 @@ void diy_utilities::Save(diy::BinaryBuffer& bb, xsigmaDataSet* p)
     else
     {
         diy::save(
-            bb, static_cast<int>(-1));  // can't be XSIGMA_VOID since XSIGMA_VOID == XSIGMA_POLY_DATA.
+            bb, static_cast<int>(-1));  // can't be SCALAR_VOID since SCALAR_VOID == DATA_POLY.
     }
 }
 
 //----------------------------------------------------------------------------
-void diy_utilities::Load(diy::BinaryBuffer& bb, xsigmaDataSet*& p)
+void diy_utilities::Load(diy::BinaryBuffer& bb, data_set*& p)
 {
     p = nullptr;
     int type;
@@ -147,13 +146,13 @@ void diy_utilities::Load(diy::BinaryBuffer& bb, xsigmaDataSet*& p)
         std::string data;
         diy::load(bb, data);
 
-        assert(type == XSIGMA_UNSTRUCTURED_GRID);
-        memory_new<xsigmaXMLUnstructuredGridReader> reader;
+        assert(type == DATA_UNSTRUCTURED_GRID);
+        memory_new<xml_unstructured_grid_reader> reader;
         reader->ReadFromInputStringOn();
         reader->SetInputString(data);
         reader->Update();
 
-        p = xsigmaUnstructuredGrid::New();
+        p = unstructured_grid::New();
         p->ShallowCopy(reader->GetOutputDataObject(0));
     }
 }
@@ -216,22 +215,22 @@ void diy_utilities::Broadcast(
 }
 /*
 //----------------------------------------------------------------------------
-std::vector<xsigmaDataSet*> diy_utilities::GetDataSets(xsigmaDataObject* input)
+std::vector<data_set*> diy_utilities::GetDataSets(data_object* input)
 {
-    std::vector<xsigmaDataSet*> datasets;
-    if (auto cd = xsigmaCompositeDataSet::SafeDownCast(input))
+    std::vector<data_set*> datasets;
+    if (auto cd = composite_data_set::SafeDownCast(input))
     {
         auto iter = cd->NewIterator();
         for (iter->InitTraversal(); !iter->IsDoneWithTraversal(); iter->GoToNextItem())
         {
-            if (auto ds = xsigmaDataSet::SafeDownCast(iter->GetCurrentDataObject()))
+            if (auto ds = data_set::SafeDownCast(iter->GetCurrentDataObject()))
             {
                 datasets.push_back(ds);
             }
         }
         iter->Delete();
     }
-    else if (auto ds = xsigmaDataSet::SafeDownCast(input))
+    else if (auto ds = data_set::SafeDownCast(input))
     {
         datasets.push_back(ds);
     }
@@ -239,4 +238,4 @@ std::vector<xsigmaDataSet*> diy_utilities::GetDataSets(xsigmaDataObject* input)
     return datasets;
 }
 */
-}  // namespace xsigma
+}  // namespace parallel_communicator

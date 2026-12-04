@@ -15,7 +15,7 @@
 #include "parallel_macros.h"
 #include "parallel_multi_process_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_CORE
@@ -66,5 +66,5 @@ private:
     parallel_dummy_controller(const parallel_dummy_controller&) = delete;
     void operator=(const parallel_dummy_controller&)            = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

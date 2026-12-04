@@ -1,5 +1,5 @@
 # =============================================================================
-# XSigma Sanitizer Configuration Module
+# ParallelCommunicator Sanitizer Configuration Module
 #
 # Configures per-module compiler sanitizers for runtime error detection.
 # Supports AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer,
@@ -11,16 +11,16 @@
 # option(XXX_ENABLE_SANITIZER "..." OFF) set(XXX_SANITIZER_TYPE "address" CACHE
 # STRING "...") set_property(CACHE XXX_SANITIZER_TYPE PROPERTY STRINGS address
 # undefined thread memory leak) mark_as_advanced(XXX_ENABLE_SANITIZER
-# XXX_SANITIZER_TYPE) ... include(sanitize) xsigma_configure_sanitizer(XXX)
+# XXX_SANITIZER_TYPE) ... include(sanitize) parallel_communicator_configure_sanitizer(XXX)
 
 include_guard(GLOBAL)
 
-# xsigma_configure_sanitizer(module_name)
+# parallel_communicator_configure_sanitizer(module_name)
 #
 # Applies sanitizer flags for the given module using that module's
 # XXX_ENABLE_SANITIZER and XXX_SANITIZER_TYPE cache variables. Adding or
 # removing a module requires no change to this file.
-function(xsigma_configure_sanitizer module_name)
+function(parallel_communicator_configure_sanitizer module_name)
   # Compiler check
   set(_is_clang FALSE)
   set(_is_gnu FALSE)
@@ -61,12 +61,12 @@ function(xsigma_configure_sanitizer module_name)
   if(_is_clang)
     # Generate the suppression list once (idempotent across multiple module
     # calls)
-    if(NOT _xsigma_sanitizer_blacklist_configured)
+    if(NOT _parallel_communicator_sanitizer_blacklist_configured)
       configure_file(
         "${PROJECT_SOURCE_DIR}/Scripts/suppressions/sanitizer_ignore.txt.in"
         "${PROJECT_BINARY_DIR}/sanitizer_ignore.txt" @ONLY
       )
-      set(_xsigma_sanitizer_blacklist_configured TRUE
+      set(_parallel_communicator_sanitizer_blacklist_configured TRUE
           CACHE INTERNAL "Sanitizer blacklist already configured"
       )
     endif()
@@ -89,7 +89,7 @@ function(xsigma_configure_sanitizer module_name)
 
   # GTest is configured before library modules. If it was compiled with
   # -fsanitize, dependents (e.g. ModelsCxxTests) must also link the runtime.
-  if(NOT _xsigma_sanitizer_gtest_link_propagated)
+  if(NOT _parallel_communicator_sanitizer_gtest_link_propagated)
     foreach(_gtest_tgt IN ITEMS gtest gtest_main GTest::gtest GTest::gtest_main
                                 Gtest::gtest Gtest::gtest_main
     )
@@ -104,7 +104,7 @@ function(xsigma_configure_sanitizer module_name)
         endif()
       endif()
     endforeach()
-    set(_xsigma_sanitizer_gtest_link_propagated TRUE
+    set(_parallel_communicator_sanitizer_gtest_link_propagated TRUE
         CACHE INTERNAL "Sanitizer link flags already attached to GTest"
     )
   endif()

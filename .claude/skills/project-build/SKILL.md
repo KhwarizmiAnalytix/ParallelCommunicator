@@ -5,7 +5,6 @@ description: Configure, build, and test ParallelCommunicator with its own suppor
 
 # project-build
 
-Adapted from XSigma's `xsigma-build` skill for ParallelCommunicator.
 Read [CLAUDE.md](../../../CLAUDE.md) for repository boundaries and test conventions.
 
 Use the setup helper from `Scripts/`; inspect its help before adding

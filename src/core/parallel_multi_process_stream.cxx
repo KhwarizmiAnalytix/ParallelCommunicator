@@ -3,20 +3,20 @@
 #include <cassert>
 #include <deque>
 
-#include "Core/util/byte_swap.h"  // Needed for xsigmaSwap macros
+#include "byte_swap.h"  // Needed for byte swapping
 
-namespace xsigma
+namespace parallel_communicator
 {
-#ifdef XSIGMA_WORDS_BIGENDIAN
-#define xsigmaSwap4 byte_swap::Swap4LE
-#define xsigmaSwap4Range byte_swap::Swap4LERange
-#define xsigmaSwap8 byte_swap::Swap8LE
-#define xsigmaSwap8Range byte_swap::Swap8LERange
+#ifdef HOST_BIG_ENDIAN
+#define swap4 byte_swap::Swap4LE
+#define swap4_range byte_swap::Swap4LERange
+#define swap8 byte_swap::Swap8LE
+#define swap8_range byte_swap::Swap8LERange
 #else
-#define xsigmaSwap4 byte_swap::Swap4BE
-#define xsigmaSwap4Range byte_swap::Swap4BERange
-#define xsigmaSwap8 byte_swap::Swap8BE
-#define xsigmaSwap8Range byte_swap::Swap8BERange
+#define swap4 byte_swap::Swap4BE
+#define swap4_range byte_swap::Swap4BERange
+#define swap8 byte_swap::Swap8BE
+#define swap8_range byte_swap::Swap8BERange
 #endif
 
 class parallel_multi_process_stream::internals
@@ -99,10 +99,10 @@ public:
             case 1:
                 break;
             case 4:
-                xsigmaSwap4(&(*iter));
+                swap4(&(*iter));
                 break;
             case 8:
-                xsigmaSwap8(&(*iter));
+                swap8(&(*iter));
                 break;
             }
 
@@ -132,7 +132,7 @@ public:
 parallel_multi_process_stream::parallel_multi_process_stream()
 {
     this->Internals = new parallel_multi_process_stream::internals();
-#ifdef XSIGMA_WORDS_BIGENDIAN
+#ifdef HOST_BIG_ENDIAN
     this->Endianness = parallel_multi_process_stream::BigEndian;
 #else
     this->Endianness = parallel_multi_process_stream::LittleEndian;
@@ -822,4 +822,4 @@ void parallel_multi_process_stream::SetRawData(const unsigned char* data, unsign
         }
     }
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

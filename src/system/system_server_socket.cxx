@@ -1,10 +1,10 @@
 
 #include "system_server_socket.h"
 
-#include "Core/util/exception.h"
+#include "exception.h"
 #include "system_client_socket.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(system_server_socket);
 
@@ -29,7 +29,7 @@ int system_server_socket::CreateServer(int port)
 {
     if (this->SocketDescriptor != -1)
     {
-        // XSIGMA_LOG_WARNING("Server Socket already exists. Closing old socket.");
+        // MACRO_LOG_WARNING("Server Socket already exists. Closing old socket.");
         this->CloseSocket(this->SocketDescriptor);
         this->SocketDescriptor = -1;
     }
@@ -55,7 +55,7 @@ system_client_socket* system_server_socket::WaitForConnection(unsigned long msec
 {
     if (this->SocketDescriptor < 0)
     {
-        XSIGMA_THROW("Server Socket not created yet!");
+        MACRO_THROW("Server Socket not created yet!");
         return nullptr;
     }
 
@@ -67,13 +67,13 @@ system_client_socket* system_server_socket::WaitForConnection(unsigned long msec
     }
     if (ret == -1)
     {
-        XSIGMA_THROW("Error selecting socket.");
+        MACRO_THROW("Error selecting socket.");
         return nullptr;
     }
     int clientsock = this->Accept(this->SocketDescriptor);
     if (clientsock == -1)
     {
-        XSIGMA_THROW("Failed to accept the socket.");
+        MACRO_THROW("Failed to accept the socket.");
         return nullptr;
     }
     // Create a new system_client_socket and return it.
@@ -82,4 +82,4 @@ system_client_socket* system_server_socket::WaitForConnection(unsigned long msec
     cs->SetConnectingSide(false);
     return cs;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

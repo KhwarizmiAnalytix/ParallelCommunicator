@@ -25,7 +25,7 @@
 #include "parallel_communicator.h"
 #include "parallel_macros.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class mpi_controller;
 class parallel_process_group;
@@ -109,7 +109,7 @@ public:
         const unsigned char* data, int length, int remoteProcessId, int tag, Request& req);
     int NoBlockSend(const float* data, int length, int remoteProcessId, int tag, Request& req);
     int NoBlockSend(const double* data, int length, int remoteProcessId, int tag, Request& req);
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int NoBlockSend(const int64_t* data, int length, int remoteProcessId, int tag, Request& req);
 #endif
     //@}
@@ -128,7 +128,7 @@ public:
     int NoBlockReceive(unsigned char* data, int length, int remoteProcessId, int tag, Request& req);
     int NoBlockReceive(float* data, int length, int remoteProcessId, int tag, Request& req);
     int NoBlockReceive(double* data, int length, int remoteProcessId, int tag, Request& req);
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int NoBlockReceive(int64_t* data, int length, int remoteProcessId, int tag, Request& req);
 #endif
     //@}
@@ -231,28 +231,28 @@ public:
      * completes. Upon return, the index in the array of the completed request
      * object is returned through the argument list.
      */
-    int WaitAny(const int count, Request requests[], int& idx) XSIGMA_SIZEHINT(requests, count);
+    int WaitAny(const int count, Request requests[], int& idx) MACRO_SIZEHINT(requests, count);
 
     /**
      * Blocks until *one or more* of the specified requests in the given request
      * request array completes. Upon return, the list of handles that have
-     * completed is stored in the completed xsigmaIntArray.
+     * completed is stored in the completed int_array.
      */
     int WaitSome(const int count, Request requests[], int& NCompleted, int* completed)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     /**
      * Checks if the given communication request objects are complete. Upon
      * return, flag evaluates to true iff *all* of the communication request
      * objects are complete.
      */
-    int TestAll(const int count, Request requests[], int& flag) XSIGMA_SIZEHINT(requests, count);
+    int TestAll(const int count, Request requests[], int& flag) MACRO_SIZEHINT(requests, count);
 
     /**
      * Check if at least *one* of the specified requests has completed.
      */
     int TestAny(const int count, Request requests[], int& idx, int& flag)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     /**
      * Checks the status of *all* the given request communication object handles.
@@ -261,7 +261,7 @@ public:
      * given the by the pre-allocated completed array.
      */
     int TestSome(const int count, Request requests[], int& NCompleted, int* completed)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     friend class mpi_controller;
 
@@ -355,5 +355,5 @@ private:
     mpi_communicator(const mpi_communicator&) = delete;
     void operator=(const mpi_communicator&)        = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

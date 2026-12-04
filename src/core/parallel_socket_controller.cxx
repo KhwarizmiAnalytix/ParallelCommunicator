@@ -5,12 +5,12 @@
 #include "parallel_socket_communicator.h"
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
-#define XSIGMA_WINDOWS_FULL
-#include "common/core_windows.h"
+#define WINDOWS_FULL
+#include "core_windows.h"
 #define WSA_VERSION MAKEWORD(1, 1)
 #endif
 
-namespace xsigma
+namespace parallel_communicator
 {
 int parallel_socket_controller::Initialized = 0;
 
@@ -35,7 +35,7 @@ void parallel_socket_controller::Initialize(int*, char***)
 {
     if (parallel_socket_controller::Initialized)
     {
-        XSIGMA_LOG_WARNING("Already initialized.");
+        MACRO_LOG_WARNING("Already initialized.");
         return;
     }
 
@@ -43,7 +43,7 @@ void parallel_socket_controller::Initialize(int*, char***)
     WSAData wsaData;
     if (WSAStartup(WSA_VERSION, &wsaData))
     {
-        XSIGMA_THROW("Could not initialize sockets !");
+        MACRO_THROW("Could not initialize sockets !");
     }
 #endif
     parallel_socket_controller::Initialized = 1;
@@ -121,4 +121,4 @@ parallel_multi_process_controller* parallel_socket_controller::CreateCompliantCo
 
     return compliantController;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

@@ -1,4 +1,4 @@
-load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:parallel_communicator.bzl", "parallel_communicator_copts", "parallel_communicator_defines", "parallel_communicator_linkopts")
 
 package(default_visibility = ["//visibility:public"])
@@ -37,10 +37,8 @@ cc_library(
     srcs = glob(
         ["src/system/*.cxx"],
         exclude = ["src/system/system_socket_collection.cxx"],
-    ),
-    hdrs = glob(["include/system/*.h"]) + [
-        "include/common/parallel_communicator_export.h",
-    ],
+    ) + ["src/common/base_object.cxx"],
+    hdrs = glob(["include/system/*.h"]) + glob(["include/common/*.h"]),
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines() + _EXPORTS,
     includes = _INCLUDES,
@@ -94,4 +92,10 @@ cc_library(
         ":ParallelCore",
         ":ParallelSystem",
     ],
+)
+
+cc_binary(
+    name = "monte_carlo",
+    srcs = ["examples/monte_carlo.cxx"],
+    deps = [":ParallelCore"],
 )

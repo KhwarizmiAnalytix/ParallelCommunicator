@@ -1,0 +1,15 @@
+---
+description: Class, file, and function names must be snake_case
+globs: "**/*.{h,hxx,cxx,cpp,cc}"
+alwaysApply: true
+---
+
+# Snake case names
+
+Class names, file names, and function names must be `snake_case`.
+
+- Class `parallel_socket_controller` goes in `parallel_socket_controller.h` and `parallel_socket_controller.cxx`.
+- A function is `get_local_process_id`, not `GetLocalProcessId` or `getLocalProcessId`.
+- Namespaces are `snake_case`. Data members are `snake_case_`.
+
+Do not introduce PascalCase or camelCase for a class, file, or function. Leave an existing public name unchanged unless the task is a rename.

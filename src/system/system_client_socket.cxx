@@ -1,9 +1,9 @@
 
 #include "system_client_socket.h"
 
-#include "Core/util/exception.h"
+#include "exception.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(system_client_socket);
 
@@ -21,7 +21,7 @@ int system_client_socket::ConnectToServer(const char* hostName, int port)
 {
     if (this->SocketDescriptor != -1)
     {
-        XSIGMA_LOG_WARNING("Client connection already exists. Closing it.");
+        MACRO_LOG_WARNING("Client connection already exists. Closing it.");
         this->CloseSocket(this->SocketDescriptor);
         this->SocketDescriptor = -1;
     }
@@ -29,7 +29,7 @@ int system_client_socket::ConnectToServer(const char* hostName, int port)
     this->SocketDescriptor = this->CreateSocket();
     if (this->SocketDescriptor == -1)
     {
-        XSIGMA_THROW("Failed to create socket.");
+        MACRO_THROW("Failed to create socket.");
         return -1;
     }
 
@@ -38,11 +38,11 @@ int system_client_socket::ConnectToServer(const char* hostName, int port)
         this->CloseSocket(this->SocketDescriptor);
         this->SocketDescriptor = -1;
 
-        XSIGMA_THROW("Failed to connect to server " << hostName << ":" << port);
+        MACRO_THROW("Failed to connect to server " << hostName << ":" << port);
         return -1;
     }
 
     this->ConnectingSide = true;
     return 0;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

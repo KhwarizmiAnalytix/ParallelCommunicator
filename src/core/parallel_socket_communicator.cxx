@@ -8,7 +8,7 @@
 #include <map>
 #include <vector>
 
-#include "common/xsigma_type_traits.h"
+#include "type_traits.h"
 #include "parallel_socket_controller.h"
 #include "system_client_socket.h"
 #include "system_server_socket.h"
@@ -17,7 +17,7 @@
 // ENABLE_SYNCHRONIZED_COMMUNICATION is defined, every Send() blocks until the
 // receive is successful.
 //#define ENABLE_SYNCHRONIZED_COMMUNICATION
-namespace xsigma
+namespace parallel_communicator
 {
 class message_buffer
 {
@@ -57,12 +57,12 @@ public:
 
     MessageType& Head(int tag) { return this->Buffer[tag].front(); }
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 #define parallel_socket_communicatorErrorMacro(msg) \
     if (this->ReportErrors)                         \
     {                                               \
-        XSIGMA_THROW(msg)                           \
+        MACRO_THROW(msg);                          \
     }
 
 // The handshake checks that the client and server are using the same
@@ -75,7 +75,7 @@ public:
 #include "parallel_macros.h"
 #include "parallel_socket_communicator_hash.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_socket_communicator);
 MACRO_PARALLEL_CXX_SET_OBJECT(parallel_socket_communicator, Socket, Socket, system_client_socket);
@@ -134,9 +134,9 @@ int parallel_socket_communicator::GetIsConnected()
 }
 
 //----------------------------------------------------------------------------
-void parallel_socket_communicator::SetNumberOfProcesses(int XSIGMA_UNUSED(num))
+void parallel_socket_communicator::SetNumberOfProcesses(int MACRO_UNUSED(num))
 {
-    XSIGMA_THROW("Can not change the number of processes.");
+    MACRO_THROW("Can not change the number of processes.");
 }
 
 //----------------------------------------------------------------------------
@@ -188,10 +188,10 @@ int parallel_socket_communicator::SendVoidArray(
         return 0;
     }
 
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     // Special case for type ids.  If the remote does not have 64 bit ids, we
     // need to convert them before sending them.
-    if ((type == XSIGMA_ID_TYPE) && !this->RemoteHas64BitIds)
+    if ((type == SCALAR_ID_TYPE) && !this->RemoteHas64BitIds)
     {
         std::vector<int> newData;
         newData.resize(length);
@@ -199,7 +199,7 @@ int parallel_socket_communicator::SendVoidArray(
             reinterpret_cast<const int64_t*>(data),
             reinterpret_cast<const int64_t*>(data) + length,
             newData.begin());
-        return this->SendVoidArray(&newData[0], length, XSIGMA_INT, remoteProcessId, tag);
+        return this->SendVoidArray(&newData[0], length, SCALAR_INT, remoteProcessId, tag);
     }
 #endif
 
@@ -207,16 +207,16 @@ int parallel_socket_communicator::SendVoidArray(
     std::string typeName;
     switch (type)
     {
-        MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT);
-                                typeName = xsigma::type_traits<XSIGMA_TT>().sized_name());
+        MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag);
+                                typeName = type_traits<scalar_tag>().sized_name());
     default:
-        XSIGMA_LOG_WARNING("Invalid data type " << type);
+        MACRO_LOG_WARNING("Invalid data type " << type);
         typeSize = 1;
         typeName = "???";
         break;
     }
     // Special case for logging.
-    if (type == XSIGMA_CHAR)
+    if (type == SCALAR_CHAR)
     {
         typeName = "char";
     }
@@ -263,14 +263,14 @@ int parallel_socket_communicator::ReceiveVoidArray(
         return 0;
     }
 
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     // Special case for type ids.  If the remote does not have 64 bit ids, we
     // need to convert them before sending them.
-    if ((type == XSIGMA_ID_TYPE) && !this->RemoteHas64BitIds)
+    if ((type == SCALAR_ID_TYPE) && !this->RemoteHas64BitIds)
     {
         std::vector<int> newData;
         newData.resize(length);
-        int retval = this->ReceiveVoidArray(&newData[0], length, XSIGMA_INT, remoteProcessId, tag);
+        int retval = this->ReceiveVoidArray(&newData[0], length, SCALAR_INT, remoteProcessId, tag);
         std::copy(newData.begin(), newData.end(), reinterpret_cast<int64_t*>(data));
         return retval;
     }
@@ -280,16 +280,16 @@ int parallel_socket_communicator::ReceiveVoidArray(
     std::string typeName;
     switch (type)
     {
-        MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT);
-                                typeName = xsigma::type_traits<XSIGMA_TT>().sized_name());
+        MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag);
+                                typeName = type_traits<scalar_tag>().sized_name());
     default:
-        XSIGMA_LOG_WARNING("Invalid data type " << type);
+        MACRO_LOG_WARNING("Invalid data type " << type);
         typeSize = 1;
         typeName = "???";
         break;
     }
     // Special case for logging.
-    if (type == XSIGMA_CHAR)
+    if (type == SCALAR_CHAR)
     {
         typeName = "char";
     }
@@ -351,7 +351,7 @@ int parallel_socket_communicator::Handshake()
 {
     if (!this->Socket)
     {
-        XSIGMA_THROW("No socket set. Cannot perform handshake.");
+        MACRO_THROW("No socket set. Cannot perform handshake.");
         return 0;
     }
 
@@ -383,14 +383,14 @@ int parallel_socket_communicator::ServerSideHandshake()
             parallel_socket_communicatorErrorMacro("Endian handshake failed.");
             return 0;
         }
-        XSIGMA_CHECK_DEBUG("Client is " << (clientIsBE ? "big" : "little") << "-endian");
+        MACRO_CHECK_DEBUG("Client is " << (clientIsBE ? "big" : "little") << "-endian");
 
-#ifdef XSIGMA_WORDS_BIGENDIAN
+#ifdef HOST_BIG_ENDIAN
         char IAmBE = 1;
 #else
         char IAmBE = 0;
 #endif
-        XSIGMA_CHECK_DEBUG("I am " << (IAmBE ? "big" : "little") << "-endian");
+        MACRO_CHECK_DEBUG("I am " << (IAmBE ? "big" : "little") << "-endian");
         if (!this->SendTagged(
                 &IAmBE,
                 static_cast<int>(sizeof(char)),
@@ -473,7 +473,7 @@ int parallel_socket_communicator::ServerSideHandshake()
         }
 
         // Handshake to determine if remote has 64 bit ids.
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
         int IHave64BitIds = 1;
 #else
         int IHave64BitIds = 0;
@@ -488,7 +488,7 @@ int parallel_socket_communicator::ServerSideHandshake()
             parallel_socket_communicatorErrorMacro("Id Type Size handshake failed.");
             return 0;
         }
-        XSIGMA_CHECK_DEBUG("Remote has 64 bit ids: " << this->RemoteHas64BitIds);
+        MACRO_CHECK_DEBUG("Remote has 64 bit ids: " << this->RemoteHas64BitIds);
         if (!this->SendTagged(
                 &IHave64BitIds,
                 static_cast<int>(sizeof(int)),
@@ -513,12 +513,12 @@ int parallel_socket_communicator::ClientSideHandshake()
     }
 
     // Handshake to determine if the server machine has the same endianness
-#ifdef XSIGMA_WORDS_BIGENDIAN
+#ifdef HOST_BIG_ENDIAN
     char IAmBE = 1;
 #else
     char IAmBE = 0;
 #endif
-    XSIGMA_CHECK_DEBUG("I am " << (IAmBE ? "big" : "little") << "-endian");
+    MACRO_CHECK_DEBUG("I am " << (IAmBE ? "big" : "little") << "-endian");
     if (!this->SendTagged(
             &IAmBE,
             static_cast<int>(sizeof(char)),
@@ -541,7 +541,7 @@ int parallel_socket_communicator::ClientSideHandshake()
         parallel_socket_communicatorErrorMacro("Endian handshake failed.");
         return 0;
     }
-    XSIGMA_CHECK_DEBUG("Server is " << (serverIsBE ? "big" : "little") << "-endian");
+    MACRO_CHECK_DEBUG("Server is " << (serverIsBE ? "big" : "little") << "-endian");
 
     if (serverIsBE != IAmBE)
     {
@@ -614,7 +614,7 @@ int parallel_socket_communicator::ClientSideHandshake()
     }
 
     // Handshake to determine if remote has 64 bit ids.
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int IHave64BitIds = 1;
 #else
     int IHave64BitIds = 0;
@@ -639,7 +639,7 @@ int parallel_socket_communicator::ClientSideHandshake()
         parallel_socket_communicatorErrorMacro("Id Type Size handshake failed.");
         return 0;
     }
-    XSIGMA_CHECK_DEBUG("Remote has 64 bit ids: " << this->RemoteHas64BitIds);
+    MACRO_CHECK_DEBUG("Remote has 64 bit ids: " << this->RemoteHas64BitIds);
 
     return 1;
 }
@@ -725,7 +725,7 @@ int parallel_socket_communicator::ConnectTo(const char* hostName, int port)
     this->SetSocket(tmp);
     tmp->Delete();
 
-    XSIGMA_CHECK_DEBUG("Connected to " << hostName << " on port " << port);
+    MACRO_CHECK_DEBUG("Connected to " << hostName << " on port " << port);
     return this->ClientSideHandshake();
 }
 
@@ -818,7 +818,7 @@ int parallel_socket_communicator::ReceiveTagged(
         }
         if (this->SwapBytesInReceivedData == parallel_socket_communicator::SwapOn)
         {
-            xsigmaSwap4(reinterpret_cast<char*>(&recvTag));
+            swap4(reinterpret_cast<char*>(&recvTag));
         }
         if (!this->Socket->Receive(&length, static_cast<int>(sizeof(int))))
         {
@@ -827,7 +827,7 @@ int parallel_socket_communicator::ReceiveTagged(
         }
         if (this->SwapBytesInReceivedData == parallel_socket_communicator::SwapOn)
         {
-            xsigmaSwap4(reinterpret_cast<char*>(&length));
+            swap4(reinterpret_cast<char*>(&length));
         }
         else if (this->SwapBytesInReceivedData == parallel_socket_communicator::SwapNotSet)
         {
@@ -856,7 +856,7 @@ int parallel_socket_communicator::ReceiveTagged(
             ptr += sizeof(length);
             this->BufferMessage = false;
             this->ReceivePartialTagged(ptr, 1, length, tag, "Wrong tag");
-            // int res = this->InvokeEvent(xsigma::command::WrongTagEvent, idata);
+            // int res = this->InvokeEvent(parallel_communicator::command::WrongTagEvent, idata);
             // if res == 1, then it implies that the observer has processed the
             // message.
             // if res == 0 and this->BufferMessage is true, it implies that the
@@ -934,15 +934,15 @@ void parallel_socket_communicator::FixByteOrder(void* data, int wordSize, int nu
     {
         if (wordSize == 4)
         {
-            XSIGMA_CHECK_DEBUG(
+            MACRO_CHECK_DEBUG(
                 " swapping 4 range, size = " << wordSize << " length = " << numWords);
-            xsigmaSwap4Range(reinterpret_cast<char*>(data), numWords);
+            swap4_range(reinterpret_cast<char*>(data), numWords);
         }
         else if (wordSize == 8)
         {
-            XSIGMA_CHECK_DEBUG(
+            MACRO_CHECK_DEBUG(
                 " swapping 8 range, size = " << wordSize << " length = " << numWords);
-            xsigmaSwap8Range(reinterpret_cast<char*>(data), numWords);
+            swap8_range(reinterpret_cast<char*>(data), numWords);
         }
     }
 }
@@ -1159,55 +1159,55 @@ int parallel_socket_communicator::BroadcastVoidArray(void* data, int64_t length,
 //-----------------------------------------------------------------------------
 int parallel_socket_communicator::GatherVoidArray(const void*, void*, int64_t, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::GatherVVoidArray(
     const void*, void*, int64_t, int64_t*, int64_t*, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::ScatterVoidArray(const void*, void*, int64_t, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::ScatterVVoidArray(
     const void*, void*, int64_t*, int64_t*, int64_t, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::AllGatherVoidArray(const void*, void*, int64_t, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::AllGatherVVoidArray(
     const void*, void*, int64_t, int64_t*, int64_t*, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::ReduceVoidArray(const void*, void*, int64_t, int, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::ReduceVoidArray(const void*, void*, int64_t, int, Operation*, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::AllReduceVoidArray(const void*, void*, int64_t, int, int)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 int parallel_socket_communicator::AllReduceVoidArray(const void*, void*, int64_t, int, Operation*)
 {
-    XSIGMA_THROW("Collective operations not supported on sockets.");
+    MACRO_THROW("Collective operations not supported on sockets.");
     return 0;
 }
 
@@ -1216,4 +1216,4 @@ int parallel_socket_communicator::GetVersion()
 {
     return parallel_socket_communicator_hash_id;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

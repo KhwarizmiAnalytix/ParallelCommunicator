@@ -9,9 +9,13 @@ These rules apply to first-party C++. Repository-specific contracts in
 
 ## Naming and formatting
 
-- Use `snake_case` for new classes, functions, namespaces, and enum values;
-  use `snake_case_` for members, never an `m_` prefix. Prefer `kConstantName`
-  for constants unless the surrounding API has an established convention.
+- Class names, file names, and function names must be `snake_case`.
+  Match the file to the class: `parallel_socket_controller` is
+  `parallel_socket_controller.h` and `parallel_socket_controller.cxx`, and a
+  function is `get_local_process_id`, not `GetLocalProcessId`. Namespaces
+  are `snake_case` too. Use `snake_case_` for members, never an `m_` prefix.
+  Prefer `kConstantName` for constants unless the surrounding API has an
+  established convention. New enumerators use `UPPER_SNAKE_CASE`.
 - Preserve public API names and match the surrounding file. Avoid unrelated
   renames while applying this guidance.
 - Follow the existing `.clang-format` and `.clang-tidy` configuration when

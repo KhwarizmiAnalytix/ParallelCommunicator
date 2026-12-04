@@ -27,22 +27,25 @@
  * text based and can be processed with simple scripts.
  *
  * @sa
- * xsigmaTimerLog mpi_controller mpi_communicator
+ * mpi_controller mpi_communicator
  */
 
 #ifndef mpi_event_log_h
 #define mpi_event_log_h
 
-#include "xsigmaObject.h"
+#include "base_object.h"
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_MPI
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_MPI
 
-class PARALLEL_COMMUNICATOR_API mpi_event_log : public xsigmaObject
+namespace parallel_communicator
+{
+
+class PARALLEL_COMMUNICATOR_API mpi_event_log : public base_object
 {
 public:
-    xsigmaTypeMacro(mpi_event_log, xsigmaObject);
+    MACRO_CORE_TYPE(mpi_event_log, base_object);
 
     /**
      * Construct a mpi_event_log with the following initial state:
@@ -81,7 +84,7 @@ public:
     void StopLogging();
     //@}
 
-    void PrintSelf(ostream& os, xsigmaIndent indent) override;
+    void PrintSelf(std::ostream& os, int indent) const override;
 
 protected:
     mpi_event_log();
@@ -96,5 +99,7 @@ private:
     mpi_event_log(const mpi_event_log&) = delete;
     void operator=(const mpi_event_log&)    = delete;
 };
+
+}  // namespace parallel_communicator
 
 #endif

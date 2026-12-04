@@ -1,15 +1,5 @@
-# Legacy tests use the XSigma headers and, for MPI cases, mpiexec.
-# TestFieldDataSerialization.cxx still includes field-data headers that are
-# not part of this package, matching the previous module list which left it
-# commented out. TestSocketCommunicator.cxx provides its own main.
-
-if(NOT PARALLEL_COMMUNICATOR_XSIGMA_DIR)
-  message(
-    STATUS
-      "ParallelCommunicator C++ tests skipped until PARALLEL_COMMUNICATOR_XSIGMA_DIR is set"
-  )
-  return()
-endif()
+# TestSocketCommunicator.cxx provides its own main and is not registered:
+# it needs two processes. MPI tests are registered only when ParallelMPI is built.
 
 set(_pc_test_dir "${CMAKE_CURRENT_BINARY_DIR}/drivers")
 file(MAKE_DIRECTORY "${_pc_test_dir}")
@@ -55,10 +45,6 @@ parallel_communicator_add_legacy_test(
   TestThreadedTaskQueue.cxx TestThreadedTaskQueue LINK
   ParallelCommunicator::ParallelCore
 )
-parallel_communicator_add_legacy_test(
-  TestSocketCommunicator.cxx main LINK ParallelCommunicator::ParallelCore
-)
-
 if(TARGET ParallelCommunicator::ParallelMPI)
   set(_exercise "${CMAKE_CURRENT_SOURCE_DIR}/ExerciseMultiProcessController.cxx")
   foreach(_mpi_test MPIController.cxx PDirectory.cxx PSystemTools.cxx

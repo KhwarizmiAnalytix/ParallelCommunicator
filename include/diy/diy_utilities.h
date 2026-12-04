@@ -2,24 +2,21 @@
  * @class diy_utilities
  * @brief collection of helper functions for working with DIY
  *
- * diy_utilities provides a set of utility functions when using DIY in a XSIGMA
- * filters.
+ * diy_utilities provides helper functions for using DIY with this package.
  */
 #ifndef diy_utilities_h
 #define diy_utilities_h
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
-#include "Core/memory/smart_ptr.h"  // needed for smart_ptr
+#include "macros.h"
+#include "base_object.h"
 
 // clang-format off
-#include "xsigma_diy2.h" // needed for DIY
-#include XSIGMA_DIY2(diy/mpi.hpp)
-#include XSIGMA_DIY2(diy/serialization.hpp)
-#include XSIGMA_DIY2(diy/types.hpp)
+#include <diy/mpi.hpp>
+#include <diy/serialization.hpp>
+#include <diy/types.hpp>
 // clang-format on
 
-namespace xsigma
+namespace parallel_communicator
 {
 class bounding_box;
 class parallel_multi_process_controller;
@@ -31,7 +28,7 @@ class parallel_multi_process_controller;
 class PARALLEL_COMMUNICATOR_API diy_utilities
 {
 public:
-    XSIGMA_DELETE_CLASS(diy_utilities)
+    MACRO_DELETE_CLASS(diy_utilities)
     /**
      * In MPI-enabled builds, DIY filters need MPI to be initialized.
      * Calling this method in such filters will ensure that that's the case.
@@ -47,7 +44,7 @@ public:
 
     //@{
     /**
-     * Load/Save a xsigmaDataSet in a diy::BinaryBuffer.
+     * Load/Save a data_set in a diy::BinaryBuffer.
      */
     template <typename T>
     static void Save(diy::BinaryBuffer&, T*) {};
@@ -86,7 +83,7 @@ public:
 
     //@}
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 // namespace diy
 //{
 // template <template T>
@@ -97,7 +94,7 @@ public:
 //};
 //}  // namespace diy
 
-namespace xsigma
+namespace parallel_communicator
 {
 // Implementation detail for Schwartz counter idiom.
 class PARALLEL_COMMUNICATOR_API diy_utilities_cleanup
@@ -112,6 +109,5 @@ private:
 };
 static diy_utilities_cleanup diy_utilities_cleanup_instance;
 
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
-// XSIGMA-HeaderTest-Exclude: diy_utilities.h

@@ -1,12 +1,13 @@
 
 #include <mpi.h>
 
-#include "Core/memory/smart_ptr.h"
 #include "ExerciseMultiProcessController.h"
-#include "parallel_process_group.h"
 #include "mpi_controller.h"
+#include "parallel_process_group.h"
+#include <memory>
 
-#define XSIGMA_CREATE(type, name) xsigma::smart_ptr<type> name = xsigma::smart_ptr<type>::New()
+#define OBJECT_CREATE(type, name)                                                                  \
+    std::shared_ptr<type> name(type::New(), parallel_communicator::detail::release<type>)
 
 namespace
 {
@@ -15,19 +16,19 @@ int data   = -1;
 }  // namespace
 
 // returns 0 for success
-int CheckNoBlockSends(xsigma::mpi_controller* controller)
+int CheckNoBlockSends(parallel_communicator::mpi_controller* controller)
 {
     int retVal = 0;
     // processes send their rank to the next, higher ranked process
-    int                                    myRank   = controller->GetLocalProcessId();
-    int                                    numRanks = controller->GetNumberOfProcesses();
-    xsigma::mpi_communicator::Request sendRequest;
+    int                                              myRank   = controller->GetLocalProcessId();
+    int                                              numRanks = controller->GetNumberOfProcesses();
+    parallel_communicator::mpi_communicator::Request sendRequest;
     data = myRank;
     if (myRank != numRanks - 1)
     {
         if (controller->NoBlockSend(&data, 1, myRank + 1, mpiTag, sendRequest) == 0)
         {
-            XSIGMA_LOG_WARNING("Problem with NoBlockSend.");
+            MACRO_LOG_WARNING("Problem with NoBlockSend.");
             retVal = 1;
         }
     }
@@ -35,8 +36,10 @@ int CheckNoBlockSends(xsigma::mpi_controller* controller)
 }
 
 // returns 0 for success
-int CheckNoBlockRecvs(
-    xsigma::mpi_controller* controller, int sendSource, int wasMessageSent, const char* info)
+int CheckNoBlockRecvs(parallel_communicator::mpi_controller* controller,
+    int                                                      sendSource,
+    int                                                      wasMessageSent,
+    const char*                                              info)
 {
     int myRank = controller->GetLocalProcessId();
     int retVal = 0;
@@ -45,7 +48,7 @@ int CheckNoBlockRecvs(
         int flag = -1, actualSource = -1, size = -1;
         if (controller->Iprobe(sendSource, mpiTag, &flag, &actualSource, &size, &size) == 0)
         {
-            XSIGMA_LOG_WARNING("Problem with Iprobe " << info);
+            MACRO_LOG_WARNING("Problem with Iprobe " << info);
             retVal = 1;
         }
         if (flag != wasMessageSent)
@@ -53,11 +56,11 @@ int CheckNoBlockRecvs(
             retVal = 1;
             if (wasMessageSent)
             {
-                XSIGMA_THROW("Did not receive the message yet but should have " << info);
+                MACRO_THROW("Did not receive the message yet but should have " << info);
             }
             else
             {
-                XSIGMA_THROW(" Received a message I shouldn't have " << info);
+                MACRO_THROW(" Received a message I shouldn't have " << info);
             }
         }
         if (wasMessageSent == 0)
@@ -68,26 +71,26 @@ int CheckNoBlockRecvs(
         {
             if (actualSource != myRank - 1)
             {
-                XSIGMA_LOG_WARNING("Did not receive the proper source id " << info);
+                MACRO_LOG_WARNING("Did not receive the proper source id " << info);
                 retVal = 1;
             }
             if (size != 1)
             {
-                XSIGMA_LOG_WARNING("Did not receive the proper size " << info);
+                MACRO_LOG_WARNING("Did not receive the proper size " << info);
                 retVal = 1;
             }
         }
-        int                                    recvData = -1;
-        xsigma::mpi_communicator::Request recvRequest;
+        int                                              recvData = -1;
+        parallel_communicator::mpi_communicator::Request recvRequest;
         if (controller->NoBlockReceive(&recvData, 1, sendSource, mpiTag, recvRequest) == 0)
         {
-            XSIGMA_LOG_WARNING("Problem with NoBlockReceive " << info);
+            MACRO_LOG_WARNING("Problem with NoBlockReceive " << info);
             retVal = 1;
         }
         recvRequest.Wait();
         if (recvData != myRank - 1)
         {
-            XSIGMA_LOG_WARNING("Did not receive the proper information " << info);
+            MACRO_LOG_WARNING("Did not receive the proper information " << info);
             retVal = 1;
         }
     }
@@ -95,14 +98,16 @@ int CheckNoBlockRecvs(
 }
 
 // returns 0 for success
-int ExerciseNoBlockCommunications(xsigma::mpi_controller* controller)
+int ExerciseNoBlockCommunications(parallel_communicator::mpi_controller* controller)
 {
     if (controller->GetNumberOfProcesses() == 1)
     {
         return 0;
     }
-    int retVal = CheckNoBlockRecvs(
-        controller, xsigma::parallel_multi_process_controller::ANY_SOURCE, 0, "case 1");
+    int retVal = CheckNoBlockRecvs(controller,
+        parallel_communicator::parallel_multi_process_controller::ANY_SOURCE,
+        0,
+        "case 1");
 
     // barrier to make sure there's really no message to receive
     controller->Barrier();
@@ -123,44 +128,46 @@ int ExerciseNoBlockCommunications(xsigma::mpi_controller* controller)
     // barrier to make sure it's really a non-blocking send
     controller->Barrier();
 
-    retVal = retVal |
-             CheckNoBlockRecvs(
-                 controller, xsigma::parallel_multi_process_controller::ANY_SOURCE, 1, "case 3");
+    retVal = retVal | CheckNoBlockRecvs(controller,
+                          parallel_communicator::parallel_multi_process_controller::ANY_SOURCE,
+                          1,
+                          "case 3");
 
     return retVal;
 }
 
 int MPIController(int argc, char* argv[])
 {
-    // This is here to avoid false leak messages from xsigmaDebugLeaks when
+    // This is here to avoid false leak messages from debug_leaks when
     // using mpich. It appears that the root process which spawns all the
     // main processes waits in MPI_Init() and calls exit() when
     // the others are done, causing apparent memory leaks for any objects
     // created before MPI_Init().
     MPI_Init(&argc, &argv);
 
-    XSIGMA_CREATE(xsigma::mpi_controller, controller);
+    OBJECT_CREATE(parallel_communicator::mpi_controller, controller);
 
     controller->Initialize(&argc, &argv, 1);
 
-    int retval = ExerciseMultiProcessController(controller);
+    int retval = ExerciseMultiProcessController(controller.get());
 
-    retval = retval | ExerciseNoBlockCommunications(controller);
+    retval = retval | ExerciseNoBlockCommunications(controller.get());
 
     // The previous run of ExerciseMultiProcessController used the native MPI
     // collective operations.  There is also a second (inefficient) implementation
     // of these within the base parallel_communicator class.  This hack should force the
-    // class to use the XSIGMA implementation.  In practice, the collective
+    // class to use the built-in implementation.  In practice, the collective
     // operations will probably never be used like this, but this is a convenient
     // place to test for completeness.
-    XSIGMA_CREATE(xsigma::parallel_process_group, group);
-    group->Initialize(controller);
-    xsigma::smart_ptr<xsigma::parallel_multi_process_controller> genericController;
-    genericController.TakeReference(
-        controller->parallel_multi_process_controller::CreateSubController(group));
+    OBJECT_CREATE(parallel_communicator::parallel_process_group, group);
+    group->Initialize(controller.get());
+    std::shared_ptr<parallel_communicator::parallel_multi_process_controller> genericController(
+        controller->parallel_multi_process_controller::CreateSubController(group.get()),
+        parallel_communicator::detail::release<
+            parallel_communicator::parallel_multi_process_controller>);
     if (!retval)
     {
-        retval = ExerciseMultiProcessController(genericController);
+        retval = ExerciseMultiProcessController(genericController.get());
     }
 
     controller->Finalize();

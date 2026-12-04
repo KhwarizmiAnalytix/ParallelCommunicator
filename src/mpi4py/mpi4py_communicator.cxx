@@ -3,11 +3,11 @@
 
 #include <mpi4py/mpi4py.h>
 
-#include "Core/common/macros.h"
+#include "macros.h"
 #include "mpi_handles.h"
 #include "mpi_communicator.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(mpi4py_communicator);
 
@@ -62,4 +62,4 @@ mpi_communicator* mpi4py_communicator::convert_from_python(PyObject* comm)
 
     return communicator;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

@@ -1,7 +1,7 @@
 #ifndef mpi_utilities_h
 #define mpi_utilities_h
 
-namespace xsigma
+namespace parallel_communicator
 {
 // Forward declarations
 class mpi_controller;
@@ -29,6 +29,5 @@ PARALLEL_COMMUNICATOR_API void print(mpi_controller* comm, const char* format, .
 PARALLEL_COMMUNICATOR_API void synchronized_print(mpi_controller* comm, const char* format, ...);
 
 }  // END namespace mpi_utilities
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif  // mpi_utilities_h
-// XSIGMA-HeaderTest-Exclude: mpi_utilities.h

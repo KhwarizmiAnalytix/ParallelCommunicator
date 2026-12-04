@@ -3,7 +3,7 @@
 
 #include "parallel_multi_process_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 // ----------------------------------------------------------------------------
 parallel_process::parallel_process()
@@ -29,4 +29,4 @@ int parallel_process::GetReturnValue()
 {
     return this->ReturnValue;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

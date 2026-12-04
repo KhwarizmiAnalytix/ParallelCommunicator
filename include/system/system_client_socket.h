@@ -8,7 +8,7 @@
 #define system_client_socket_h
 
 #include "system_socket.h"
-namespace xsigma
+namespace parallel_communicator
 {
 class system_server_socket;
 
@@ -49,5 +49,5 @@ private:
     system_client_socket(const system_client_socket&) = delete;
     void operator=(const system_client_socket&)       = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

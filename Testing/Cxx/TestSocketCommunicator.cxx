@@ -1,20 +1,18 @@
 // This test tests parallel_socket_communicator.
+#include <cstring>
+#include <filesystem>
 #include <iostream>
+#include <memory>
 #include <sstream>
 
-#include "Core/memory/aligned_allocator.h"
 #include "parallel_socket_communicator.h"
 #include "parallel_socket_controller.h"
 #include "system_server_socket.h"
-#include "xsigmaTesting.h"
 
 #define MESSAGE(x) std::cout << (is_server ? "SERVER" : "CLIENT") << ":" x << std::endl;
 
 int main(int argc, char* argv[])
 {
-    xsigma::memory_new<xsigma::xsigmaTesting> testing;
-    testing->AddArguments(argc, argv);
-
     bool is_server = false;
     for (int cc = 1; cc < argc; cc++)
     {
@@ -27,15 +25,18 @@ int main(int argc, char* argv[])
     }
 
     std::ostringstream stream;
-    stream << testing->GetTempDirectory() << "/TestSocketCommunicator."
+    stream << std::filesystem::temp_directory_path().string() << "/TestSocketCommunicator."
            << (is_server ? "server" : "client") << ".log";
 
     // initialize the socket controller.
-    xsigma::memory_new<xsigma::parallel_socket_controller> controller;
+    std::shared_ptr<parallel_communicator::parallel_socket_controller> controller(
+        parallel_communicator::parallel_socket_controller::New(),
+        parallel_communicator::detail::release<parallel_communicator::parallel_socket_controller>);
     controller->Initialize(&argc, &argv);
 
-    xsigma::parallel_socket_communicator* comm =
-        xsigma::parallel_socket_communicator::SafeDownCast(controller->GetCommunicator());
+    parallel_communicator::parallel_socket_communicator* comm =
+        parallel_communicator::parallel_socket_communicator::SafeDownCast(
+            controller->GetCommunicator());
 
     comm->SetReportErrors(1);
     comm->LogToFile(stream.str().c_str());

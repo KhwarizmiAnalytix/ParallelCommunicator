@@ -3,9 +3,9 @@
 
 #include "system_socket.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
-xsigmaStandardNewMacro(system_socket_collection);
+MACRO_CORE_STANDARD_NEW(system_socket_collection);
 
 //-----------------------------------------------------------------------------
 system_socket_collection::system_socket_collection()
@@ -31,7 +31,7 @@ int system_socket_collection::SelectSockets(unsigned long msec /*=0*/)
     // int max = this->GetNumberOfItems();
     // if (max <= 0)
     //{
-    //  xsigmaErrorMacro("No sockets to select.");
+    //  MACRO_LOG_WARNING("No sockets to select.");
     //  return -1;
     //}
 
@@ -39,7 +39,7 @@ int system_socket_collection::SelectSockets(unsigned long msec /*=0*/)
     // int* sockets_to_select = new int[max];
     // int no_of_sockets = 0;
 
-    // xsigmaCollectionIterator* iter = this->NewIterator();
+    // collection_iterator* iter = this->NewIterator();
 
     // int index = 0;
     // for (iter->InitTraversal(); !iter->IsDoneWithTraversal();
@@ -59,7 +59,7 @@ int system_socket_collection::SelectSockets(unsigned long msec /*=0*/)
 
     // if (no_of_sockets == 0)
     //{
-    //  xsigmaErrorMacro("No alive sockets!");
+    //  MACRO_LOG_WARNING("No alive sockets!");
     //  delete []sockets_to_select;
     //  delete []socket_indices;
     //  return -1;
@@ -122,4 +122,4 @@ void system_socket_collection::RemoveAllItems()
     /* this->SelectedSocket = nullptr;
      this->Superclass::RemoveAllItems();*/
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

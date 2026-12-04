@@ -1,14 +1,11 @@
 # =============================================================================
 # ParallelCommunicator — third-party library helpers
 # =============================================================================
-# Copy of XSigma's ThirdParty/CMakeLists.txt helper machinery
-# (_filter_flags_internal, _save/_restore_third_party_flags,
-# _set_third_party_folder_properties, _create_third_party_aliases,
-# _create_third_party_interface_targets, add_third_party_library) so this repo
-# builds standalone without an XSigma tree.
+# Helpers for third-party libraries: flag filtering, aliases, and
+# add_third_party_library.
 #
-# When embedded in XSigma (add_subdirectory), XSigma has already defined these —
-# the NOT COMMAND guards keep XSigma's definitions authoritative.
+# When a parent project has already defined add_third_party_library, that
+# definition is kept.
 # =============================================================================
 
 include_guard(GLOBAL)
@@ -20,8 +17,7 @@ option(PARALLEL_COMMUNICATOR_ENABLE_EXTERNAL
 )
 mark_as_advanced(PARALLEL_COMMUNICATOR_ENABLE_EXTERNAL)
 
-# When embedded in XSigma, XSigma's ThirdParty/CMakeLists.txt has already
-# defined this machinery — keep the host's definitions authoritative.
+# Keep a parent project's definition when it already provides this function.
 if(NOT COMMAND add_third_party_library)
 
   # ----------------------------------------------------------------------------
@@ -243,14 +239,14 @@ if(NOT COMMAND add_third_party_library)
   # ----------------------------------------------------------------------------
   # Creates namespaced aliases for third-party library targets. This provides a
   # consistent interface for linking against third-party libraries throughout
-  # the XSigma project.
+  # the ParallelCommunicator project.
   #
   # The function handles multiple scenarios: 1. Target with namespace alias
   # (e.g., fmt::fmt) - resolves the actual target 2. Plain target (e.g., fmt) -
   # creates alias directly 3. Multiple possible target names - tries each in
   # order
   #
-  # Parameters: xsigma_targets - List of namespaced target specifications in
+  # Parameters: parallel_communicator_targets - List of namespaced target specifications in
   # format: "Xxx::name=target1|target2|..." where target1, target2, etc. are
   # tried in order
   #
@@ -259,13 +255,13 @@ if(NOT COMMAND add_third_party_library)
   # )
   #
   function(_create_third_party_interface_targets)
-    set(xsigma_targets ${ARGN})
+    set(parallel_communicator_targets ${ARGN})
 
-    if(NOT xsigma_targets)
+    if(NOT parallel_communicator_targets)
       return()
     endif()
 
-    foreach(target_spec ${xsigma_targets})
+    foreach(target_spec ${parallel_communicator_targets})
       # Parse the specification: "Xxx::name=target1|target2|..."
       string(REPLACE "=" ";" spec_parts "${target_spec}")
       list(LENGTH spec_parts spec_parts_len)
@@ -277,12 +273,12 @@ if(NOT COMMAND add_third_party_library)
         continue()
       endif()
 
-      list(GET spec_parts 0 xsigma_name)
+      list(GET spec_parts 0 parallel_communicator_name)
       list(GET spec_parts 1 source_targets)
 
       # Check if namespaced target already exists
-      if(TARGET ${xsigma_name})
-        message(STATUS "Target ${xsigma_name} already exists, skipping")
+      if(TARGET ${parallel_communicator_name})
+        message(STATUS "Target ${parallel_communicator_name} already exists, skipping")
         continue()
       endif()
 
@@ -298,11 +294,11 @@ if(NOT COMMAND add_third_party_library)
           if(is_imported)
             # For IMPORTED targets, create an INTERFACE library that links to it
             # (ALIAS targets cannot alias IMPORTED targets)
-            add_library(${xsigma_name} INTERFACE IMPORTED GLOBAL)
-            target_link_libraries(${xsigma_name} INTERFACE ${source_target})
+            add_library(${parallel_communicator_name} INTERFACE IMPORTED GLOBAL)
+            target_link_libraries(${parallel_communicator_name} INTERFACE ${source_target})
             message(
               STATUS
-                "Created ${xsigma_name} -> ${source_target} (INTERFACE wrapper "
+                "Created ${parallel_communicator_name} -> ${source_target} (INTERFACE wrapper "
                 "for IMPORTED target)"
             )
           else()
@@ -311,16 +307,16 @@ if(NOT COMMAND add_third_party_library)
 
             if(aliased_target)
               # Source is an alias, create alias to the actual target
-              add_library(${xsigma_name} ALIAS ${aliased_target})
+              add_library(${parallel_communicator_name} ALIAS ${aliased_target})
               message(
                 STATUS
-                  "Created ${xsigma_name} -> ${source_target} (resolved to "
+                  "Created ${parallel_communicator_name} -> ${source_target} (resolved to "
                   "${aliased_target})"
               )
             else()
               # Source is a real target, create alias directly
-              add_library(${xsigma_name} ALIAS ${source_target})
-              message(STATUS "Created ${xsigma_name} -> ${source_target}")
+              add_library(${parallel_communicator_name} ALIAS ${source_target})
+              message(STATUS "Created ${parallel_communicator_name} -> ${source_target}")
             endif()
           endif()
 
@@ -332,7 +328,7 @@ if(NOT COMMAND add_third_party_library)
       if(NOT target_created)
         message(
           WARNING
-            "Could not create alias ${xsigma_name}: none of the source targets "
+            "Could not create alias ${parallel_communicator_name}: none of the source targets "
             "exist (${source_targets})"
         )
       endif()
@@ -355,7 +351,7 @@ if(NOT COMMAND add_third_party_library)
   # CMake variable that must be true to add the library LIBRARY_TYPE <type> -
   # Type of library: STATIC, SHARED, DEFAULT, or HEADER_ONLY HEADER_ONLY:
   # Creates INTERFACE library target with include dirs Supports ALIASES and
-  # XSIGMA_TARGETS for header-only libraries LIBRARY_TYPE_VAR <var>      - CMake
+  # PARALLEL_COMMUNICATOR_TARGETS for header-only libraries LIBRARY_TYPE_VAR <var>      - CMake
   # variable name for library-specific control Example: MI_BUILD_STATIC for
   # mimalloc Note: Not applicable for HEADER_ONLY libraries FILTER_FLAGS
   # <flags...>     - List of compiler/linker flags to filter out Example:
@@ -367,21 +363,21 @@ if(NOT COMMAND add_third_party_library)
   # "-march=native" Note: Not applicable for HEADER_ONLY libraries (no
   # compilation) ALIASES <aliases...>        - List of alias names to create for
   # the library Example: "fmt::fmt-header-only" for fmt library Supported for
-  # all library types including HEADER_ONLY XSIGMA_TARGETS <specs...>   - List
+  # all library types including HEADER_ONLY PARALLEL_COMMUNICATOR_TARGETS <specs...>   - List
   # of namespaced target specifications Format: "Xxx::name=target1|target2|..."
   # Example: "Fmt::fmt=fmt::fmt-header-only|fmt" Supported for all library types
   # including HEADER_ONLY INCLUDE_DIR <path> - Include directory path to add to
-  # XSIGMA_DEPENDENCY_INCLUDE_DIRS Path is relative to CMAKE_CURRENT_SOURCE_DIR
+  # PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS Path is relative to CMAKE_CURRENT_SOURCE_DIR
   # (ThirdParty/) Example: "fmt/include" for fmt library
   # AUTO_ADD_TO_DEPENDENCIES    - Boolean flag to automatically add to
-  # XSIGMA_DEPENDENCY_LIBS Default: ON (automatically adds Xxx::name target)
+  # PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS Default: ON (automatically adds Xxx::name target)
   # EXCLUDE_FROM_ALL            - If set, add_subdirectory(... EXCLUDE_FROM_ALL)
   # for the bundled lib BINARY_DIR <path>           - Out-of-tree build dir for
   # add_subdirectory (absolute, or relative to CMAKE_BINARY_DIR). Default:
   # ${CMAKE_CURRENT_BINARY_DIR}/${name}_build
   #
   # Example Usage: add_third_party_library(fmt LIBRARY_TYPE STATIC FILTER_FLAGS
-  # "-fno-exceptions" "-Werror" ALIASES "fmt::fmt" XSIGMA_TARGETS
+  # "-fno-exceptions" "-Werror" ALIASES "fmt::fmt" PARALLEL_COMMUNICATOR_TARGETS
   # "Fmt::fmt=fmt::fmt|fmt" )
   #
   # add_third_party_library(kineto CONDITION PROFILER_ENABLE_KINETO LIBRARY_TYPE
@@ -397,7 +393,7 @@ if(NOT COMMAND add_third_party_library)
                                                                    # flags)
       "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;INCLUDE_DIR;BINARY_DIR" # One-value
                                                                                                 # keywords
-      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;XSIGMA_TARGETS" # Multi-value keywords
+      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;PARALLEL_COMMUNICATOR_TARGETS" # Multi-value keywords
       ${ARGN} # Arguments to parse
     )
 
@@ -446,9 +442,9 @@ if(NOT COMMAND add_third_party_library)
     # Step 1: Check if already processed to avoid duplicates
     # -------------------------------------------------------------------------
     get_property(
-      XSIGMA_${name}_PROCESSED GLOBAL PROPERTY XSIGMA_${name}_PROCESSED
+      PARALLEL_COMMUNICATOR_${name}_PROCESSED GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED
     )
-    if(XSIGMA_${name}_PROCESSED)
+    if(PARALLEL_COMMUNICATOR_${name}_PROCESSED)
       message(STATUS "Third-party library ${name} already processed, skipping")
       return()
     endif()
@@ -500,25 +496,25 @@ if(NOT COMMAND add_third_party_library)
         message(STATUS "Created alias: ${name}::${name} -> ${name}")
       endif()
 
-      # Add to XSIGMA_DEPENDENCY_LIBS so it can be linked against
-      get_property(_temp_libs GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS)
+      # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS so it can be linked against
+      get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
       list(APPEND _temp_libs ${name}::${name})
-      set_property(GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS "${_temp_libs}")
+      set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
       message(
-        STATUS "Dependency: ${name}::${name} added to XSIGMA_DEPENDENCY_LIBS "
+        STATUS "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
                "(header-only)"
       )
 
       # Add include directory to global include paths for project-wide access
       get_property(
-        _temp_includes GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS
+        _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
       )
       list(APPEND _temp_includes "${_tpl_abs_include_dir}")
       set_property(
-        GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+        GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
       )
       message(STATUS "Dependency: ${TPL_INCLUDE_DIR} added to "
-                     "XSIGMA_DEPENDENCY_INCLUDE_DIRS (header-only)"
+                     "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (header-only)"
       )
 
       # =====================================================================
@@ -529,15 +525,15 @@ if(NOT COMMAND add_third_party_library)
       endif()
 
       # =====================================================================
-      # Create XSigma:: namespace interface targets if requested (supported for
+      # Create ParallelCommunicator:: namespace interface targets if requested (supported for
       # HEADER_ONLY)
       # =====================================================================
-      if(TPL_XSIGMA_TARGETS)
-        _create_third_party_interface_targets("${TPL_XSIGMA_TARGETS}")
+      if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
+        _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
       endif()
 
       # Early return - no further processing needed for header-only libraries
-      set_property(GLOBAL PROPERTY XSIGMA_${name}_PROCESSED TRUE)
+      set_property(GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED TRUE)
       return()
     endif()
 
@@ -585,10 +581,10 @@ if(NOT COMMAND add_third_party_library)
             "================================================================"
         )
 
-        # Create namespaced target using XSIGMA_TARGETS if provided, otherwise
+        # Create namespaced target using PARALLEL_COMMUNICATOR_TARGETS if provided, otherwise
         # use default pattern
-        if(TPL_XSIGMA_TARGETS)
-          _create_third_party_interface_targets("${TPL_XSIGMA_TARGETS}")
+        if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
+          _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
         else()
           _create_third_party_interface_targets(
             "${name}::${name}=${name}::${name}-header-only||${name}::${name}|${name}|${name}-static"
@@ -597,13 +593,13 @@ if(NOT COMMAND add_third_party_library)
 
         # Automatically populate dependency lists if requested (default: ON)
         if(TARGET ${name}::${name})
-          # Add to XSIGMA_DEPENDENCY_LIBS using global property
-          get_property(_temp_libs GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS)
+          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS using global property
+          get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
           list(APPEND _temp_libs ${name}::${name})
-          set_property(GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS "${_temp_libs}")
+          set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
           message(
             STATUS
-              "Dependency: ${name}::${name} added to XSIGMA_DEPENDENCY_LIBS "
+              "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
               "(external)"
           )
         endif()
@@ -612,18 +608,18 @@ if(NOT COMMAND add_third_party_library)
         if(DEFINED ${name}_INCLUDE_DIR)
           # Fall back to the include directory set by find_package
           get_property(
-            _temp_includes GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS
+            _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
           )
           list(APPEND _temp_includes ${${name}_INCLUDE_DIR})
           set_property(
-            GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
           )
           message(STATUS "Dependency: ${${name}_INCLUDE_DIR} added to "
-                         "XSIGMA_DEPENDENCY_INCLUDE_DIRS (external)"
+                         "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (external)"
           )
         endif()
 
-        set_property(GLOBAL PROPERTY XSIGMA_${name}_PROCESSED TRUE)
+        set_property(GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED TRUE)
         return()
       endif()
     endif()
@@ -821,48 +817,48 @@ if(NOT COMMAND add_third_party_library)
       # ------------------------------------------------------------------------
       # Step 11: Create namespaced interface targets if requested
       # ------------------------------------------------------------------------
-      if(TPL_XSIGMA_TARGETS)
-        _create_third_party_interface_targets("${TPL_XSIGMA_TARGETS}")
+      if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
+        _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
       endif()
 
       # ------------------------------------------------------------------------
       # Step 12: Automatically populate dependency lists
       # ------------------------------------------------------------------------
-      # This step automatically adds the library to XSIGMA_DEPENDENCY_LIBS and
-      # XSIGMA_DEPENDENCY_INCLUDE_DIRS if requested (default: ON)
+      # This step automatically adds the library to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS and
+      # PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS if requested (default: ON)
 
       if(TPL_AUTO_ADD_TO_DEPENDENCIES)
         # Check if the namespaced target was created
         if(TARGET ${name}::${name})
-          # Add to XSIGMA_DEPENDENCY_LIBS using global property We use global
+          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS using global property We use global
           # properties because PARENT_SCOPE doesn't update the variable in the
           # current scope, so subsequent function calls wouldn't see the changes
-          get_property(_temp_libs GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS)
+          get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
           list(APPEND _temp_libs ${name}::${name})
-          set_property(GLOBAL PROPERTY _XSIGMA_DEPENDENCY_LIBS "${_temp_libs}")
+          set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
           message(
             STATUS
-              "Dependency: ${name}::${name} added to XSIGMA_DEPENDENCY_LIBS"
+              "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS"
           )
         endif()
 
         # Add include directory if specified
         if(DEFINED TPL_INCLUDE_DIR)
-          # Add to XSIGMA_DEPENDENCY_INCLUDE_DIRS using global property
+          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS using global property
           get_property(
-            _temp_includes GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS
+            _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
           )
           list(APPEND _temp_includes "${_tpl_abs_include_dir}")
           set_property(
-            GLOBAL PROPERTY _XSIGMA_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
           )
           message(STATUS "Dependency: ${_tpl_abs_include_dir} added to "
-                         "XSIGMA_DEPENDENCY_INCLUDE_DIRS"
+                         "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS"
           )
         endif()
       endif()
 
-      set_property(GLOBAL PROPERTY XSIGMA_${name}_PROCESSED TRUE)
+      set_property(GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED TRUE)
     else()
       message(WARNING "Third-party library ${name} not found (expected "
                       "${lib_cmakelists_path})"

@@ -2,7 +2,7 @@
 """
 IWYU Configure Header Detector
 
-This script analyzes C++ source files to detect usage of XSIGMA_HAS_* macros
+This script analyzes C++ source files to detect usage of HAS_* macros
 and automatically suggests including a configuration header when needed.
 
 It works in conjunction with IWYU to provide enhanced analysis for project-specific
@@ -10,8 +10,8 @@ patterns and generates detailed logging of the analysis process.
 
 The configuration header path can be customized via --configure-header argument.
 
-Note: Feature flags use XSIGMA_HAS_* in C++ code (e.g., XSIGMA_HAS_CUDA)
-      while CMake uses XSIGMA_ENABLE_* (e.g., XSIGMA_ENABLE_CUDA)
+Note: Feature flags use HAS_* in C++ code (e.g., HAS_CUDA)
+      while CMake uses ENABLE_* (e.g., ENABLE_CUDA)
 """
 
 import argparse
@@ -23,14 +23,14 @@ from pathlib import Path
 from typing import Any, Optional
 
 
-class XSigmaConfigureDetector:
-    """Detects files that need common/configure.h based on XSIGMA_HAS_* usage."""
+class ConfigureDetector:
+    """Detects files that need common/configure.h based on HAS_* usage."""
 
-    # Pattern to match XSIGMA_HAS_* macros in various forms
-    XSIGMA_PATTERNS = [
-        r"XSIGMA_HAS_NUMA",
-        r"XSIGMA_HAS_VECTORIZED",
-        r"XSIGMA_HAS_COMPRESSION_SNAPPY",
+    # Pattern to match HAS_* macros in various forms
+    CONFIGURE_PATTERNS = [
+        r"HAS_NUMA",
+        r"HAS_VECTORIZED",
+        r"HAS_COMPRESSION_SNAPPY",
     ]
 
     # Pattern to detect if a configuration header is already included (will be customized)
@@ -67,15 +67,15 @@ class XSigmaConfigureDetector:
 
         self.logger = logging.getLogger(__name__)
 
-    def extract_xsigma_macros(self, content: str) -> set[str]:
-        """Extract all XSIGMA_HAS_* macros found in the content."""
+    def extract_configure_macros(self, content: str) -> set[str]:
+        """Extract all HAS_* macros found in the content."""
         macros = set()
 
-        for pattern in self.XSIGMA_PATTERNS:
+        for pattern in self.CONFIGURE_PATTERNS:
             matches = re.findall(pattern, content, re.MULTILINE)
             for match in matches:
                 # Extract just the macro name from the match
-                macro_match = re.search(r"XSIGMA_HAS_\w+", match)
+                macro_match = re.search(r"HAS_\w+", match)
                 if macro_match:
                     macros.add(macro_match.group())
 
@@ -119,7 +119,7 @@ class XSigmaConfigureDetector:
             return 0
 
     def analyze_file(self, file_path: Path) -> dict[str, Any]:
-        """Analyze a single file for XSIGMA_HAS_* usage."""
+        """Analyze a single file for HAS_* usage."""
         result: dict[str, Any] = {
             "file": str(file_path),
             "needs_configure": False,
@@ -134,8 +134,8 @@ class XSigmaConfigureDetector:
                 content = f.read()
                 lines = content.splitlines()
 
-            # Extract XSIGMA macros
-            macros = self.extract_xsigma_macros(content)
+            # Extract configure macros
+            macros = self.extract_configure_macros(content)
             result["macros_found"] = macros
 
             # Check if configure.h is already included
@@ -190,7 +190,7 @@ class XSigmaConfigureDetector:
         """Generate a comprehensive analysis report."""
         report_lines = [
             "=" * 80,
-            "XSigma Configure Header Analysis Report",
+            "ParallelCommunicator Configure Header Analysis Report",
             "=" * 80,
             f"Analysis completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
             f"Total files analyzed: {self.files_analyzed}",
@@ -226,7 +226,7 @@ class XSigmaConfigureDetector:
         if all_macros:
             report_lines.extend(
                 [
-                    "ALL XSIGMA_HAS_* MACROS FOUND:",
+                    "ALL HAS_* MACROS FOUND:",
                     "-" * 40,
                 ]
             )
@@ -241,7 +241,7 @@ class XSigmaConfigureDetector:
 
 def main() -> None:
     """Main entry point for the configure detector."""
-    parser = argparse.ArgumentParser(description="Detect XSigma files that need common/configure.h")
+    parser = argparse.ArgumentParser(description="Detect ParallelCommunicator files that need common/configure.h")
     parser.add_argument("directory", type=Path, help="Directory to analyze")
     parser.add_argument("--log-file", type=str, help="Log file path for detailed output")
     parser.add_argument(
@@ -265,7 +265,7 @@ def main() -> None:
         sys.exit(1)
 
     # Initialize detector
-    detector = XSigmaConfigureDetector(log_file=args.log_file, configure_header=args.configure_header)
+    detector = ConfigureDetector(log_file=args.log_file, configure_header=args.configure_header)
 
     # Analyze directory
     detector.logger.info("Starting analysis of %s", args.directory)

@@ -2,7 +2,7 @@
 ParallelCommunicator Build System Helper Modules
 
 Modular helper functions for Scripts/setup.py, split out for readability and
-reuse (mirrors the KhwarizmiAnalytix/XSigma Scripts/helpers/ package this
+reuse (mirrors the KhwarizmiAnalytix/ParallelCommunicator Scripts/helpers/ package this
 standalone ParallelCommunicator repo is built alongside).
 
 Modules:

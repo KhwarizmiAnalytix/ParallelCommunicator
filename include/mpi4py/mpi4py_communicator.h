@@ -3,7 +3,7 @@
  * @brief   Class for bridging MPI4Py with mpi_communicator.
  *
  *
- * This class can be used to convert between XSIGMA and MPI4Py parallel_communicators.
+ * This class can be used to convert between this package and MPI4Py parallel_communicators.
  *
  * @sa
  * mpi_communicator
@@ -11,13 +11,13 @@
 
 #ifndef mpi4py_communicator_h
 #define mpi4py_communicator_h
-#if !defined(__XSIGMA_WRAP__) || defined(__XSIGMA_WRAP_PYTHON__)
+#if !defined(__PARALLEL_COMMUNICATOR_WRAP__) || defined(__PARALLEL_COMMUNICATOR_WRAP_PYTHON__)
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
-#include "xsigmaPython.h"  // For PyObject*; must be first
+#include "macros.h"
+#include "base_object.h"
+#include <Python.h>  // For PyObject*; must be first
 
-namespace xsigma
+namespace parallel_communicator
 {
 class mpi_communicator;
 
@@ -34,12 +34,12 @@ public:
     mpi4py_communicator();
 
     /**
-     * Convert a XSIGMA parallel_communicator into an mpi4py parallel_communicator.
+     * Convert a parallel_communicator into an mpi4py parallel_communicator.
      */
     static PyObject* convert_to_python(mpi_communicator* comm);
 
     /**
-     * Convert an mpi4py parallel_communicator into a XSIGMA parallel_communicator.
+     * Convert an mpi4py parallel_communicator into a parallel_communicator.
      */
     static mpi_communicator* convert_from_python(PyObject* comm);
 
@@ -47,6 +47,6 @@ private:
     mpi4py_communicator(const mpi4py_communicator&) = delete;
     void operator=(const mpi4py_communicator&) = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
 #endif

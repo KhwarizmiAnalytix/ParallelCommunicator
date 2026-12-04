@@ -1,7 +1,7 @@
 # =============================================================================
 # Clang sanitizer special case list (see -fsanitize-blacklist)
 # =============================================================================
-# Consumed by Cmake/sanitize.cmake (xsigma_configure_sanitizer) via configure_file
+# Consumed by Cmake/sanitize.cmake (parallel_communicator_configure_sanitizer) via configure_file
 # whenever PARALLEL_COMMUNICATOR_ENABLE_SANITIZER=ON with Clang. Entries with no bracketed
 # [tool] header apply to every sanitizer (ASan, UBSan, TSan, MSan, LSan).
 #

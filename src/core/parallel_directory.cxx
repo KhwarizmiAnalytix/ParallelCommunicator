@@ -3,13 +3,13 @@
 
 #include <parallel_multi_process_controller.h>
 
+#include <filesystem>
 #include <string>
-#include <xsigmasys/Directory.hxx>
-#include <xsigmasys/SystemTools.hxx>
+#include <sys/stat.h>
 
 #include "parallel_system_tools.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_directory);
 
@@ -37,19 +37,28 @@ bool parallel_directory::Load(const std::string& name)
     long numFiles = 0;
     if (controller->GetLocalProcessId() == 0)
     {
-        xsigmasys::Directory dir;
-        if (dir.Load(name) == false)
+        std::error_code error;
+        if (!std::filesystem::is_directory(name, error))
         {
             numFiles = -1;  // failure
             controller->Broadcast(&numFiles, 1, 0);
             return false;
         }
 
-        for (unsigned long i = 0; i < dir.GetNumberOfFiles(); i++)
+        this->Files->push_back(".");
+        this->Files->push_back("..");
+        for (const std::filesystem::directory_entry& entry :
+            std::filesystem::directory_iterator(name, error))
         {
-            this->Files->push_back(dir.GetFile(i));
+            this->Files->push_back(entry.path().filename().string());
         }
-        numFiles = static_cast<long>(dir.GetNumberOfFiles());
+        if (error)
+        {
+            numFiles = -1;
+            controller->Broadcast(&numFiles, 1, 0);
+            return false;
+        }
+        numFiles = static_cast<long>(this->Files->size());
         controller->Broadcast(&numFiles, 1, 0);
         for (long i = 0; i < numFiles; i++)
         {
@@ -100,10 +109,10 @@ const char* parallel_directory::GetFile(int64_t index) const
 //----------------------------------------------------------------------------
 int parallel_directory::FileIsDirectory(const char* name)
 {
-    // The xsigmasys::SystemTools::FileIsDirectory()
+    // The std::filesystem::FileIsDirectory()
     // does not equal the following code (it probably should),
     // and it will broke KWWidgets. Reverse back to 1.30
-    // return xsigmasys::SystemTools::FileIsDirectory(name);
+    // return std::filesystem::FileIsDirectory(name);
 
     if (name == nullptr)
     {
@@ -178,8 +187,8 @@ int parallel_directory::FileIsDirectory(const char* name)
 
         strcpy(&fullPath[n], name);
 
-        xsigmasys::SystemTools::Stat_t fs;
-        if (xsigmasys::SystemTools::Stat(fullPath, &fs) == 0)
+        struct stat fs;
+        if (stat(fullPath, &fs) == 0)
         {
 #if defined(_WIN32)
             result = ((fs.st_mode & _S_IFDIR) != 0);
@@ -208,4 +217,4 @@ void parallel_directory::Clear()
     this->Path.clear();
     this->Files->clear();
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

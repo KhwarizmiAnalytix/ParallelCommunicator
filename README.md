@@ -40,8 +40,7 @@ Headers live in `include/`, implementations in `src/`, and tests in `Testing/`. 
 | `include/system/`, `src/system/` | `ParallelCommunicator::ParallelSystem` | BSD sockets and directories used by the TCP backend |
 | `include/mpi4py/`, `src/mpi4py/` | `ParallelCommunicator::ParallelMPI4Py` | Convert an MPI communicator to and from mpi4py. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON |
 | `include/diy/`, `src/diy/` | `ParallelCommunicator::ParallelDIY` | Block-assignment and bounding-box helpers. Not a data-exchange path. Built when `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON |
-
-`Core/memory` and `Core/util` are XSigma headers and are not in this repository. Set `PARALLEL_COMMUNICATOR_XSIGMA_DIR` to the include root that provides them before building.
+| `include/common/` | all of the libraries | Export macro, `base_object`, scalar type tags, and byte swapping |
 
 ## Build
 
@@ -58,10 +57,10 @@ python3 Scripts/setup_bazel.py build.test
 | --- | --- | --- |
 | `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `17`, `20`, or `23` |
 | `PARALLEL_COMMUNICATOR_ENABLE_TESTING` | `ON` | Register `Testing/Cxx` |
+| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `examples/monte_carlo` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
 | `PARALLEL_COMMUNICATOR_ENABLE_DIY` | `OFF` | Build `ParallelDIY` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` | `OFF` | Build `ParallelMPI4Py` |
-| `PARALLEL_COMMUNICATOR_XSIGMA_DIR` | empty | Include root for `Core/memory` and `Core/util` |
 | `PARALLEL_COMMUNICATOR_ENABLE_SANITIZER` | `OFF` | Address, undefined, thread, memory, or leak |
 | `PARALLEL_COMMUNICATOR_ENABLE_COVERAGE` | `OFF` | Coverage instrumentation |
 | `PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY` | `OFF` | clang-tidy during the build |
@@ -76,7 +75,7 @@ python3 Scripts/setup_bazel.py build.test
 | `build_shared_libs` | false | Shared library output |
 | `parallel_communicator_enable_mpi` | false | Reserved for the MPI target |
 
-Everything lives in namespace `xsigma`. Controllers and communicators are reference-counted `base_object`s created with `New()`.
+Everything lives in namespace `parallel_communicator`. Controllers and communicators are reference-counted `base_object`s created with `New()`.
 
 ## Control flow
 
@@ -92,25 +91,26 @@ Every rank runs the same program. The controller decides which function body run
 ```cpp
 #include "mpi_controller.h"
 
-#include "Core/memory/smart_ptr.h"
+#include <memory>
 
-static void Run(xsigma::parallel_multi_process_controller* controller, void*)
+static void Run(parallel_communicator::parallel_multi_process_controller* controller, void*)
 {
     const int rank = controller->GetLocalProcessId();
     const int size = controller->GetNumberOfProcesses();
-    xsigma::parallel_communicator* comm = controller->GetCommunicator();
+    parallel_communicator::parallel_communicator* comm = controller->GetCommunicator();
 
     double value = static_cast<double>(rank);
     double sum = 0.0;
-    comm->AllReduce(&value, &sum, 1, xsigma::parallel_communicator::SUM_OP);
+    comm->AllReduce(&value, &sum, 1, parallel_communicator::parallel_communicator::SUM_OP);
     // every rank now holds the sum of the ranks
     (void)size;
 }
 
 int main(int argc, char** argv)
 {
-    xsigma::smart_ptr<xsigma::mpi_controller> controller =
-        xsigma::smart_ptr<xsigma::mpi_controller>::New();
+    auto controller = std::shared_ptr<parallel_communicator::mpi_controller>(
+        parallel_communicator::mpi_controller::New(),
+        parallel_communicator::detail::release<parallel_communicator::mpi_controller>);
     controller->Initialize(&argc, &argv);
     controller->SetSingleMethod(Run, nullptr);
     controller->SingleMethodExecute();
@@ -139,7 +139,7 @@ Scalar overloads exist for `int`, `unsigned int`, `short`, `unsigned short`, `lo
 
 ```cpp
 constexpr int kTag = 200;
-xsigma::parallel_communicator* comm = controller->GetCommunicator();
+parallel_communicator::parallel_communicator* comm = controller->GetCommunicator();
 
 if (controller->GetLocalProcessId() == 0)
 {
@@ -155,7 +155,7 @@ else if (controller->GetLocalProcessId() == 1)
 
 Every rank that participates in a collective must call that collective. A rank that skips a `Broadcast`, `Gather`, `Reduce`, or `Barrier` while the others enter it will block them.
 
-All ranks must use the same `int64_t` width. Mixed `xsigmaIdType` widths are not supported. The socket backend also cannot transfer a type whose size differs between the two machines, so a 32-bit process and a 64-bit process cannot exchange `long` when those sizes differ. The socket backend does swap endianness.
+All ranks must use the same `int64_t` width. Mixed `id_type` widths are not supported. The socket backend also cannot transfer a type whose size differs between the two machines, so a 32-bit process and a 64-bit process cannot exchange `long` when those sizes differ. The socket backend does swap endianness.
 
 ### Variable-length streams
 
@@ -166,7 +166,7 @@ constexpr int kTag = 201;
 
 if (rank == 0)
 {
-    xsigma::parallel_multi_process_stream stream;
+    parallel_communicator::parallel_multi_process_stream stream;
     stream << std::string("sample") << 4;
     double samples[] = {0.5, 1.5, 2.5, 3.5};
     stream.Push(samples, 4);
@@ -174,7 +174,7 @@ if (rank == 0)
 }
 else if (rank == 1)
 {
-    xsigma::parallel_multi_process_stream stream;
+    parallel_communicator::parallel_multi_process_stream stream;
     comm->Receive(stream, /*remote*/ 0, kTag);
 
     std::string name;
@@ -207,7 +207,7 @@ else if (rank == 1)
 
 `op` is one of `MAX_OP`, `MIN_OP`, `SUM_OP`, `PRODUCT_OP`, `LOGICAL_AND_OP`, `BITWISE_AND_OP`, `LOGICAL_OR_OP`, `BITWISE_OR_OP`, `LOGICAL_XOR_OP`, `BITWISE_XOR_OP`.
 
-A custom reduction subclasses `parallel_communicator::Operation`. `Function` reads `A` and `B` as arrays of `length` values of the given XSIGMA type and writes `A op B` into `B`. The operation must be associative. `Commutative` returns `1` when order does not matter and `0` when it does. Pass the operation object to the `Reduce` / `AllReduce` overloads that take `Operation*`.
+A custom reduction subclasses `parallel_communicator::Operation`. `Function` reads `A` and `B` as arrays of `length` values of the given scalar type and writes `A op B` into `B`. The operation must be associative. `Commutative` returns `1` when order does not matter and `0` when it does. Pass the operation object to the `Reduce` / `AllReduce` overloads that take `Operation*`.
 
 On a gather, every rank passes a send buffer of `length` values. Only the destination rank reads its receive pointer, which must hold `size * length` values. On a scatter, only the source rank reads its send pointer, which must hold `size * length` values, and every rank needs a receive buffer of `length` values. Give every rank the same `length`. For the variable-length forms, every rank must pass the same length and offset tables. Only the gathering or scattering rank dereferences the large buffer.
 
@@ -256,7 +256,9 @@ RMI traffic uses the internal communicator. Application `Send` / `Receive` tags 
 ### MPI
 
 ```cpp
-auto controller = xsigma::smart_ptr<xsigma::mpi_controller>::New();
+auto controller = std::shared_ptr<parallel_communicator::mpi_controller>(
+    parallel_communicator::mpi_controller::New(),
+    parallel_communicator::detail::release<parallel_communicator::mpi_controller>);
 controller->Initialize(&argc, &argv);          // this process calls MPI_Init
 // controller->Initialize(&argc, &argv, 1);    // MPI_Init already happened
 controller->Finalize();                        // this process calls MPI_Finalize
@@ -268,7 +270,7 @@ controller->Finalize();                        // this process calls MPI_Finaliz
 Non-blocking sends and receives are MPI-only. They return a `mpi_communicator::Request`. `Test()` polls it. `Wait()` blocks on it. `Iprobe` asks whether a matching message is already waiting without receiving it. `NoBlockSend` and `NoBlockReceive` take an `int` length, unlike the blocking overloads, which take `int64_t`.
 
 ```cpp
-xsigma::mpi_communicator::Request request;
+parallel_communicator::mpi_communicator::Request request;
 int payload = controller->GetLocalProcessId();
 if (controller->GetLocalProcessId() + 1 < controller->GetNumberOfProcesses())
 {
@@ -285,7 +287,9 @@ if (controller->GetLocalProcessId() + 1 < controller->GetNumberOfProcesses())
 The socket controller connects exactly two processes. It does not start them, and `SingleMethodExecute`, `MultipleMethodExecute`, and `Finalize` are empty. Each process constructs its own controller, then one listens and the other connects.
 
 ```cpp
-auto controller = xsigma::smart_ptr<xsigma::parallel_socket_controller>::New();
+auto controller = std::shared_ptr<parallel_communicator::parallel_socket_controller>(
+    parallel_communicator::parallel_socket_controller::New(),
+    parallel_communicator::detail::release<parallel_communicator::parallel_socket_controller>);
 controller->Initialize();
 
 if (isServer)
@@ -315,11 +319,11 @@ While connecting, the two sides exchange endianness, the size of the id type, a 
 
 ## Python
 
-`XSIGMA::ParallelMPI4Py` is compiled only when `XSIGMA_WRAP_PYTHON` is on. `mpi4py_communicator::convert_to_python` takes an `mpi_communicator` and returns an mpi4py communicator. `convert_from_python` does the reverse. Native ranks and wrapped Python then share one communicator.
+`ParallelMPI4Py` is compiled only when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is on. `mpi4py_communicator::convert_to_python` takes an `mpi_communicator` and returns an mpi4py communicator. `convert_from_python` does the reverse. Native ranks and wrapped Python then share one communicator.
 
 ## DIY helpers
 
-`XSIGMA::ParallelDIY` is a thin adapter over DIY2, compiled with `DIY_NO_THREADS`. It is not required for send, receive, or collectives.
+`ParallelDIY` is a thin adapter over DIY2, compiled with `DIY_NO_THREADS`. It is not required for send, receive, or collectives.
 
 `diy_utilities::GetCommunicator` turns a controller into a `diy::mpi::communicator` (`MPI_COMM_NULL` when the controller is null or is not an MPI controller). `InitializeEnvironmentForDIY` makes sure MPI is initialized. `AllReduce` reduces a `bounding_box`. `Convert` maps that box to and from `diy::ContinuousBounds`, narrowing `double` bounds to DIY's `float` bounds. `Broadcast` sends a vector of boxes; only the source vector needs a valid size. `Save` and `Load` are empty templates.
 
@@ -327,7 +331,7 @@ While connecting, the two sides exchange endianness, the size of the id type, a 
 
 ## Sockets and directories
 
-`XSIGMA::System` is the filesystem and networking layer under the socket controller.
+`ParallelSystem` is the filesystem and networking layer under the socket controller.
 
 | Class | Role |
 | --- | --- |
@@ -355,7 +359,23 @@ Pack application data into a stream or a typed array.
 
 `ParallelCore` links `ParallelSystem`. `ParallelMPI` also needs MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON. `ParallelDIY` needs the DIY2 headers and is off unless `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON. `ParallelMPI4Py` needs Python and MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON.
 
-`base_object`, the scalar type tags (`XSIGMA_DOUBLE` and the rest), and `Core/common/macros.h` come from XSigma. This repository does not vendor that tree. Installed consumers use `find_package(ParallelCommunicator)`.
+`base_object`, the scalar type tags (`SCALAR_DOUBLE` and the rest), and the object macros live in `include/common/`. Installed consumers use `find_package(ParallelCommunicator)`. The C++ namespace is `parallel_communicator`.
+
+## Monte Carlo
+
+`examples/monte_carlo.cxx` prices a European call. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples, discounts the call payoff, and keeps a sum and a sum of squares. `AllReduce` with `SUM_OP` adds those moments across ranks, and every rank divides by the total path count. Rank 0 prints the price next to the Black-Scholes closed form.
+
+With the default build the program uses `parallel_dummy_controller`, so one process runs every path. Turn on MPI and the same function runs under `mpi_controller`: launch it with `mpiexec` and each rank prices its own block of paths.
+
+```sh
+python3 Scripts/setup.py config.build.test.examples
+./build_ninja_examples/bin/monte_carlo
+```
+
+```sh
+python3 Scripts/setup.py config.build.examples.mpi
+mpiexec -n 4 ./build_ninja_examples_mpi/bin/monte_carlo
+```
 
 ## Tests
 

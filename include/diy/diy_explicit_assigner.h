@@ -17,11 +17,10 @@
 #ifndef diy_explicit_assigner_h
 #define diy_explicit_assigner_h
 
-#include "Core/common/macros.h"
+#include "macros.h"
 // clang-format off
-#include "xsigma_diy2.h"
-#include XSIGMA_DIY2(diy/mpi.hpp)
-#include XSIGMA_DIY2(diy/assigner.hpp)
+#include <diy/assigner.hpp>
+#include <diy/mpi.hpp>
 // clang-format on
 
 #ifdef _WIN32
@@ -51,4 +50,3 @@ private:
 };
 
 #endif
-// XSIGMA-HeaderTest-Exclude: diy_explicit_assigner.h

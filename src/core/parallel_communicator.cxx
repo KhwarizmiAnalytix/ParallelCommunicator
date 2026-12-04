@@ -2,17 +2,17 @@
 #include "parallel_communicator.h"
 
 #include "bounding_box.h"
-#include "common/xsigma_type_traits.h"
+#include "type_traits.h"
 #include "parallel_multi_process_controller.h"
 #include "parallel_multi_process_stream.h"
 
-//#define XSIGMA_CREATE(type, name) xsigma::smart_ptr<type> name = xsigma::smart_ptr<type>()
+//#define OBJECT_CREATE(type, name) parallel_communicator::smart_ptr<type> name = parallel_communicator::smart_ptr<type>()
 
 #include <algorithm>
 #include <vector>
 
 #define EXTENT_HEADER_SIZE 128
-namespace xsigma
+namespace parallel_communicator
 {
 //=============================================================================
 // Functions and classes that perform the default reduction operations.
@@ -31,8 +31,8 @@ namespace xsigma
             switch (datatype)                                                          \
             {                                                                          \
                 MACRO_PARALLEL_TEMPLATE(parallel_communicator##name##Func(             \
-                    reinterpret_cast<const XSIGMA_TT*>(A),                             \
-                    reinterpret_cast<XSIGMA_TT*>(B),                                   \
+                    reinterpret_cast<const scalar_tag*>(A),                             \
+                    reinterpret_cast<scalar_tag*>(B),                                   \
                     length));                                                          \
             }                                                                          \
         }                                                                              \
@@ -45,11 +45,11 @@ namespace xsigma
 #define STANDARD_OPERATION_FLOAT_OVERRIDE(name)                                    \
     static void parallel_communicator##name##Func(const double*, double*, int64_t) \
     {                                                                              \
-        XSIGMA_LOG_WARNING(#name << " not supported for floating point numbers");  \
+        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");  \
     }                                                                              \
     static void parallel_communicator##name##Func(const float*, float*, int64_t)   \
     {                                                                              \
-        XSIGMA_LOG_WARNING(#name << " not supported for floating point numbers");  \
+        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");  \
     }
 
 STANDARD_OPERATION_DEFINITION(Max, (A[i] < B[i] ? B[i] : A[i]));
@@ -95,7 +95,7 @@ void parallel_communicator::SetNumberOfProcesses(int num)
 
     if (num < 1 || num > this->max_number_of_processes_)
     {
-        XSIGMA_THROW(
+        MACRO_THROW(
             num << " is an invalid number of processes try a number from 1 to "
                 << this->number_of_processes_);
         return;
@@ -108,7 +108,7 @@ void parallel_communicator::SetNumberOfProcesses(int num)
 //----------------------------------------------------------------------------
 // Need to add better error checking
 /*
-int parallel_communicator::Send(xsigmaDataObject* data, int remoteHandle, int tag)
+int parallel_communicator::Send(data_object* data, int remoteHandle, int tag)
 {
     // If the receiving end is using with ANY_SOURCE, we have a problem because
     // some versions of MPI might deliver the multiple data objects require out of
@@ -134,43 +134,43 @@ int parallel_communicator::Send(xsigmaDataObject* data, int remoteHandle, int ta
     //    return 1;
 
     //// error on types we can't send
-    // case XSIGMA_DATA_OBJECT:
-    // case XSIGMA_DATA_SET:
-    // case XSIGMA_PIECEWISE_FUNCTION:
-    // case XSIGMA_POINT_SET:
-    // case XSIGMA_UNIFORM_GRID:
-    // case XSIGMA_GENERIC_DATA_SET:
-    // case XSIGMA_HYPER_OCTREE:
-    // case XSIGMA_COMPOSITE_DATA_SET:
-    // case XSIGMA_HIERARCHICAL_BOX_DATA_SET:  // since we cannot send xsigmaUniformGrid anyways.
-    // case XSIGMA_MULTIGROUP_DATA_SET:        // obsolete
-    // case XSIGMA_HIERARCHICAL_DATA_SET:      // obsolete
+    // case DATA_OBJECT:
+    // case DATA_SET:
+    // case DATA_PIECEWISE_FUNCTION:
+    // case DATA_POINT_SET:
+    // case DATA_UNIFORM_GRID:
+    // case DATA_GENERIC:
+    // case DATA_HYPER_OCTREE:
+    // case DATA_COMPOSITE:
+    // case DATA_HIERARCHICAL_BOX:  // since we cannot send uniform_grid anyways.
+    // case DATA_MULTIGROUP:        // obsolete
+    // case DATA_HIERARCHICAL:      // obsolete
     // default:
-    //    XSIGMA_LOG_WARNING( "Cannot send " ;
+    //    MACRO_LOG_WARNING( "Cannot send " ;
     //    return 0;
 
     //// send elemental data objects
-    // case XSIGMA_DIRECTED_GRAPH:
-    // case XSIGMA_UNDIRECTED_GRAPH:
-    // case XSIGMA_IMAGE_DATA:
-    // case XSIGMA_POLY_DATA:
-    // case XSIGMA_RECTILINEAR_GRID:
-    // case XSIGMA_STRUCTURED_GRID:
-    // case XSIGMA_STRUCTURED_POINTS:
-    // case XSIGMA_TABLE:
-    // case XSIGMA_TREE:
-    // case XSIGMA_UNSTRUCTURED_GRID:
-    // case XSIGMA_MULTIBLOCK_DATA_SET:
-    // case XSIGMA_UNIFORM_GRID_AMR:
-    // case XSIGMA_OVERLAPPING_AMR:
+    // case DATA_DIRECTED_GRAPH:
+    // case DATA_UNDIRECTED_GRAPH:
+    // case DATA_IMAGE:
+    // case DATA_POLY:
+    // case DATA_RECTILINEAR_GRID:
+    // case DATA_STRUCTURED_GRID:
+    // case DATA_STRUCTURED_POINTS:
+    // case DATA_TABLE:
+    // case DATA_TREE:
+    // case DATA_UNSTRUCTURED_GRID:
+    // case DATA_MULTIBLOCK:
+    // case DATA_UNIFORM_GRID_AMR:
+    // case DATA_OVERLAPPING_AMR:
     //    return this->SendElementalDataObject(data, remoteHandle, tag);
     //}
 }
 
 //----------------------------------------------------------------------------
-int parallel_communicator::SendElementalDataObject(xsigmaDataObject* data, int remoteHandle, int tag)
+int parallel_communicator::SendElementalDataObject(data_object* data, int remoteHandle, int tag)
 {
-    XSIGMA_CREATE(xsigmaCharArray, buffer);
+    OBJECT_CREATE(char_array, buffer);
     if (parallel_communicator::MarshalDataObject(data, buffer))
     {
         return this->Send(buffer, remoteHandle, tag);
@@ -181,7 +181,7 @@ int parallel_communicator::SendElementalDataObject(xsigmaDataObject* data, int r
 }
 
 //----------------------------------------------------------------------------
-int parallel_communicator::Send(xsigmaDataArray* data, int remoteHandle, int tag)
+int parallel_communicator::Send(data_array* data, int remoteHandle, int tag)
 {
     // If the receiving end is using with ANY_SOURCE, we have a problem because
     // some versions of MPI might deliver the multiple data objects require out of
@@ -246,14 +246,14 @@ int parallel_communicator::Send(xsigmaDataArray* data, int remoteHandle, int tag
 }
 
 //----------------------------------------------------------------------------
-int parallel_communicator::Receive(xsigmaDataObject* data, int remoteHandle, int tag)
+int parallel_communicator::Receive(data_object* data, int remoteHandle, int tag)
 {
     // fill in the data object we are given
     return this->ReceiveDataObject(data, remoteHandle, tag, -1);
 }
 
 //----------------------------------------------------------------------------
-xsigmaDataObject* parallel_communicator::ReceiveDataObject(int remoteHandle, int tag)
+data_object* parallel_communicator::ReceiveDataObject(int remoteHandle, int tag)
 {
     // If we are receiving with ANY_SOURCE, we have a problem because some
     // versions of MPI might deliver the multiple data objects require out of
@@ -278,7 +278,7 @@ xsigmaDataObject* parallel_communicator::ReceiveDataObject(int remoteHandle, int
     //    return nullptr;
     //}
     //// manufacture a data object of the proper type to fill
-    // xsigmaDataObject* dObj = xsigmaDataObjectTypes::NewDataObject(data_type);
+    // data_object* dObj = data_objectTypes::NewDataObject(data_type);
     // if (dObj != nullptr)
     //{
     //    if (this->ReceiveDataObject(dObj, remoteHandle, tag, data_type) == 1)
@@ -295,7 +295,7 @@ xsigmaDataObject* parallel_communicator::ReceiveDataObject(int remoteHandle, int
 
 //----------------------------------------------------------------------------
 int parallel_communicator::ReceiveDataObject(
-    xsigmaDataObject* data, int remoteHandle, int tag, int dataType)
+    data_object* data, int remoteHandle, int tag, int dataType)
 {
     // If we have not yet received the data type, get the header and data type.
     int data_type = dataType;
@@ -319,7 +319,7 @@ int parallel_communicator::ReceiveDataObject(
         this->Receive(&data_type, 1, remoteHandle, tag);
         if (data->GetDataObjectType() != data_type)
         {
-            XSIGMA_THROW("Cannot receive object, type sent is different from destination.");
+            MACRO_THROW("Cannot receive object, type sent is different from destination.");
             return 0;
         }
     }
@@ -327,45 +327,45 @@ int parallel_communicator::ReceiveDataObject(
     switch (data_type)
     {
     // error on types we can't receive
-    case XSIGMA_DATA_OBJECT:
-    case XSIGMA_DATA_SET:
-    case XSIGMA_PIECEWISE_FUNCTION:
-    case XSIGMA_POINT_SET:
-    case XSIGMA_UNIFORM_GRID:
-    case XSIGMA_GENERIC_DATA_SET:
-    case XSIGMA_HYPER_OCTREE:
-    case XSIGMA_COMPOSITE_DATA_SET:
-    case XSIGMA_HIERARCHICAL_BOX_DATA_SET:  // since we cannot send xsigmaUniformGrid anyways.
-    case XSIGMA_MULTIGROUP_DATA_SET:        // obsolete.
-    case XSIGMA_HIERARCHICAL_DATA_SET:      // obsolete.
+    case DATA_OBJECT:
+    case DATA_SET:
+    case DATA_PIECEWISE_FUNCTION:
+    case DATA_POINT_SET:
+    case DATA_UNIFORM_GRID:
+    case DATA_GENERIC:
+    case DATA_HYPER_OCTREE:
+    case DATA_COMPOSITE:
+    case DATA_HIERARCHICAL_BOX:  // since we cannot send uniform_grid anyways.
+    case DATA_MULTIGROUP:        // obsolete.
+    case DATA_HIERARCHICAL:      // obsolete.
     default:
-        XSIGMA_LOG_WARNING(
-            << "Cannot receive " << xsigmaDataObjectTypes::GetClassNameFromTypeId(data_type));
+        MACRO_LOG_WARNING(
+            << "Cannot receive " << data_objectTypes::GetClassNameFromTypeId(data_type));
         return 0;
 
     // receive elemental data objects
-    case XSIGMA_DIRECTED_GRAPH:
-    case XSIGMA_UNDIRECTED_GRAPH:
-    case XSIGMA_IMAGE_DATA:
-    case XSIGMA_POLY_DATA:
-    case XSIGMA_RECTILINEAR_GRID:
-    case XSIGMA_STRUCTURED_GRID:
-    case XSIGMA_STRUCTURED_POINTS:
-    case XSIGMA_TABLE:
-    case XSIGMA_TREE:
-    case XSIGMA_UNSTRUCTURED_GRID:
-    case XSIGMA_MULTIBLOCK_DATA_SET:
-    case XSIGMA_UNIFORM_GRID_AMR:
-    case XSIGMA_OVERLAPPING_AMR:
+    case DATA_DIRECTED_GRAPH:
+    case DATA_UNDIRECTED_GRAPH:
+    case DATA_IMAGE:
+    case DATA_POLY:
+    case DATA_RECTILINEAR_GRID:
+    case DATA_STRUCTURED_GRID:
+    case DATA_STRUCTURED_POINTS:
+    case DATA_TABLE:
+    case DATA_TREE:
+    case DATA_UNSTRUCTURED_GRID:
+    case DATA_MULTIBLOCK:
+    case DATA_UNIFORM_GRID_AMR:
+    case DATA_OVERLAPPING_AMR:
         return this->ReceiveElementalDataObject(data, remoteHandle, tag);
     }
 }
 
 //----------------------------------------------------------------------------
-int parallel_communicator::ReceiveElementalDataObject(xsigmaDataObject* data, int remoteHandle, int
+int parallel_communicator::ReceiveElementalDataObject(data_object* data, int remoteHandle, int
 tag)
 {
-     XSIGMA_CREATE(xsigmaCharArray, buffer);
+     OBJECT_CREATE(char_array, buffer);
      if (!this->Receive(buffer, remoteHandle, tag))
      {
          return 0;
@@ -374,7 +374,7 @@ tag)
      return parallel_communicator::UnMarshalDataObject(buffer, data);
 }
 
-int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int tag)
+int parallel_communicator::Receive(data_array* data, int remoteHandle, int tag)
 {
     // If we are receiving with ANY_SOURCE, we have a problem because some
     // versions of MPI might deliver the multiple data objects require out of
@@ -395,7 +395,7 @@ int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int 
     int type;
     if (!this->Receive(&type, 1, remoteHandle, tag))
     {
-        //XSIGMA_THROW("Could not receive data!");
+        //MACRO_THROW("Could not receive data!");
         return 0;
     }
 
@@ -406,7 +406,7 @@ int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int 
 
     if (type != data->GetDataType())
     {
-        //XSIGMA_THROW("Send/receive data types do not match!");
+        //MACRO_THROW("Send/receive data types do not match!");
         return 0;
     }
 
@@ -414,7 +414,7 @@ int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int 
     int64_t numTuples;
     if (!this->Receive(&numTuples, 1, remoteHandle, tag))
     {
-        //XSIGMA_THROW("Could not receive data!");
+        //MACRO_THROW("Could not receive data!");
         return 0;
     }
 
@@ -445,7 +445,7 @@ int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int 
 
     if (size < 0)
     {
-        XSIGMA_THROW("Bad data length");
+        MACRO_THROW("Bad data length");
         return 0;
     }
 
@@ -462,7 +462,7 @@ int parallel_communicator::Receive(xsigmaDataArray* data, int remoteHandle, int 
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::MarshalDataObject(xsigmaDataObject* object, xsigmaCharArray* buffer)
+int parallel_communicator::MarshalDataObject(data_object* object, char_array* buffer)
 {
     buffer->Initialize();
     buffer->SetNumberOfComponents(1);
@@ -473,17 +473,17 @@ int parallel_communicator::MarshalDataObject(xsigmaDataObject* object, xsigmaCha
         return 1;
     }
 
-    XSIGMA_CREATE(xsigmaGenericDataObjectWriter, writer);
+    OBJECT_CREATE(generic_data_object_writer, writer);
 
-    xsigma::smart_ptr<xsigmaDataObject> copy;
+    parallel_communicator::smart_ptr<data_object> copy;
     copy.TakeReference(object->NewInstance());
     copy->ShallowCopy(object);
 
     writer->SetFileTypeToBinary();
     // There is a problem with binary files with no data.
-    if (xsigmaDataSet::SafeDownCast(copy) != nullptr)
+    if (data_set::SafeDownCast(copy) != nullptr)
     {
-        xsigmaDataSet* ds = xsigmaDataSet::SafeDownCast(copy);
+        data_set* ds = data_set::SafeDownCast(copy);
         if (ds->GetNumberOfCells() + ds->GetNumberOfPoints() == 0)
         {
             writer->SetFileTypeToASCII();
@@ -494,18 +494,18 @@ int parallel_communicator::MarshalDataObject(xsigmaDataObject* object, xsigmaCha
 
     if (!writer->Write())
     {
-        XSIGMA_LOG_WARNING("Error detected while marshaling data object.");
+        MACRO_LOG_WARNING("Error detected while marshaling data object.");
         return 0;
     }
     const int64_t size = writer->GetOutputStringLength();
-    if (object->GetExtentType() == XSIGMA_3D_EXTENT)
+    if (object->GetExtentType() == EXTENT_3D)
     {
         // You would think that the extent information would be properly saved, but
         // no, it is not.
         int                   extent[6] = {0, 0, 0, 0, 0, 0};
-        xsigmaRectilinearGrid* rg        = xsigmaRectilinearGrid::SafeDownCast(object);
-        xsigmaStructuredGrid*  sg        = xsigmaStructuredGrid::SafeDownCast(object);
-        xsigmaImageData*       id        = xsigmaImageData::SafeDownCast(object);
+        rectilinear_grid* rg        = rectilinear_grid::SafeDownCast(object);
+        structured_grid*  sg        = structured_grid::SafeDownCast(object);
+        image_data*       id        = image_data::SafeDownCast(object);
         if (rg)
         {
             rg->GetExtent(extent);
@@ -537,18 +537,18 @@ int parallel_communicator::MarshalDataObject(xsigmaDataObject* object, xsigmaCha
     else
     {
         buffer->SetArray(
-            writer->RegisterAndGetOutputString(), size, 0, xsigmaCharArray::XSIGMA_DATA_ARRAY_DELETE);
+            writer->RegisterAndGetOutputString(), size, 0, char_array::DATA_ARRAY_DELETE);
         buffer->SetNumberOfTuples(size);
     }
     return 1;
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::UnMarshalDataObject(xsigmaCharArray* buffer, xsigmaDataObject* object)
+int parallel_communicator::UnMarshalDataObject(char_array* buffer, data_object* object)
 {
     if (!object)
     {
-        XSIGMA_LOG_WARNING("Invalid 'object'!");
+        MACRO_LOG_WARNING("Invalid 'object'!");
         return 0;
     }
     auto dobj = parallel_communicator::UnMarshalDataObject(buffer);
@@ -556,7 +556,7 @@ int parallel_communicator::UnMarshalDataObject(xsigmaCharArray* buffer, xsigmaDa
     {
         if (!dobj->IsA(object->GetClassName()))
         {
-            XSIGMA_LOG_WARNING("Type mismatch while unmarshalling data.");
+            MACRO_LOG_WARNING("Type mismatch while unmarshalling data.");
         }
         object->ShallowCopy(dobj);
     }
@@ -568,7 +568,7 @@ int parallel_communicator::UnMarshalDataObject(xsigmaCharArray* buffer, xsigmaDa
 }
 
 //-----------------------------------------------------------------------------
-xsigma::smart_ptr<xsigmaDataObject> parallel_communicator::UnMarshalDataObject(xsigmaCharArray* buffer)
+parallel_communicator::smart_ptr<data_object> parallel_communicator::UnMarshalDataObject(char_array* buffer)
 {
     int64_t bufferSize = buffer ? buffer->GetNumberOfTuples() : 0;
     if (bufferSize <= 0)
@@ -597,27 +597,27 @@ xsigma::smart_ptr<xsigmaDataObject> parallel_communicator::UnMarshalDataObject(x
 
     // Make a temporary array object holding the part of the buffer that can be
     // parsed by the reader.
-    memory_new<xsigmaCharArray> objectBuffer;
+    memory_new<char_array> objectBuffer;
     objectBuffer->SetNumberOfComponents(1);
     objectBuffer->SetArray(bufferArray, bufferSize, 1);
 
-    memory_new<xsigmaGenericDataObjectReader> reader;
+    memory_new<generic_data_object_reader> reader;
     reader->ReadFromInputStringOn();
     reader->SetInputArray(objectBuffer);
     reader->Update();
 
-    xsigma::smart_ptr<xsigmaDataObject> dobj = reader->GetOutputDataObject(0);
-    if (dobj->GetExtentType() == XSIGMA_3D_EXTENT)
+    parallel_communicator::smart_ptr<data_object> dobj = reader->GetOutputDataObject(0);
+    if (dobj->GetExtentType() == EXTENT_3D)
     {
-        if (xsigmaRectilinearGrid* rg = xsigmaRectilinearGrid::SafeDownCast(dobj))
+        if (rectilinear_grid* rg = rectilinear_grid::SafeDownCast(dobj))
         {
             rg->SetExtent(extent);
         }
-        else if (xsigmaStructuredGrid* sg = xsigmaStructuredGrid::SafeDownCast(dobj))
+        else if (structured_grid* sg = structured_grid::SafeDownCast(dobj))
         {
             sg->SetExtent(extent);
         }
-        else if (xsigmaImageData* id = xsigmaImageData::SafeDownCast(dobj))
+        else if (image_data* id = image_data::SafeDownCast(dobj))
         {
             // If we fix the extent, we need to fix the origin too.
             double origin[3];
@@ -807,9 +807,9 @@ int parallel_communicator::BroadcastVoidArray(
 }
 /*
 //-----------------------------------------------------------------------------
-int parallel_communicator::Broadcast(xsigmaDataObject* data, int srcProcessId)
+int parallel_communicator::Broadcast(data_object* data, int srcProcessId)
 {
-    XSIGMA_CREATE(xsigmaCharArray, buffer);
+    OBJECT_CREATE(char_array, buffer);
     if (this->local_process_id_ == srcProcessId)
     {
         if (parallel_communicator::MarshalDataObject(data, buffer))
@@ -835,7 +835,7 @@ int parallel_communicator::Broadcast(xsigmaDataObject* data, int srcProcessId)
 //-----------------------------------------------------------------------------
 // We are more careful about duplicating all the metadata in the broadcast than
 // the other collective operations, because it is more like a send/recv.
-int parallel_communicator::Broadcast(xsigmaDataArray* data, int srcProcessId)
+int parallel_communicator::Broadcast(data_array* data, int srcProcessId)
 {
     int     type;
     int64_t numTuples;
@@ -872,7 +872,7 @@ int parallel_communicator::Broadcast(xsigmaDataArray* data, int srcProcessId)
     {
         if (data->GetDataType() != type)
         {
-            XSIGMA_THROW("Broadcast data types do not match!");
+            MACRO_THROW("Broadcast data types do not match!");
             return 0;
         }
         name = (nameLength > 0) ? new char[nameLength] : nullptr;
@@ -914,7 +914,7 @@ int parallel_communicator::GatherVoidArray(
         int   typeSize = 1;
         switch (type)
         {
-            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT));
+            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
         }
         // Copy local data first in case buffers are the same.
         memmove(dest + this->local_process_id_ * length * typeSize, sendBuffer, length * typeSize);
@@ -938,7 +938,7 @@ int parallel_communicator::GatherVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::Gather(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int destProcessId)
+    data_array* sendBuffer, data_array* recvBuffer, int destProcessId)
 {
     int         type          = sendBuffer->GetDataType();
     const void* sb            = sendBuffer->GetVoidPointer(0);
@@ -949,7 +949,7 @@ int parallel_communicator::Gather(
     {
         if (type != recvBuffer->GetDataType())
         {
-            XSIGMA_THROW( "Data type mismatch.");
+            MACRO_THROW( "Data type mismatch.");
             return 0;
         }
         recvBuffer->SetNumberOfComponents(numComponents);
@@ -961,25 +961,25 @@ int parallel_communicator::Gather(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::Gather(
-    xsigmaDataObject*                                sendBuffer,
-    std::vector<xsigma::smart_ptr<xsigmaDataObject> >& recvBuffer,
+    data_object*                                sendBuffer,
+    std::vector<parallel_communicator::smart_ptr<data_object> >& recvBuffer,
     int                                             destProcessId)
 {
-    memory_new<xsigmaCharArray> sendArray;
+    memory_new<char_array> sendArray;
     if (parallel_communicator::MarshalDataObject(sendBuffer, sendArray) == 0)
     {
-        XSIGMA_THROW("Marshalling failed! Cannot 'Gather' successfully!");
+        MACRO_THROW("Marshalling failed! Cannot 'Gather' successfully!");
         sendArray->Initialize();
     }
 
-    memory_new<xsigmaCharArray>                        fullRecvArray;
-    std::vector<xsigma::smart_ptr<xsigmaDataArray> > recvArrays(this->number_of_processes_);
+    memory_new<char_array>                        fullRecvArray;
+    std::vector<parallel_communicator::smart_ptr<data_array> > recvArrays(this->number_of_processes_);
     if (this->local_process_id_ == destProcessId)
     {
         recvBuffer.resize(this->number_of_processes_);
         for (int cc = 0; cc < this->number_of_processes_; ++cc)
         {
-            recvArrays[cc] = xsigma::smart_ptr<xsigmaCharArray>::New();
+            recvArrays[cc] = parallel_communicator::smart_ptr<char_array>::New();
         }
     }
 
@@ -989,8 +989,8 @@ int parallel_communicator::Gather(
         {
             for (int cc = 0; cc < this->number_of_processes_; ++cc)
             {
-                xsigma::smart_ptr<xsigmaDataObject> dobj = parallel_communicator::UnMarshalDataObject(
-                    xsigmaArrayDownCast<xsigmaCharArray>(recvArrays[cc]));
+                parallel_communicator::smart_ptr<data_object> dobj = parallel_communicator::UnMarshalDataObject(
+                    array_downcast<char_array>(recvArrays[cc]));
                 recvBuffer[cc] = dobj;
             }
         }
@@ -1000,13 +1000,13 @@ int parallel_communicator::Gather(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::GatherV(
-    xsigmaDataArray*                  sendBuffer,
-    xsigmaDataArray*                  recvBuffer,
-    xsigma::smart_ptr<xsigmaDataArray>* recvBuffers,
+    data_array*                  sendBuffer,
+    data_array*                  recvBuffer,
+    parallel_communicator::smart_ptr<data_array>* recvBuffers,
     int                              destProcessId)
 {
-    memory_new<xsigmaIdTypeArray> recvLengths;
-    memory_new<xsigmaIdTypeArray> offsets;
+    memory_new<id_typeArray> recvLengths;
+    memory_new<id_typeArray> offsets;
     int retValue = this->GatherV(sendBuffer, recvBuffer, recvLengths, offsets, destProcessId);
     if (destProcessId == this->local_process_id_)
     {
@@ -1025,18 +1025,18 @@ int parallel_communicator::GatherV(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::GatherVElementalDataObject(
-    xsigmaDataObject* sendData, xsigma::smart_ptr<xsigmaDataObject>* receiveData, int destProcessId)
+    data_object* sendData, parallel_communicator::smart_ptr<data_object>* receiveData, int destProcessId)
 {
-    memory_new<xsigmaCharArray>                        sendBuffer;
-    memory_new<xsigmaCharArray>                        recvBuffer;
-    std::vector<xsigma::smart_ptr<xsigmaDataArray> > recvBuffers(this->number_of_processes_);
+    memory_new<char_array>                        sendBuffer;
+    memory_new<char_array>                        recvBuffer;
+    std::vector<parallel_communicator::smart_ptr<data_array> > recvBuffers(this->number_of_processes_);
 
     parallel_communicator::MarshalDataObject(sendData, sendBuffer);
     if (this->local_process_id_ == destProcessId)
     {
         for (int i = 0; i < this->number_of_processes_; ++i)
         {
-            recvBuffers[i] = xsigma::smart_ptr<xsigmaCharArray>::New();
+            recvBuffers[i] = parallel_communicator::smart_ptr<char_array>::New();
         }
     }
     if (this->GatherV(sendBuffer, recvBuffer, &recvBuffers[0], destProcessId))
@@ -1046,7 +1046,7 @@ int parallel_communicator::GatherVElementalDataObject(
             for (int i = 0; i < this->number_of_processes_; ++i)
             {
                 if (!parallel_communicator::UnMarshalDataObject(
-                        xsigmaArrayDownCast<xsigmaCharArray>(recvBuffers[i]), receiveData[i]))
+                        array_downcast<char_array>(recvBuffers[i]), receiveData[i]))
                 {
                     return 0;
                 }
@@ -1061,42 +1061,42 @@ int parallel_communicator::GatherVElementalDataObject(
 
 //----------------------------------------------------------------------------
 int parallel_communicator::GatherV(
-    xsigmaDataObject* sendData, xsigma::smart_ptr<xsigmaDataObject>* receiveData, int destProcessId)
+    data_object* sendData, parallel_communicator::smart_ptr<data_object>* receiveData, int destProcessId)
 {
 
     int sendType = sendData ? sendData->GetDataObjectType() : -1;
     switch (sendType)
     {
     // error on types we can't send
-    case XSIGMA_DATA_OBJECT:
-    case XSIGMA_DATA_SET:
-    case XSIGMA_PIECEWISE_FUNCTION:
-    case XSIGMA_POINT_SET:
-    case XSIGMA_UNIFORM_GRID:
-    case XSIGMA_GENERIC_DATA_SET:
-    case XSIGMA_HYPER_OCTREE:
-    case XSIGMA_COMPOSITE_DATA_SET:
-    case XSIGMA_HIERARCHICAL_BOX_DATA_SET:  // since we cannot send xsigmaUniformGrid anyways.
-    case XSIGMA_MULTIGROUP_DATA_SET:        // obsolete
-    case XSIGMA_HIERARCHICAL_DATA_SET:      // obsolete
+    case DATA_OBJECT:
+    case DATA_SET:
+    case DATA_PIECEWISE_FUNCTION:
+    case DATA_POINT_SET:
+    case DATA_UNIFORM_GRID:
+    case DATA_GENERIC:
+    case DATA_HYPER_OCTREE:
+    case DATA_COMPOSITE:
+    case DATA_HIERARCHICAL_BOX:  // since we cannot send uniform_grid anyways.
+    case DATA_MULTIGROUP:        // obsolete
+    case DATA_HIERARCHICAL:      // obsolete
     default:
-        XSIGMA_THROW("Cannot gather " << sendData->GetClassName());
+        MACRO_THROW("Cannot gather " << sendData->GetClassName());
         return 0;
 
     // send elemental data objects
-    case XSIGMA_DIRECTED_GRAPH:
-    case XSIGMA_UNDIRECTED_GRAPH:
-    case XSIGMA_IMAGE_DATA:
-    case XSIGMA_POLY_DATA:
-    case XSIGMA_RECTILINEAR_GRID:
-    case XSIGMA_STRUCTURED_GRID:
-    case XSIGMA_STRUCTURED_POINTS:
-    case XSIGMA_TABLE:
-    case XSIGMA_TREE:
-    case XSIGMA_UNSTRUCTURED_GRID:
-    case XSIGMA_MULTIBLOCK_DATA_SET:
-    case XSIGMA_UNIFORM_GRID_AMR:
-    case XSIGMA_OVERLAPPING_AMR:
+    case DATA_DIRECTED_GRAPH:
+    case DATA_UNDIRECTED_GRAPH:
+    case DATA_IMAGE:
+    case DATA_POLY:
+    case DATA_RECTILINEAR_GRID:
+    case DATA_STRUCTURED_GRID:
+    case DATA_STRUCTURED_POINTS:
+    case DATA_TABLE:
+    case DATA_TREE:
+    case DATA_UNSTRUCTURED_GRID:
+    case DATA_MULTIBLOCK:
+    case DATA_UNIFORM_GRID_AMR:
+    case DATA_OVERLAPPING_AMR:
 
     case -1:
         return this->GatherVElementalDataObject(sendData, receiveData, destProcessId);
@@ -1122,7 +1122,7 @@ int parallel_communicator::GatherVVoidArray(
         int   typeSize = 1;
         switch (type)
         {
-            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT));
+            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
         }
         // Copy local data first in case buffers are the same.
         memmove(
@@ -1146,17 +1146,17 @@ int parallel_communicator::GatherVVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::GatherV(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int destProcessId)
+    data_array* sendBuffer, data_array* recvBuffer, int destProcessId)
 {
-    memory_new<xsigmaIdTypeArray> recvLengths;
-    memory_new<xsigmaIdTypeArray> offsets;
+    memory_new<id_typeArray> recvLengths;
+    memory_new<id_typeArray> offsets;
     return this->GatherV(sendBuffer, recvBuffer, recvLengths, offsets, destProcessId);
 }
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::GatherV(
-    xsigmaDataArray* sendBuffer,
-    xsigmaDataArray* recvBuffer,
+    data_array* sendBuffer,
+    data_array* recvBuffer,
     int64_t*        recvLengths,
     int64_t*        offsets,
     int             destProcessId)
@@ -1164,7 +1164,7 @@ int parallel_communicator::GatherV(
     int type = sendBuffer->GetDataType();
     if (recvBuffer && (type != recvBuffer->GetDataType()))
     {
-        XSIGMA_THROW("Send/receive buffers do not match!");
+        MACRO_THROW("Send/receive buffers do not match!");
         return 0;
     }
     return this->GatherVVoidArray(
@@ -1179,10 +1179,10 @@ int parallel_communicator::GatherV(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::GatherV(
-    xsigmaDataArray*   sendBuffer,
-    xsigmaDataArray*   recvBuffer,
-    xsigmaIdTypeArray* recvLengthsArray,
-    xsigmaIdTypeArray* offsetsArray,
+    data_array*   sendBuffer,
+    data_array*   recvBuffer,
+    id_typeArray* recvLengthsArray,
+    id_typeArray* offsetsArray,
     int               destProcessId)
 {
     int64_t* recvLengths   = recvLengthsArray->WritePointer(0, this->GetNumberOfProcesses());
@@ -1201,7 +1201,7 @@ int parallel_communicator::GatherV(
         {
             if ((recvLengths[i] % numComponents) != 0)
             {
-                XSIGMA_LOG_WARNING( "Not all send buffers have same tuple size.");
+                MACRO_LOG_WARNING( "Not all send buffers have same tuple size.");
             }
             offsets[i + 1] = offsets[i] + recvLengths[i];
         }
@@ -1222,7 +1222,7 @@ int parallel_communicator::ScatterVoidArray(
         int         typeSize = 1;
         switch (type)
         {
-            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT));
+            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
         }
         // Send to everywhere.
         for (int i = 0; i < this->number_of_processes_; i++)
@@ -1250,7 +1250,7 @@ int parallel_communicator::ScatterVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::Scatter(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int srcProcessId)
+    data_array* sendBuffer, data_array* recvBuffer, int srcProcessId)
 {
     int         type          = recvBuffer->GetDataType();
     const void* sb            = nullptr;
@@ -1261,13 +1261,13 @@ int parallel_communicator::Scatter(
     {
         if (type != sendBuffer->GetDataType())
         {
-            XSIGMA_THROW( "Data type mismatch.");
+            MACRO_THROW( "Data type mismatch.");
             return 0;
         }
         if (sendBuffer->GetNumberOfComponents() * sendBuffer->GetNumberOfTuples() <
             numComponents * numTuples)
         {
-            XSIGMA_THROW( "Send buffer not large enough for requested data.");
+            MACRO_THROW( "Send buffer not large enough for requested data.");
             return 0;
         }
         sb = sendBuffer->GetVoidPointer(0);
@@ -1293,7 +1293,7 @@ int parallel_communicator::ScatterVVoidArray(
         int         typeSize = 1;
         switch (type)
         {
-            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(XSIGMA_TT));
+            MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
         }
         // Send to everywhere except myself.
         for (int i = 0; i < this->number_of_processes_; i++)
@@ -1326,12 +1326,12 @@ int parallel_communicator::AllGatherVoidArray(
 }
 /*
 //-----------------------------------------------------------------------------
-int parallel_communicator::AllGather(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer)
+int parallel_communicator::AllGather(data_array* sendBuffer, data_array* recvBuffer)
 {
     int type = sendBuffer->GetDataType();
     if (type != recvBuffer->GetDataType())
     {
-        XSIGMA_THROW( "Send and receive types do not match.");
+        MACRO_THROW( "Send and receive types do not match.");
         return 0;
     }
     int     numComponents = sendBuffer->GetNumberOfComponents();
@@ -1370,13 +1370,13 @@ int parallel_communicator::AllGatherVVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::AllGatherV(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int64_t* recvLengths, int64_t*
+    data_array* sendBuffer, data_array* recvBuffer, int64_t* recvLengths, int64_t*
 offsets)
 {
      int type = sendBuffer->GetDataType();
      if (type != recvBuffer->GetDataType())
      {
-         XSIGMA_THROW("Send/receive buffers do not match!");
+         MACRO_THROW("Send/receive buffers do not match!");
          return 0;
      }
      return this->AllGatherVVoidArray(
@@ -1389,7 +1389,7 @@ offsets)
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::AllGatherV(xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer)
+int parallel_communicator::AllGatherV(data_array* sendBuffer, data_array* recvBuffer)
 {
     std::vector<int64_t> recvLengths(this->number_of_processes_);
     std::vector<int64_t> offsets(this->number_of_processes_ + 1);
@@ -1405,7 +1405,7 @@ int parallel_communicator::AllGatherV(xsigmaDataArray* sendBuffer, xsigmaDataArr
     {
         if ((recvLengths[i] % numComponents) != 0)
         {
-            XSIGMA_LOG_WARNING( "Not all send buffers have same tuple size.");
+            MACRO_LOG_WARNING( "Not all send buffers have same tuple size.");
         }
         offsets[i + 1] = offsets[i] + recvLengths[i];
     }
@@ -1444,7 +1444,7 @@ int parallel_communicator::ReduceVoidArray(
         OP_CASE(LOGICAL_XOR_OP, LogicalXor);
         OP_CASE(BITWISE_XOR_OP, BitwiseXor);
     default:
-        // XSIGMA_LOG_WARNING( "Operation number " << operation << " not supported.");
+        // MACRO_LOG_WARNING( "Operation number " << operation << " not supported.");
         return 0;
     }
 
@@ -1493,9 +1493,9 @@ int parallel_communicator::ReduceVoidArray(
             switch (type)
             {
                 MACRO_PARALLEL_TEMPLATE(std::copy(
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer),
-                    reinterpret_cast<const XSIGMA_TT*>(sendBuffer) + length,
-                    reinterpret_cast<XSIGMA_TT*>(recvBuffer)));
+                    reinterpret_cast<const scalar_tag*>(sendBuffer),
+                    reinterpret_cast<const scalar_tag*>(sendBuffer) + length,
+                    reinterpret_cast<scalar_tag*>(recvBuffer)));
             }
         }
     }
@@ -1505,7 +1505,7 @@ int parallel_communicator::ReduceVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::Reduce(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int operation, int destProcessId)
+    data_array* sendBuffer, data_array* recvBuffer, int operation, int destProcessId)
 {
     int     type       = sendBuffer->GetDataType();
     int     components = sendBuffer->GetNumberOfComponents();
@@ -1513,7 +1513,7 @@ int parallel_communicator::Reduce(
 
     if (type != recvBuffer->GetDataType())
     {
-        XSIGMA_THROW( "Send and receive types do not match.");
+        MACRO_THROW( "Send and receive types do not match.");
         return 0;
     }
     recvBuffer->SetNumberOfComponents(components);
@@ -1530,7 +1530,7 @@ int parallel_communicator::Reduce(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::Reduce(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, Operation* operation, int destProcessId)
+    data_array* sendBuffer, data_array* recvBuffer, Operation* operation, int destProcessId)
 {
     int     type       = sendBuffer->GetDataType();
      int     components = sendBuffer->GetNumberOfComponents();
@@ -1538,7 +1538,7 @@ int parallel_communicator::Reduce(
 
      if (type != recvBuffer->GetDataType())
      {
-         XSIGMA_THROW( "Send and receive types do not match.");
+         MACRO_THROW( "Send and receive types do not match.");
          return 0;
      }
      recvBuffer->SetNumberOfComponents(components);
@@ -1579,7 +1579,7 @@ int parallel_communicator::AllReduceVoidArray(
 /*
 //-----------------------------------------------------------------------------
 int parallel_communicator::AllReduce(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, int operation)
+    data_array* sendBuffer, data_array* recvBuffer, int operation)
 {
     int     type       = sendBuffer->GetDataType();
     int     components = sendBuffer->GetNumberOfComponents();
@@ -1587,7 +1587,7 @@ int parallel_communicator::AllReduce(
 
     if (type != recvBuffer->GetDataType())
     {
-        XSIGMA_THROW( "Send and receive types do not match.");
+        MACRO_THROW( "Send and receive types do not match.");
         return 0;
     }
     recvBuffer->SetNumberOfComponents(components);
@@ -1603,7 +1603,7 @@ int parallel_communicator::AllReduce(
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::AllReduce(
-    xsigmaDataArray* sendBuffer, xsigmaDataArray* recvBuffer, Operation* operation)
+    data_array* sendBuffer, data_array* recvBuffer, Operation* operation)
 {
     int     type       = sendBuffer->GetDataType();
     int     components = sendBuffer->GetNumberOfComponents();
@@ -1611,7 +1611,7 @@ int parallel_communicator::AllReduce(
 
     if (type != recvBuffer->GetDataType())
     {
-        XSIGMA_THROW( "Send and receive types do not match.");
+        MACRO_THROW( "Send and receive types do not match.");
         return 0;
     }
     recvBuffer->SetNumberOfComponents(components);
@@ -1706,4 +1706,4 @@ int parallel_communicator::Receive(parallel_multi_process_stream& stream, int re
     }
     return 1;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

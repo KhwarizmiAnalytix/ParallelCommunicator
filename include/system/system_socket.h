@@ -9,10 +9,10 @@
 #ifndef system_socket_h
 #define system_socket_h
 
-#include "Core/common/macros.h"
-#include "Core/memory/base_object.h"
+#include "macros.h"
+#include "base_object.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 // class system_socket_collection;
 
@@ -39,7 +39,7 @@ public:
     // ------ Communication API ---
     /**
      * These methods send data over the socket.
-     * Returns 1 on success, 0 on error and raises xsigma::command::ErrorEvent.
+     * Returns 1 on success, 0 on error and raises parallel_communicator::command::ErrorEvent.
      */
     int Send(const void* data, int length);
 
@@ -49,7 +49,7 @@ public:
      * When readFully is set, this call will block until all the
      * requested data is read from the socket.
      * 0 on error, else number of bytes read is returned. On error,
-     * xsigma::command::ErrorEvent is raised.
+     * parallel_communicator::command::ErrorEvent is raised.
      */
     int Receive(void* data, int length, int readFully = 1);
 
@@ -125,5 +125,5 @@ private:
     system_socket(const system_socket&)  = delete;
     void operator=(const system_socket&) = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

@@ -10,7 +10,7 @@
 
 #include "system_socket.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class system_client_socket;
 
@@ -50,5 +50,5 @@ private:
     system_server_socket(const system_server_socket&) = delete;
     void operator=(const system_server_socket&)       = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

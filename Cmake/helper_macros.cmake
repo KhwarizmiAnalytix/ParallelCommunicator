@@ -1,14 +1,14 @@
 # =============================================================================
-# XSigma Helper Macros Module
+# ParallelCommunicator Helper Macros Module
 
 # This module provides utility macros for common CMake operations used
-# throughout the XSigma build system, including source file filtering and
+# throughout the ParallelCommunicator build system, including source file filtering and
 # organization.
 
 # Include guard to prevent multiple inclusions
 include_guard(GLOBAL)
 
-macro(xsigma_module_create_filters name)
+macro(parallel_communicator_module_create_filters name)
   file(
     GLOB_RECURSE _source_list
     LIST_DIRECTORIES false
@@ -38,14 +38,14 @@ endmacro()
 
 # Use Icecream (icecc) as the compiler launcher for a single target when
 # XXX_ENABLE_ICECC is ON.
-function(xsigma_target_optional_icecc target_name enable_var)
+function(parallel_communicator_target_optional_icecc target_name enable_var)
   if(NOT ${enable_var})
     return()
   endif()
   if(NOT TARGET "${target_name}")
     message(
       FATAL_ERROR
-        "xsigma_target_optional_icecc: target '${target_name}' does not exist"
+        "parallel_communicator_target_optional_icecc: target '${target_name}' does not exist"
     )
   endif()
   if(NOT PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE)
@@ -71,7 +71,7 @@ function(xsigma_target_optional_icecc target_name enable_var)
   endif()
 endfunction()
 
-macro(xsigma_module_remove_underscores name_in name_out)
+macro(parallel_communicator_module_remove_underscores name_in name_out)
   string(REPLACE "_" ";" name_splited ${name_in})
   set(the_list "")
   foreach(name IN ITEMS ${name_splited})

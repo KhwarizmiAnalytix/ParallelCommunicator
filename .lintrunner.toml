@@ -1,6 +1,6 @@
 # Comprehensive Linting Configuration for KhwarizmiAnalytix Ecosystem
 # Includes all 32 linting checks across C++, Python, CMake, and CI/CD
-# Based on XSigma standards and lint-tool adapters
+# Lint checks for C++, Python, CMake, and CI.
 
 # ==============================================================================
 # C++ FORMATTING & ANALYSIS

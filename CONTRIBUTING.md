@@ -7,10 +7,9 @@ python3 Scripts/setup.py config.build.test
 python3 Scripts/setup_bazel.py build.test
 ```
 
-C++ sources include XSigma headers that are not in this tree. Configure succeeds
-without them. Pass `--xsigma-dir=<include-root>` (or
-`-DPARALLEL_COMMUNICATOR_XSIGMA_DIR=`) before expecting the libraries to compile.
-MPI is off unless you pass `--mpi=ON`.
+The default libraries do not need an external Core tree. MPI is off unless you
+pass `--mpi=ON`. DIY and mpi4py stay off unless their options are on, and those
+backends still need their own headers.
 
 ## Before opening a PR
 

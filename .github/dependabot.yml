@@ -7,8 +7,8 @@ updates:
       interval: "weekly"
 
   # ThirdParty/ is nested git submodules (fmt, loguru, glog, spdlog, magic_enum,
-  # googletest, benchmark), pinned to the same commits XSigma uses. Dependabot
-  # opens a PR per update; bump deliberately since XSigma tracks the same pins.
+  # googletest, benchmark) at pinned commits. Dependabot opens a PR per update;
+  # bump those pins deliberately.
   - package-ecosystem: "gitsubmodule"
     directory: "/"
     schedule:

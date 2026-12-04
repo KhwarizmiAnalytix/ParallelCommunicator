@@ -4,11 +4,11 @@
 
 #include <iostream>
 
-#include "Core/common/macros.h"
+#include "macros.h"
 #include "parallel_process.h"
 #include "mpi_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 class MyProcess : public parallel_process
 {
@@ -71,11 +71,11 @@ void MyProcess::Execute()
     }
 }
 
-}  // namespace xsigma
+}  // namespace parallel_communicator
 
 int TestProcess(int argc, char* argv[])
 {
-    // This is here to avoid false leak messages from xsigmaDebugLeaks when
+    // This is here to avoid false leak messages from debug_leaks when
     // using mpich. It appears that the root process which spawns all the
     // main processes waits in MPI_Init() and calls exit() when
     // the others are done, causing apparent memory leaks for any objects
@@ -83,13 +83,13 @@ int TestProcess(int argc, char* argv[])
     MPI_Init(&argc, &argv);
 
     // Note that this will create a mpi_controller if MPI
-    // is configured, xsigmaThreadedController otherwise.
-    xsigma::mpi_controller* c = xsigma::mpi_controller::New();
+    // is configured, threaded_controller otherwise.
+    parallel_communicator::mpi_controller* c = parallel_communicator::mpi_controller::New();
     c->Initialize(&argc, &argv, 1);
 
     int retVal = 1;
 
-    xsigma::parallel_multi_process_controller::SetGlobalController(c);
+    parallel_communicator::parallel_multi_process_controller::SetGlobalController(c);
 
     int numProcs = c->GetNumberOfProcesses();
     int me       = c->GetLocalProcessId();
@@ -114,7 +114,7 @@ int TestProcess(int argc, char* argv[])
         return retVal;
     }
 
-    xsigma::MyProcess* p = xsigma::MyProcess::New();
+    parallel_communicator::MyProcess* p = parallel_communicator::MyProcess::New();
     p->SetArgs(argc, argv);
 
     c->SetSingleProcessObject(p);

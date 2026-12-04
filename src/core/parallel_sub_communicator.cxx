@@ -3,7 +3,7 @@
 #include "parallel_multi_process_controller.h"
 #include "parallel_process_group.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_sub_communicator);
 
@@ -63,4 +63,4 @@ void parallel_sub_communicator::SetGroup(parallel_process_group* group)
         this->max_number_of_processes_ = 0;
     }
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

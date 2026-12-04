@@ -1,11 +1,11 @@
 #ifndef __parallel_macros_h__
 #define __parallel_macros_h__
 
-#include "Core/common/macros.h"
-#include "common/xsigma_type_traits.h"
+#include "macros.h"
+#include "type_traits.h"
 
-#ifndef XSIGMA_TYPE_TRAITS
-namespace xsigma
+#ifndef SCALAR_TYPE_TRAITS
+namespace parallel_communicator
 {
 // Forward-declare template.  There is no primary template.
 template <class T>
@@ -24,7 +24,7 @@ struct type_traits;
 
 MACRO_CORE_TYPE_TRAITS(float, float32);
 MACRO_CORE_TYPE_TRAITS(double, float64);
-#if XSIGMA_TYPE_CHAR_IS_SIGNED
+#if SCALAR_CHAR_IS_SIGNED
 MACRO_CORE_TYPE_TRAITS(char, int8);
 #else
 MACRO_CORE_TYPE_TRAITS(char, uint8);
@@ -36,28 +36,28 @@ MACRO_CORE_TYPE_TRAITS(unsigned short, uint16);
 MACRO_CORE_TYPE_TRAITS(int, int32);
 MACRO_CORE_TYPE_TRAITS(unsigned int, uint32);
 
-#if XSIGMA_SIZEOF_LONG == 4
-#define XSIGMA_TYPE_SIZED_LONG INT32
-#define XSIGMA_TYPE_SIZED_UNSIGNED_LONG UINT32
+#if SCALAR_SIZEOF_LONG == 4
+#define SCALAR_SIZED_LONG INT32
+#define SCALAR_SIZED_UNSIGNED_LONG UINT32
 MACRO_CORE_TYPE_TRAITS(long, int32);
 MACRO_CORE_TYPE_TRAITS(unsigned long, uint32);
-#elif XSIGMA_SIZEOF_LONG == 8
+#elif SCALAR_SIZEOF_LONG == 8
 MACRO_CORE_TYPE_TRAITS(long, int64);
 MACRO_CORE_TYPE_TRAITS(unsigned long, uint64);
 #else
 #error "Type long is not 4 or 8 bytes in size."
 #endif
 
-#if XSIGMA_SIZEOF_LONG_LONG == 8
+#if SCALAR_SIZEOF_LONG_LONG == 8
 MACRO_CORE_TYPE_TRAITS(long long, int64);
 MACRO_CORE_TYPE_TRAITS(unsigned long long, uint64);
-#undef XSIGMA_TYPE_LONG_LONG_FORMAT
+#undef SCALAR_LONG_LONG_FORMAT
 #else
 #error "Type long long is not 8 bytes in size."
 #endif
 
 #undef MACRO_CORE_TYPE_TRAITS
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif
 //----------------------------------------------------------------------------
 #define MACRO_PARALLEL_SET_OBJECT_BODY(name, type, args) \
@@ -103,26 +103,25 @@ MACRO_CORE_TYPE_TRAITS(unsigned long long, uint64);
 #define MACRO_PARALLEL_CASE_TEMPLATE(typeN, type, call) \
     case typeN:                                         \
     {                                                   \
-        typedef type XSIGMA_TT;                         \
+        typedef type scalar_tag;                         \
         call;                                           \
     };                                                  \
     break
 
 #define MACRO_PARALLEL_TEMPLATE(call)                                                  \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_DOUBLE, double, call);                         \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_FLOAT, float, call);                           \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_LONG_LONG, long long, call);                   \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_UNSIGNED_LONG_LONG, unsigned long long, call); \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_ID_TYPE, int64_t, call);                       \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_LONG, long, call);                             \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_UNSIGNED_LONG, unsigned long, call);           \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_INT, int, call);                               \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_UNSIGNED_INT, unsigned int, call);             \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_SHORT, short, call);                           \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_UNSIGNED_SHORT, unsigned short, call);         \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_CHAR, char, call);                             \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_SIGNED_CHAR, signed char, call);               \
-    MACRO_PARALLEL_CASE_TEMPLATE(XSIGMA_UNSIGNED_CHAR, unsigned char, call)
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_DOUBLE, double, call);                         \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_FLOAT, float, call);                           \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_LONG_LONG, long long, call);                   \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_UNSIGNED_LONG_LONG, unsigned long long, call); \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_ID_TYPE, int64_t, call);                       \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_LONG, long, call);                             \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_UNSIGNED_LONG, unsigned long, call);           \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_INT, int, call);                               \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_UNSIGNED_INT, unsigned int, call);             \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_SHORT, short, call);                           \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_UNSIGNED_SHORT, unsigned short, call);         \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_CHAR, char, call);                             \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_SIGNED_CHAR, signed char, call);               \
+    MACRO_PARALLEL_CASE_TEMPLATE(SCALAR_UNSIGNED_CHAR, unsigned char, call)
 
 #endif
-// XSIGMA-HeaderTest-Exclude: parallel_macros.h

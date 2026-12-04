@@ -22,11 +22,6 @@ OPTIONS = [
         "kind": "bool",
     },
     {
-        "name": "xsigma-dir",
-        "cache": "PARALLEL_COMMUNICATOR_XSIGMA_DIR",
-        "kind": "string",
-    },
-    {
         "name": "cache-backend",
         "cache": "PARALLEL_COMMUNICATOR_CACHE_BACKEND",
         "kind": "enum",

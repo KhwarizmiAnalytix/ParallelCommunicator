@@ -1,5 +1,5 @@
 # =============================================================================
-# XSigma Spell Checking Configuration Module
+# ParallelCommunicator Spell Checking Configuration Module
 
 # This module configures codespell as a check-only build step. Misspellings fail
 # the build; sources are never rewritten. ThirdParty trees are skipped.

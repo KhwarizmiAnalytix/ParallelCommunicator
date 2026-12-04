@@ -1,7 +1,7 @@
 #include <chrono>
 #include <thread>
 
-#include "Core/util/exception.h"
+#include "exception.h"
 #include "parallel_threaded_task_queue.h"
 
 int TestThreadedTaskQueue(int, char*[])
@@ -9,7 +9,7 @@ int TestThreadedTaskQueue(int, char*[])
     parallel_threaded_task_queue<double, int, double> queue(
         [](int i, double v)
         {
-            XSIGMA_LOGF(INFO, "hey: %d, %f", i, v);
+            MACRO_LOGF(INFO, "hey: %d, %f", i, v);
             return i * v;
         },
         false,
@@ -24,16 +24,16 @@ int TestThreadedTaskQueue(int, char*[])
         double r;
         if (queue.Pop(r))
         {
-            XSIGMA_LOGF(INFO, "result: %f", r);
+            MACRO_LOGF(INFO, "result: %f", r);
         }
         else
         {
-            XSIGMA_LOGF(ERROR, "failed to pop!");
+            MACRO_LOGF(ERROR, "failed to pop!");
         }
     }
 
     parallel_threaded_task_queue<void, int> queue2(
-        [](int id) -> void { XSIGMA_LOGF(INFO, "hi: %d", id); });
+        [](int id) -> void { MACRO_LOGF(INFO, "hi: %d", id); });
     queue2.Push(0);
     queue2.Push(1);
     queue2.Push(2);

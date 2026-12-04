@@ -2,11 +2,11 @@
 
 This file is the class-by-class map of the sources in this repository, and how they differ from VTK 9.7.2. The contract for pricing code is in the [README](../README.md): send pricing objects and numeric arrays, not images or meshes. Those sources now live under `include/<module>/` and `src/<module>/` (`core`, `system`, `mpi`, `diy`, `mpi4py`) instead of the old module directories.
 
-`Library/` in PRETORIAN is the quantitative system: dates, market data, instruments, analytics, PDEs, random numbers, and the shared-memory runtime. `Parallel/` is the distributed-process runtime. It was ported from the Visualization Toolkit (VTK) and renamed into the XSIGMA module system. It does not price instruments. It moves bytes, ranks, and callbacks between processes, and it supplies the sockets and filesystem primitives those processes use.
+This package is the distributed-process runtime. It was ported from the Visualization Toolkit (VTK). It moves bytes, ranks, and callbacks between processes, and it supplies the sockets and filesystem primitives those processes use.
 
 Shared-memory parallelism is not in `Parallel/`. It lives in `Library/Core/SMP` (`tools`, with Sequential, TBB, OpenMP, and `std::thread` backends, plus `threaded_task_queue` and `threaded_callback_queue`). That split matches VTK: `vtkSMPTools` sits in `Common/Core`, while the process model sits in the `Parallel` kit.
 
-Comparison baseline: **VTK 9.7.2** (tagged 5 November 2026, the current stable release on [vtk.org/download](https://vtk.org/download/)). The `Parallel/Core`, `Parallel/DIY`, `Parallel/MPI`, `Parallel/MPI4Py`, and `Common/System` file lists are the same as in VTK 9.6.2. VTK’s visualization filters (`Filters/Parallel`, `IO/Parallel*`, `Rendering/Parallel`, and similar) were not ported. PRETORIAN has no mesh, image, or rendering data model for them to operate on.
+Comparison baseline: **VTK 9.7.2** (tagged 5 November 2026, the current stable release on [vtk.org/download](https://vtk.org/download/)). The `Parallel/Core`, `Parallel/DIY`, `Parallel/MPI`, `Parallel/MPI4Py`, and `Common/System` file lists are the same as in VTK 9.6.2. VTK’s visualization filters (`Filters/Parallel`, `IO/Parallel*`, `Rendering/Parallel`, and similar) were not ported. This package has no mesh, image, or rendering data model for them to operate on.
 
 ## How the two trees fit together
 
@@ -26,21 +26,21 @@ Library/                         Parallel/
   Vectorization/
 ```
 
-`XSIGMA::ParallelCore` depends on `XSIGMA::Core` and, privately, on `XSIGMA::System`. `XSIGMA::ParallelMPI` depends on Core, System, ParallelCore, and the bundled MPI package. `XSIGMA::ParallelDIY` depends on Core, System, ParallelCore, and DIY2, and may use ParallelMPI. `XSIGMA::ParallelMPI4Py` is built only when `XSIGMA_WRAP_PYTHON` is on. The root `CMakeLists.txt` adds `Parallel/` as a source directory and links `XSIGMA::ParallelMPI` when that module is enabled.
+`ParallelCore` depends on `ParallelSystem`. `ParallelMPI` depends on `ParallelCore` and MPI. `ParallelDIY` depends on `ParallelCore` and DIY2, and may use `ParallelMPI`. `ParallelMPI4Py` is built only when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is on.
 
-CMake group flags follow VTK: `XSIGMA_MODULE_ENABLE_<Module>=WANT` or `DONT_WANT`. MPI support itself is `XSIGMA_USE_MPI` (default off). See `Documentation/dev/build.md`.
+MPI, DIY, and mpi4py stay off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI`, `PARALLEL_COMMUNICATOR_ENABLE_DIY`, or `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is set.
 
 ## What Parallel does
 
 Every concrete backend implements the same two abstractions.
 
-`parallel_multi_process_controller` is the process supervisor. Subclasses implement `Initialize` / `Finalize` (including the “already initialized outside XSIGMA” overloads), `SingleMethodExecute`, and `MultipleMethodExecute`. The base class tracks the process count and the local rank, keeps a global controller, and registers remote method invocations (RMIs). An RMI is a tagged callback on another rank: `AddRMI` / `TriggerRMI`, with a second, internal communicator so RMI traffic does not collide with user messages. Triggering can walk a binary tree with send/receive (the socket-friendly path) or broadcast (`BroadcastTriggerRMI`). Mixing the two modes inside one controller is invalid. `CreateSubController` builds a controller for a `parallel_process_group`. `PartitionController` splits ranks by a color and a key, the same idea as `MPI_Comm_split`. `Barrier` forwards to the communicator.
+`parallel_multi_process_controller` is the process supervisor. Subclasses implement `Initialize` / `Finalize` (including the “already initialized outside this package” overloads), `SingleMethodExecute`, and `MultipleMethodExecute`. The base class tracks the process count and the local rank, keeps a global controller, and registers remote method invocations (RMIs). An RMI is a tagged callback on another rank: `AddRMI` / `TriggerRMI`, with a second, internal communicator so RMI traffic does not collide with user messages. Triggering can walk a binary tree with send/receive (the socket-friendly path) or broadcast (`BroadcastTriggerRMI`). Mixing the two modes inside one controller is invalid. `CreateSubController` builds a controller for a `parallel_process_group`. `PartitionController` splits ranks by a color and a key, the same idea as `MPI_Comm_split`. `Barrier` forwards to the communicator.
 
-`parallel_communicator` is the message layer the controller exposes through `GetCommunicator()`. User code is expected to communicate through that object. It sends and receives arrays of the XSIGMA scalar types, and it implements the collectives those arrays need: broadcast, gather, gatherv, scatter, scatterv, all-gather, reduce, and all-reduce. Reductions cover min, max, sum, product, and the logical and bitwise and/or/xor operations, plus a user `Operation` whose `Function` writes `A op B` into `B` and whose `Commutative` reports whether the operator commutes. Collective tags are fixed (`BROADCAST_TAG` = 10 through `BARRIER_TAG` = 16). Ranks must share one `int64_t` width; mixed `xsigmaIdType` widths are unsupported.
+`parallel_communicator` is the message layer the controller exposes through `GetCommunicator()`. User code is expected to communicate through that object. It sends and receives arrays of the scalar type tags, and it implements the collectives those arrays need: broadcast, gather, gatherv, scatter, scatterv, all-gather, reduce, and all-reduce. Reductions cover min, max, sum, product, and the logical and bitwise and/or/xor operations, plus a user `Operation` whose `Function` writes `A op B` into `B` and whose `Commutative` reports whether the operator commutes. Collective tags are fixed (`BROADCAST_TAG` = 10 through `BARRIER_TAG` = 16). Ranks must share one `int64_t` width; mixed `id_type` widths are unsupported.
 
 `parallel_multi_process_stream` packs values whose size is not known by the receiver: scalars, strings, and arrays, then the communicator sends the packed buffer. Stream operators and `Push` / `Pop` on the same stream are not interchangeable.
 
-### Parallel/Core — `XSIGMA::ParallelCore`
+### Parallel/Core — `ParallelCore`
 
 | Class | Role |
 | --- | --- |
@@ -55,9 +55,9 @@ Every concrete backend implements the same two abstractions.
 | `parallel_threaded_task_queue` | In-process queue. `Push` returns immediately; `Pop` / `TryPop` collect results. `strict_ordering`, `buffer_size`, and `max_concurrent_tasks` control drop and concurrency behavior |
 | `bounding_box` | Axis-aligned box used by the DIY helpers |
 
-The socket controller is the non-MPI path: one process listens, the other connects, and RMI plus array traffic go through `XSIGMA::System` sockets.
+The socket controller is the non-MPI path: one process listens, the other connects, and RMI plus array traffic go through `ParallelSystem` sockets.
 
-### Parallel/MPI — `XSIGMA::ParallelMPI`
+### Parallel/MPI — `ParallelMPI`
 
 | Class | Role |
 | --- | --- |
@@ -69,7 +69,7 @@ The socket controller is the non-MPI path: one process listens, the other connec
 
 `Initialize` must be called once, by every rank, before any MPI traffic. Controllers created afterwards pick up the existing ranks. `Finalize` must run before the process exits if this controller performed the init. `CreateSubController` duplicates the user communicator and gives the duplicate a new MPI context.
 
-### Parallel/DIY — `XSIGMA::ParallelDIY`
+### Parallel/DIY — `ParallelDIY`
 
 DIY2 is the block-decomposition library VTK uses for distributed filters. This module keeps a thin adapter, and the module is compiled with `DIY_NO_THREADS`.
 
@@ -79,13 +79,13 @@ DIY2 is the block-decomposition library VTK uses for distributed filters. This m
 
 `diy_utilities_cleanup` finalizes an MPI controller that this module itself created.
 
-### Parallel/MPI4Py — `XSIGMA::ParallelMPI4Py`
+### Parallel/MPI4Py — `ParallelMPI4Py`
 
 `mpi4py_communicator` converts an `mpi_communicator` to an mpi4py communicator (`convert_to_python`) and the other way (`convert_from_python`). It exists so wrapped Python and native MPI ranks can share one communicator. The module is excluded unless Python wrapping is on.
 
-### Parallel/System — `XSIGMA::System`
+### Parallel/System — `ParallelSystem`
 
-VTK calls this module `VTK::CommonSystem` and stores it under `Common/System`. PRETORIAN keeps the same classes under `Parallel/System` because their only in-tree clients are the socket controller and the parallel directory helpers. The module description is still “Filesystem and networking support”. It links `Threads::Threads` and `wsock32` on Windows.
+VTK calls this module `VTK::CommonSystem` and stores it under `Common/System`. This package keeps the same classes under `include/system/` because their only in-tree clients are the socket controller and the parallel directory helpers. The module description is still “Filesystem and networking support”. It links `Threads::Threads` and `wsock32` on Windows.
 
 | Class | Role |
 | --- | --- |
@@ -96,13 +96,13 @@ VTK calls this module `VTK::CommonSystem` and stores it under `Common/System`. P
 | `system_thread_messager` | Block one thread until another calls `SendWakeMessage` (pthreads or Windows) |
 | `system_socket_collection` | Present on disk, **not** added to the module. The class list in `Parallel/System/CMakeLists.txt` comments it out |
 
-Socket feature tests (`XSIGMA_HAVE_GETSOCKNAME_WITH_SOCKLEN_T`, `XSIGMA_HAVE_SO_REUSEADDR`, `XSIGMA_SOCKET_FAKE_API`) mirror VTK’s `vtkTestSocketFeatures`.
+Socket feature tests (`HAVE_GETSOCKNAME_WITH_SOCKLEN_T`, `HAVE_SO_REUSEADDR`, `SOCKET_FAKE_API`) mirror VTK’s `vtkTestSocketFeatures`.
 
 ## Name map
 
-The port kept VTK’s types and renamed them. Core types mostly became `snake_case`. MPI types kept an `xsigma` prefix and the original VTK camel case.
+The port kept VTK’s types and renamed them. Classes and files are `snake_case`, and the C++ namespace is `parallel_communicator`. Object lifetime and the scalar type tags live in `include/common/` rather than an external Core tree.
 
-| PRETORIAN | VTK 9.7.2 | VTK location |
+| ParallelCommunicator | VTK 9.7.2 | VTK location |
 | --- | --- | --- |
 | `parallel_communicator` | `vtkCommunicator` | `Parallel/Core` |
 | `parallel_dummy_communicator` | `vtkDummyCommunicator` | `Parallel/Core` |
@@ -137,9 +137,9 @@ The port kept VTK’s types and renamed them. Core types mostly became `snake_ca
 
 These are the functional gaps relative to VTK 9.7.2. They are consequences of dropping the visualization data model, not of a partial MPI implementation. Array collectives, non-blocking MPI, RMI, socket client/server, and sub-communicators are present.
 
-**Dataset traffic on the communicator is compiled out.** `parallel_communicator.h` still contains the VTK method signatures, commented, for `xsigmaDataObject`, `xsigmaDataArray`, `xsigmaDataSet`, `xsigmaImageData`, and `xsigmaMultiBlockDataSet`: `Send`, `Receive`, `Broadcast`, `Gather`, `GatherV`, `Scatter`, `AllGather`, `Reduce`, `AllReduce`, and `MarshalDataObject`. Scalar and raw-array overloads are the live API. Anything that needs to move a curve, a surface, or a grid has to pack it into a `parallel_multi_process_stream` or a typed array first.
+**Dataset traffic on the communicator is compiled out.** `parallel_communicator.h` still contains the VTK method signatures, commented, for `data_object`, `data_array`, `data_set`, `image_data`, and `multi_block_data_set`: `Send`, `Receive`, `Broadcast`, `Gather`, `GatherV`, `Scatter`, `AllGather`, `Reduce`, `AllReduce`, and `MarshalDataObject`. Scalar and raw-array overloads are the live API. Anything that needs to move a curve, a surface, or a grid has to pack it into a `parallel_multi_process_stream` or a typed array first.
 
-**`vtkFieldDataSerializer` was not added to the module.** `Parallel/Core/Testing/Cxx/TestFieldDataSerialization.cxx` still includes `field_data_serializer.h` and calls `field_data_serializer::Serialize`. That header is not in the tree, and the class is not in `Parallel/Core/CMakeLists.txt`. VTK 9.7.2 still builds `vtkFieldDataSerializer`.
+**`vtkFieldDataSerializer` was not added.** VTK 9.7.2 still builds that serializer. This package does not.
 
 **DIY dataset exchange and ghost cells are absent.** VTK’s `Parallel/DIY` also contains `vtkDIYDataExchanger`, `vtkDIYGhostUtilities` (`.h` / `.cxx` / `.txx`), and `vtkDIYUtilities.txx`. Those classes move `vtkDataSet` blocks and build ghost layers. The local `diy_utilities::Save` / `Load` templates are empty, and the DIY serialization specializations under them are commented out. `DIY_NO_THREADS` is forced. What remains is communicator conversion, explicit block assignment, and bounding-box reductions.
 
@@ -157,7 +157,7 @@ These are the functional gaps relative to VTK 9.7.2. They are consequences of dr
 
 **Threaded queues exist twice.** `parallel_threaded_task_queue` is still a `ParallelCore` template, which is where an older VTK kept `vtkThreadedTaskQueue`. Current VTK moved that work to `vtkThreadedCallbackQueue` in `Common/Core`. `Library/Core/SMP` already contains `threaded_task_queue` and `threaded_callback_queue` for the same in-process job. New shared-memory work belongs next to SMP. The Parallel copy is the distributed-tree leftover.
 
-**MPI module dependencies that need the visualization stack are commented out.** `Parallel/MPI/xsigma.module` lists `CommonDataModel`, `FiltersParallel`, `IOParallel`, imaging, and rendering test dependencies, all commented. `Parallel/DIY/xsigma.module` likewise comments `CommonDataModel`, `FiltersGeneral`, and `IOXML`.
+**MPI and DIY dependencies that need the visualization stack were not brought over.** Dataset, filter, imaging, and rendering test dependencies from the VTK modules are absent.
 
 ## What both sides still share
 
@@ -192,7 +192,7 @@ Examples under `Examples/ParallelProcessing/Generic/Cxx` (`ParallelIso`, `TaskPa
 
 ## Reading the port
 
-Treat `parallel_multi_process_controller` and `parallel_communicator` as the stable surface, and treat commented `xsigmaDataObject` methods as documentation of the VTK original. Match new distributed code to the scalar and stream overloads. Match new threaded loops to `Library/Core/SMP`, which is the counterpart of VTK’s SMP tools, rather than to `parallel_threaded_task_queue`.
+Treat `parallel_multi_process_controller` and `parallel_communicator` as the stable surface, and treat commented `data_object` methods as documentation of the VTK original. Match new distributed code to the scalar and stream overloads. Match new threaded loops to `Library/Core/SMP`, which is the counterpart of VTK’s SMP tools, rather than to `parallel_threaded_task_queue`.
 
 Upstream references, all at tag `v9.7.2`:
 

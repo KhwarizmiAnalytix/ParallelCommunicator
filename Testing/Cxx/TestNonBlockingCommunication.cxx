@@ -7,7 +7,7 @@
 //  (2) The posts its sends
 //  (3) Does a wait-all
 
-// XSIGMA includes
+// Local includes
 #include <iostream>
 
 #include "mpi_controller.h"
@@ -29,14 +29,14 @@ void FillArray(const int rank, const int size, double array[])
 //------------------------------------------------------------------------------
 int TestNonBlockingCommunication(int argc, char* argv[])
 {
-    xsigma::mpi_controller* myController = xsigma::mpi_controller::New();
+    parallel_communicator::mpi_controller* myController = parallel_communicator::mpi_controller::New();
     myController->Initialize(&argc, &argv, 0);
 
     double sndarray[10];
     double rcvarray[10];
     double expected[10];
 
-    xsigma::mpi_communicator::Request requests[2];
+    parallel_communicator::mpi_communicator::Request requests[2];
 
     int N        = myController->GetNumberOfProcesses();
     int Rank     = myController->GetLocalProcessId();

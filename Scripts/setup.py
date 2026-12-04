@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """ParallelCommunicator CMake Build Configuration Script.
 
-Design follows KhwarizmiAnalytix/XSigma's Scripts/setup.py (dotted-token CLI,
-XSigmaFlags/XSigmaConfiguration split, coverage-tool integration) scaled down
+Design follows KhwarizmiAnalytix/ParallelCommunicator's Scripts/setup.py (dotted-token CLI,
+ParallelCommunicatorFlags/ParallelCommunicatorConfiguration split, coverage-tool integration) scaled down
 to the CMake options this standalone repo actually defines
 (PARALLEL_COMMUNICATOR_ENABLE_*/PARALLEL_COMMUNICATOR_* in CMakeLists.txt). Optional
-features are MPI, DIY, and the mpi4py bridge. XSigma headers are supplied with
-PARALLEL_COMMUNICATOR_XSIGMA_DIR.
+features are MPI, DIY, and the mpi4py bridge.
 
 Usage:
     python Scripts/setup.py config.build.test

@@ -8,17 +8,17 @@
 # Modes: off | thin | full | ipo | auto Linker: default | lld | mold | gold |
 # lld-link
 #
-# Usage: include(lto) → xsigma_lto_compute_default → cache *_LTO_MODE →
-# add_library → xsigma_target_apply_lto → xsigma_find_linker
+# Usage: include(lto) → parallel_communicator_lto_compute_default → cache *_LTO_MODE →
+# add_library → parallel_communicator_target_apply_lto → parallel_communicator_find_linker
 #
-# xsigma_print_lto_linker_summary(<PREFIX>) Prints LTO mode and linker choice
+# parallel_communicator_print_lto_linker_summary(<PREFIX>) Prints LTO mode and linker choice
 # (and auto→thin/ipo hint) for module summaries.
 # =============================================================================
 include_guard(GLOBAL)
 include(CheckIPOSupported)
 include(CheckCXXCompilerFlag)
 
-function(_xsigma_msvc_link out)
+function(_parallel_communicator_msvc_link out)
   set(_v FALSE)
   if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
@@ -37,7 +37,7 @@ function(_xsigma_msvc_link out)
 endfunction()
 
 # First matching linker from candidate executable names.
-function(_xsigma_first_linker out)
+function(_parallel_communicator_first_linker out)
   foreach(_n IN LISTS ARGN)
     find_program(_p NAMES "${_n}")
     if(_p)
@@ -50,7 +50,7 @@ function(_xsigma_first_linker out)
   set(${out} "" PARENT_SCOPE)
 endfunction()
 
-function(xsigma_print_lto_linker_summary prefix)
+function(parallel_communicator_print_lto_linker_summary prefix)
   set(_m "${${prefix}_LTO_MODE}")
   if(NOT DEFINED ${prefix}_LINKER_CHOICE)
     set(_link "default")
@@ -60,7 +60,7 @@ function(xsigma_print_lto_linker_summary prefix)
   string(TOLOWER "${_m}" _low)
   set(_hint "")
   if(_low STREQUAL "auto")
-    _xsigma_msvc_link(_w)
+    _parallel_communicator_msvc_link(_w)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT _w)
       set(_hint " → thin")
     else()
@@ -75,7 +75,7 @@ function(xsigma_print_lto_linker_summary prefix)
   message("  Linker choice        : ${_link}")
 endfunction()
 
-function(xsigma_lto_compute_default out_var)
+function(parallel_communicator_lto_compute_default out_var)
   cmake_parse_arguments(_ql "" "PROFILE" "" ${ARGN})
   if(NOT _ql_PROFILE)
     set(_ql_PROFILE "PERFORMANCE")
@@ -96,7 +96,7 @@ function(xsigma_lto_compute_default out_var)
   set(${out_var} "auto" PARENT_SCOPE)
 endfunction()
 
-function(xsigma_target_apply_lto target prefix)
+function(parallel_communicator_target_apply_lto target prefix)
   set(_m "${${prefix}_LTO_MODE}")
   string(TOLOWER "${_m}" _m)
   if(_m STREQUAL "" OR _m STREQUAL "off")
@@ -114,7 +114,7 @@ function(xsigma_target_apply_lto target prefix)
     )
   endif()
 
-  _xsigma_msvc_link(_msvc)
+  _parallel_communicator_msvc_link(_msvc)
   if(_m STREQUAL "auto")
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT _msvc)
       set(_m "thin")
@@ -184,11 +184,11 @@ function(xsigma_target_apply_lto target prefix)
   message(WARNING "${target}: unknown LTO mode '${${prefix}_LTO_MODE}'")
 endfunction()
 
-function(_xsigma_apply_fuse target path)
+function(_parallel_communicator_apply_fuse target path)
   if(NOT path OR NOT TARGET "${target}")
     return()
   endif()
-  _xsigma_msvc_link(_msvc)
+  _parallel_communicator_msvc_link(_msvc)
   if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND CMAKE_CXX_COMPILER_ID STREQUAL
                                               "Clang" AND _msvc
   )
@@ -210,7 +210,7 @@ endfunction()
 
 # Resolve linker: lto_on picks LLVM-friendly order for Clang; otherwise
 # speed-first order.
-function(_xsigma_pick_link linker_choice target lto_on)
+function(_parallel_communicator_pick_link linker_choice target lto_on)
   set(_path "")
   if(NOT linker_choice STREQUAL "default")
     find_program(
@@ -226,19 +226,19 @@ function(_xsigma_pick_link linker_choice target lto_on)
   endif()
 
   if(_path)
-    _xsigma_apply_fuse("${target}" "${_path}")
+    _parallel_communicator_apply_fuse("${target}" "${_path}")
     return()
   endif()
 
-  _xsigma_msvc_link(_msvc)
+  _parallel_communicator_msvc_link(_msvc)
   if(_msvc OR CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     return()
   endif()
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-    _xsigma_first_linker(_path ld64.lld)
+    _parallel_communicator_first_linker(_path ld64.lld)
     if(_path)
-      _xsigma_apply_fuse("${target}" "${_path}")
+      _parallel_communicator_apply_fuse("${target}" "${_path}")
     elseif(NOT lto_on)
       message(STATUS "Linker: macOS system ld64")
     else()
@@ -250,15 +250,15 @@ function(_xsigma_pick_link linker_choice target lto_on)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
       if(lto_on)
-        _xsigma_first_linker(_path ld.lld mold ld.gold)
+        _parallel_communicator_first_linker(_path ld.lld mold ld.gold)
       else()
-        _xsigma_first_linker(_path mold ld.gold ld.lld)
+        _parallel_communicator_first_linker(_path mold ld.gold ld.lld)
       endif()
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-      _xsigma_first_linker(_path mold ld.gold ld.lld)
+      _parallel_communicator_first_linker(_path mold ld.gold ld.lld)
     endif()
     if(_path)
-      _xsigma_apply_fuse("${target}" "${_path}")
+      _parallel_communicator_apply_fuse("${target}" "${_path}")
     elseif(lto_on)
       message(WARNING "Linker: install ld.lld, mold, or gold for LTO")
     else()
@@ -271,15 +271,15 @@ function(_xsigma_pick_link linker_choice target lto_on)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL
                                                 "GNU"
     )
-      _xsigma_first_linker(_path ld.lld lld)
+      _parallel_communicator_first_linker(_path ld.lld lld)
       if(_path)
-        _xsigma_apply_fuse("${target}" "${_path}")
+        _parallel_communicator_apply_fuse("${target}" "${_path}")
       endif()
     endif()
   endif()
 endfunction()
 
-function(xsigma_find_linker linker_choice target_name)
+function(parallel_communicator_find_linker linker_choice target_name)
   set(_lto FALSE)
   if(CMAKE_INTERPROCEDURAL_OPTIMIZATION
      OR "$CACHE{CMAKE_INTERPROCEDURAL_OPTIMIZATION}"
@@ -295,5 +295,5 @@ function(xsigma_find_linker linker_choice target_name)
       endif()
     endif()
   endif()
-  _xsigma_pick_link("${linker_choice}" "${target_name}" ${_lto})
+  _parallel_communicator_pick_link("${linker_choice}" "${target_name}" ${_lto})
 endfunction()

@@ -1,9 +1,9 @@
 
 #include "system_socket.h"
 
-#include "Core/util/exception.h"
+#include "exception.h"
 
-// The XSIGMA_SOCKET_FAKE_API definition is given to the compiler
+// The SOCKET_FAKE_API definition is given to the compiler
 // command line by CMakeLists.txt if there is no real sockets
 // interface available.  When this macro is defined we simply make
 // every method return failure.
@@ -11,10 +11,10 @@
 // Perhaps we should add a method to query at runtime whether a real
 // sockets interface is available.
 
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
 #if defined(_WIN32) && !defined(__CYGWIN__)
-#define XSIGMA_WINDOWS_FULL
-#include "common/core_windows.h"
+#define WINDOWS_FULL
+#include "core_windows.h"
 #else
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -65,15 +65,15 @@
 // use when _str may be a null pointer but _fallback is not.
 #define MACRO_SYSTEM_SAFE_STR(_str, _fallback) ((_str) ? (_str) : (_fallback))
 
-// convert error number to string and report via XSIGMA_THROW.
+// convert error number to string and report via MACRO_THROW.
 #define MACRO_SYSTEM_SOCKET_ERROR(_eno, _message)                                                 \
-    XSIGMA_THROW(                                                                                 \
+    MACRO_THROW(                                                                                 \
         (_message) << " " << MACRO_SYSTEM_SAFE_STR(MACRO_SYSTEM_STR_ERROR(_eno), "unknown error") \
                    << ".");
 
-// convert error number to string and report via XSIGMA_LOG_WARNING
+// convert error number to string and report via MACRO_LOG_WARNING
 #define MACRO_SYSTEM_SOCKET_GENERIC_ERROR(_message)                                    \
-    XSIGMA_LOG_WARNING(                                                                \
+    MACRO_LOG_WARNING(                                                                \
         (_message) << " "                                                              \
                    << MACRO_SYSTEM_SAFE_STR(                                           \
                           MACRO_SYSTEM_STR_ERROR(MACRO_SYSTEM_ERROR), "unknown error") \
@@ -94,9 +94,9 @@ static const char* wsaStrerror(int wsaeid)
 }
 #endif
 
-namespace xsigma
+namespace parallel_communicator
 {
-// xsigmaStandardNewMacro(system_socket);
+// MACRO_CORE_STANDARD_NEW(system_socket);
 
 //-----------------------------------------------------------------------------
 system_socket::system_socket()
@@ -117,7 +117,7 @@ system_socket::~system_socket()
 //-----------------------------------------------------------------------------
 int system_socket::CreateSocket()
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     int sock;
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(socket(AF_INET, SOCK_STREAM, 0), sock);
     if (sock == MACRO_SYSTEM_ERROR_RETURN)
@@ -153,7 +153,7 @@ void system_socket::CloseSocket()
 //-----------------------------------------------------------------------------
 int system_socket::BindSocket(int socketdescriptor, int port)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     struct sockaddr_in server;
 
     server.sin_family      = AF_INET;
@@ -165,7 +165,7 @@ int system_socket::BindSocket(int socketdescriptor, int port)
 #ifdef _WIN32
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
         setsockopt(socketdescriptor, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(int)), iErr);
-#elif defined(XSIGMA_HAVE_SO_REUSEADDR)
+#elif defined(HAVE_SO_REUSEADDR)
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
         setsockopt(socketdescriptor, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(int)), iErr);
 #endif
@@ -194,10 +194,10 @@ int system_socket::BindSocket(int socketdescriptor, int port)
 //-----------------------------------------------------------------------------
 int system_socket::Accept(int socketdescriptor)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (socketdescriptor < 0)
     {
-        XSIGMA_THROW("Invalid descriptor.");
+        MACRO_THROW("Invalid descriptor.");
         return -1;
     }
 
@@ -220,10 +220,10 @@ int system_socket::Accept(int socketdescriptor)
 //-----------------------------------------------------------------------------
 int system_socket::Listen(int socketdescriptor)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (socketdescriptor < 0)
     {
-        XSIGMA_THROW("Invalid descriptor.");
+        MACRO_THROW("Invalid descriptor.");
         return -1;
     }
 
@@ -245,10 +245,10 @@ int system_socket::Listen(int socketdescriptor)
 //-----------------------------------------------------------------------------
 int system_socket::SelectSocket(int socketdescriptor, unsigned long msec)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (socketdescriptor < 0)
     {
-        XSIGMA_THROW("Invalid descriptor.");
+        MACRO_THROW("Invalid descriptor.");
         return -1;
     }
 
@@ -286,7 +286,7 @@ int system_socket::SelectSocket(int socketdescriptor, unsigned long msec)
     }
     else if (!FD_ISSET(socketdescriptor, &rset))
     {
-        XSIGMA_THROW("Socket error in select. Descriptor not selected.");
+        MACRO_THROW("Socket error in select. Descriptor not selected.");
         return -1;
     }
 
@@ -306,13 +306,13 @@ int system_socket::SelectSocket(int socketdescriptor, unsigned long msec)
 int system_socket::SelectSockets(
     const int* sockets_to_select, int size, unsigned long msec, int* selected_index)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
 
     *selected_index = -1;
 
     if (size < 0)
     {
-        XSIGMA_LOG_WARNING("Can't select fewer than 0.");
+        MACRO_LOG_WARNING("Can't select fewer than 0.");
         return -1;
     }
 
@@ -368,7 +368,7 @@ int system_socket::SelectSockets(
     }
 
     // no activity on any of the sockets
-    XSIGMA_LOG_WARNING("Socket error in select. No descriptor selected.");
+    MACRO_LOG_WARNING("Socket error in select. No descriptor selected.");
     return -1;
 #else
     static_cast<void>(sockets_to_select);
@@ -382,10 +382,10 @@ int system_socket::SelectSockets(
 //-----------------------------------------------------------------------------
 int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (socketdescriptor < 0)
     {
-        XSIGMA_THROW("Invalid descriptor.");
+        MACRO_THROW("Invalid descriptor.");
         return -1;
     }
 
@@ -398,7 +398,7 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
     }
     if (!hp)
     {
-        XSIGMA_THROW("Unknown host: " << hostName);
+        MACRO_THROW("Unknown host: " << hostName);
         return -1;
     }
 
@@ -418,12 +418,8 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
         if (iErr == -1)
         {
             // SelectSocket doesn't test for pending errors.
-            int pendingErr;
-#if defined(XSIGMA_HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
+            int       pendingErr;
             socklen_t pendingErrLen = sizeof(pendingErr);
-#else
-            int pendingErrLen = sizeof(pendingErr);
-#endif
 
             MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
                 getsockopt(
@@ -460,14 +456,10 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
 //-----------------------------------------------------------------------------
 int system_socket::GetPort(int sock)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     struct sockaddr_in sockinfo;
     memset(&sockinfo, 0, sizeof(sockinfo));
-#if defined(XSIGMA_HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
     socklen_t sizebuf = sizeof(sockinfo);
-#else
-    int sizebuf = sizeof(sockinfo);
-#endif
 
     int iErr;
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
@@ -487,10 +479,10 @@ int system_socket::GetPort(int sock)
 //-----------------------------------------------------------------------------
 void system_socket::CloseSocket(int socketdescriptor)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (socketdescriptor < 0)
     {
-        XSIGMA_THROW("Invalid descriptor.");
+        MACRO_THROW("Invalid descriptor.");
         return;
     }
     int iErr;
@@ -508,10 +500,10 @@ void system_socket::CloseSocket(int socketdescriptor)
 //-----------------------------------------------------------------------------
 int system_socket::Send(const void* data, int length)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (!this->GetConnected())
     {
-        XSIGMA_THROW("Not connected.");
+        MACRO_THROW("Not connected.");
         return 0;
     }
     if (length == 0)
@@ -546,10 +538,10 @@ int system_socket::Send(const void* data, int length)
 //-----------------------------------------------------------------------------
 int system_socket::Receive(void* data, int length, int readFully /*=1*/)
 {
-#ifndef XSIGMA_SOCKET_FAKE_API
+#ifndef SOCKET_FAKE_API
     if (!this->GetConnected())
     {
-        XSIGMA_THROW("Not connected.");
+        MACRO_THROW("Not connected.");
         return 0;
     }
 
@@ -597,4 +589,4 @@ int system_socket::Receive(void* data, int length, int readFully /*=1*/)
     return 0;
 #endif
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

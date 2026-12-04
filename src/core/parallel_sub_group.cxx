@@ -7,7 +7,7 @@
 
 #include "parallel_multi_process_controller.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
 MACRO_CORE_STANDARD_NEW(parallel_sub_group);
 
@@ -344,7 +344,7 @@ BROADCAST(char)
 BROADCAST(int)
 BROADCAST(float)
 BROADCAST(double)
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
 BROADCAST(int64_t)
 #endif
 
@@ -390,7 +390,7 @@ BROADCAST(int64_t)
 GATHER(int)
 GATHER(char)
 GATHER(float)
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
 GATHER(int64_t)
 #endif
 
@@ -581,4 +581,4 @@ void parallel_sub_group::PrintSubGroup() const
     std::cout << "comm: " << this->comm;
     std::cout << std::endl;
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator

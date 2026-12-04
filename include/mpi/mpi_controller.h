@@ -22,7 +22,7 @@
  * which prevents the two parallel_communicators from interfering with each other.
  *
  * @sa
- * xsigmaOutputPort xsigmaInputPort  parallel_multi_process_controller
+ * parallel_multi_process_controller
  * mpi_communicator parallel_process_group
  */
 
@@ -35,7 +35,7 @@
 // reference.
 #include "mpi_communicator.h"  // Needed for direct access to parallel_communicator
 
-namespace xsigma
+namespace parallel_communicator
 {
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_MPI
@@ -62,7 +62,7 @@ public:
     virtual void Initialize(int* argc, char*** argv) override { this->Initialize(argc, argv, 0); }
 
     virtual void Initialize(
-        int* XSIGMA_UNUSED(argc), char*** XSIGMA_UNUSED(argv), int initializedExternally) override;
+        int* MACRO_UNUSED(argc), char*** MACRO_UNUSED(argv), int initializedExternally) override;
 
     /**
      * Same as Initialize(0, 0, 1). Mainly for calling from wrapped languages.
@@ -181,7 +181,7 @@ public:
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockSend(data, length, remoteProcessId, tag, req);
     }
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int NoBlockSend(
         const int64_t*                  data,
         int                             length,
@@ -246,7 +246,7 @@ public:
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
     }
-#ifdef __XSIGMA_USE_64BIT_IDS__
+#ifdef USE_64BIT_IDS
     int NoBlockReceive(
         int64_t*                        data,
         int                             length,
@@ -317,7 +317,7 @@ public:
      * Note: this method delegates to the parallel_communicator
      */
     int WaitAny(const int count, mpi_communicator::Request requests[], int& idx)
-        XSIGMA_SIZEHINT(requests, count)
+        MACRO_SIZEHINT(requests, count)
     {
         return ((mpi_communicator*)parallel_communicator_)->WaitAny(count, requests, idx);
     }
@@ -325,11 +325,11 @@ public:
     /**
      * Blocks until *one or more* of the specified requests in the given request
      * request array completes. Upon return, the list of handles that have
-     * completed is stored in the completed xsigmaIntArray.
+     * completed is stored in the completed int_array.
      */
     int WaitSome(
         const int count, mpi_communicator::Request requests[], std::vector<int>& completed)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     /**
      * Returns true iff *all* of the communication request objects are complete.
@@ -343,16 +343,16 @@ public:
      * requests are complete false is returned.
      */
     bool TestAny(const int count, mpi_communicator::Request requests[], int& idx)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     /**
      * Return true iff *one or more* of the parallel_communicator request objects is
      * complete. The indices of the completed requests, w.r.t. the requests array,
-     * are given in the completed user-supplied xsigmaIntArray.
+     * are given in the completed user-supplied int_array.
      */
     bool TestSome(
         const int count, mpi_communicator::Request requests[], std::vector<int>& completed)
-        XSIGMA_SIZEHINT(requests, count);
+        MACRO_SIZEHINT(requests, count);
 
     static const char* GetProcessorName();
 
@@ -407,5 +407,5 @@ private:
     mpi_controller(const mpi_controller&) = delete;
     void operator=(const mpi_controller&)      = delete;
 };
-}  // namespace xsigma
+}  // namespace parallel_communicator
 #endif

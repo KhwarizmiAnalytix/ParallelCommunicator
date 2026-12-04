@@ -1,16 +1,16 @@
 
+#include <algorithm>
 #include <cassert>
 #include <queue>
+#include <thread>
 #include <utility>
 
-#include "Core/SMPthreader/multi_threader.h"
-#include "Core/util/exception.h"
+#include "exception.h"
 
 //=============================================================================
 namespace parallel_threaded_task_queueInternals
 {
-template <typename R>
-class task_queue
+template <typename R> class task_queue
 {
 public:
     task_queue(int buffer_size) : Done(false), BufferSize(buffer_size), NextTaskId(0) {}
@@ -34,7 +34,7 @@ public:
         else
         {
             std::lock_guard<std::mutex> lk(this->TasksMutex);
-            // XSIGMA_LOGF(INFO, "pushing-task %d", (int)this->NextTaskId);
+            // MACRO_LOGF(INFO, "pushing-task %d", (int)this->NextTaskId);
             this->Tasks.push(std::make_pair(this->NextTaskId++, std::move(task)));
             while (this->BufferSize > 0 && static_cast<int>(this->Tasks.size()) > this->BufferSize)
             {
@@ -51,7 +51,7 @@ public:
         if (this->Tasks.size() > 0)
         {
             auto task_pair = this->Tasks.front();
-            // XSIGMA_LOGF(TRACE, "popping-task %d", (int)task_pair.first);
+            // MACRO_LOGF(TRACE, "popping-task %d", (int)task_pair.first);
             this->Tasks.pop();
             lk.unlock();
 
@@ -64,17 +64,16 @@ public:
     }
 
 private:
-    std::atomic_bool                                           Done;
-    int                                                        BufferSize;
-    std::atomic<std::uint64_t>                                 NextTaskId;
-    std::queue<std::pair<std::uint64_t, std::function<R()> > > Tasks;
-    std::mutex                                                 TasksMutex;
-    std::condition_variable                                    TasksCV;
+    std::atomic_bool                                         Done;
+    int                                                      BufferSize;
+    std::atomic<std::uint64_t>                               NextTaskId;
+    std::queue<std::pair<std::uint64_t, std::function<R()>>> Tasks;
+    std::mutex                                               TasksMutex;
+    std::condition_variable                                  TasksCV;
 };
 
 //=============================================================================
-template <typename R>
-class result_queue
+template <typename R> class result_queue
 {
 public:
     result_queue(bool strict_ordering) : NextResultId(0), StrictOrdering(strict_ordering) {}
@@ -119,8 +118,7 @@ public:
     bool Pop(R& result)
     {
         std::unique_lock<std::mutex> lk(this->ResultsMutex);
-        this->ResultsCV.wait(
-            lk,
+        this->ResultsCV.wait(lk,
             [this]
             {
                 return !this->Results.empty() &&
@@ -131,15 +129,13 @@ public:
     }
 
 private:
-    template <typename T>
-    struct Comparator
+    template <typename T> struct Comparator
     {
         bool operator()(const T& left, const T& right) const { return left.first > right.first; }
     };
-    std::priority_queue<
-        std::pair<std::uint64_t, R>,
-        std::vector<std::pair<std::uint64_t, R> >,
-        Comparator<std::pair<std::uint64_t, R> > >
+    std::priority_queue<std::pair<std::uint64_t, R>,
+        std::vector<std::pair<std::uint64_t, R>>,
+        Comparator<std::pair<std::uint64_t, R>>>
                                Results;
     std::mutex                 ResultsMutex;
     std::condition_variable    ResultsCV;
@@ -156,18 +152,17 @@ parallel_threaded_task_queue<R, Args...>::parallel_threaded_task_queue(
     bool                      strict_ordering,
     int                       buffer_size,
     int                       max_concurrent_tasks)
-    : Worker(worker),
-      Tasks(new parallel_threaded_task_queueInternals::task_queue<R>(
-          std::max(0, strict_ordering ? 0 : buffer_size))),
+    : Worker(worker), Tasks(new parallel_threaded_task_queueInternals::task_queue<R>(
+                          std::max(0, strict_ordering ? 0 : buffer_size))),
       Results(new parallel_threaded_task_queueInternals::result_queue<R>(strict_ordering)),
-      NumberOfThreads(
-          max_concurrent_tasks <= 0 ? xsigma::multi_threader::GetGlobalDefaultNumberOfThreads()
-                                    : max_concurrent_tasks),
+      NumberOfThreads(max_concurrent_tasks <= 0
+                          ? std::max(1, static_cast<int>(std::thread::hardware_concurrency()))
+                          : max_concurrent_tasks),
       Threads{new std::thread[this->NumberOfThreads]}
 {
     auto f = [this](int thread_id)
     {
-        xsigma::logger::SetThreadName("ttq::worker" + std::to_string(thread_id));
+        (void)thread_id;
         while (true)
         {
             std::function<R()> task;
@@ -182,7 +177,7 @@ parallel_threaded_task_queue<R, Args...>::parallel_threaded_task_queue(
                 break;
             }
         }
-        // XSIGMA_LOGF(INFO, "done");
+        // MACRO_LOGF(INFO, "done");
     };
 
     for (int cc = 0; cc < this->NumberOfThreads; ++cc)
@@ -236,8 +231,7 @@ bool parallel_threaded_task_queue<R, Args...>::IsEmpty() const
 }
 
 //-----------------------------------------------------------------------------
-template <typename R, typename... Args>
-void parallel_threaded_task_queue<R, Args...>::Flush()
+template <typename R, typename... Args> void parallel_threaded_task_queue<R, Args...>::Flush()
 {
     R tmp;
     while (!this->IsEmpty())
@@ -257,18 +251,17 @@ parallel_threaded_task_queue<void, Args...>::parallel_threaded_task_queue(
     bool                         strict_ordering,
     int                          buffer_size,
     int                          max_concurrent_tasks)
-    : Worker(worker),
-      Tasks(new parallel_threaded_task_queueInternals::task_queue<void>(
-          std::max(0, strict_ordering ? 0 : buffer_size))),
+    : Worker(worker), Tasks(new parallel_threaded_task_queueInternals::task_queue<void>(
+                          std::max(0, strict_ordering ? 0 : buffer_size))),
       NextResultId(0),
-      NumberOfThreads(
-          max_concurrent_tasks <= 0 ? xsigma::multi_threader::GetGlobalDefaultNumberOfThreads()
-                                    : max_concurrent_tasks),
+      NumberOfThreads(max_concurrent_tasks <= 0
+                          ? std::max(1, static_cast<int>(std::thread::hardware_concurrency()))
+                          : max_concurrent_tasks),
       Threads{new std::thread[this->NumberOfThreads]}
 {
     auto f = [this](int thread_id)
     {
-        xsigma::logger::SetThreadName("ttq::worker" + std::to_string(thread_id));
+        (void)thread_id;
         while (true)
         {
             std::function<void()> task;
@@ -290,7 +283,7 @@ parallel_threaded_task_queue<void, Args...>::parallel_threaded_task_queue(
             }
         }
         this->ResultsCV.notify_all();
-        // XSIGMA_LOGF(INFO, "done");
+        // MACRO_LOGF(INFO, "done");
     };
 
     for (int cc = 0; cc < this->NumberOfThreads; ++cc)
@@ -311,22 +304,19 @@ parallel_threaded_task_queue<void, Args...>::~parallel_threaded_task_queue()
 }
 
 //-----------------------------------------------------------------------------
-template <typename... Args>
-void parallel_threaded_task_queue<void, Args...>::Push(Args&&... args)
+template <typename... Args> void parallel_threaded_task_queue<void, Args...>::Push(Args&&... args)
 {
     this->Tasks->Push(std::bind(this->Worker, args...));
 }
 
 //-----------------------------------------------------------------------------
-template <typename... Args>
-bool parallel_threaded_task_queue<void, Args...>::IsEmpty() const
+template <typename... Args> bool parallel_threaded_task_queue<void, Args...>::IsEmpty() const
 {
     return this->NextResultId == this->Tasks->GetNextTaskId();
 }
 
 //-----------------------------------------------------------------------------
-template <typename... Args>
-void parallel_threaded_task_queue<void, Args...>::Flush()
+template <typename... Args> void parallel_threaded_task_queue<void, Args...>::Flush()
 {
     if (this->IsEmpty())
     {

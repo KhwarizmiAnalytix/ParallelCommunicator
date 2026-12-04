@@ -3,13 +3,12 @@
 
 #include <cassert>
 
-#include "Core/memory/smart_ptr.h"
+#include <memory>
+
 #include "mpi_handles.h"
 
-namespace xsigma
+namespace parallel_communicator
 {
-#define XSIGMA_CREATE(type, name) xsigma::smart_ptr<type> name = xsigma::smart_ptr<type>::New()
-
 int  mpi_controller::Initialized                           = 0;
 char mpi_controller::ProcessorName[MPI_MAX_PROCESSOR_NAME] = "";
 int  mpi_controller::UseSsendForRMI                        = 0;
@@ -48,7 +47,7 @@ void mpi_controller::TriggerRMIInternal(
     int remoteProcessId, void* arg, int argLength, int rmiTag, bool propagate)
 {
     mpi_communicator* mpiComm   = mpi_communicator::SafeDownCast(this->RMICommunicator);
-    int                    use_ssend = mpiComm->GetUseSsend();
+    int               use_ssend = mpiComm->GetUseSsend();
     if (mpi_controller::UseSsendForRMI == 1 && use_ssend == 0)
     {
         mpiComm->SetUseSsend(1);
@@ -73,7 +72,7 @@ void mpi_controller::Initialize(int* argc, char*** argv, int initializedExternal
 {
     if (mpi_controller::Initialized)
     {
-        XSIGMA_LOG_WARNING("Already initialized.");
+        MACRO_LOG_WARNING("Already initialized.");
         return;
     }
 
@@ -94,8 +93,7 @@ void mpi_controller::Initialize(int* argc, char*** argv, int initializedExternal
     // MPI_Comm_dup and this is the only method which is
     // guaranteed to be called by all processes.
     mpi_controller::WorldRMICommunicator = mpi_communicator::New();
-    mpi_controller::WorldRMICommunicator->Duplicate(
-        (mpi_communicator*)parallel_communicator_);
+    mpi_controller::WorldRMICommunicator->Duplicate((mpi_communicator*)parallel_communicator_);
     this->RMICommunicator = mpi_controller::WorldRMICommunicator;
     // Since we use Delete to get rid of the reference, we should use nullptr to register.
     this->RMICommunicator->Register(nullptr);
@@ -184,7 +182,7 @@ void mpi_controller::SingleMethodExecute()
 {
     if (!mpi_controller::Initialized)
     {
-        XSIGMA_LOG_WARNING("MPI has to be initialized first.");
+        MACRO_LOG_WARNING("MPI has to be initialized first.");
         return;
     }
 
@@ -197,7 +195,7 @@ void mpi_controller::SingleMethodExecute()
         }
         else
         {
-            XSIGMA_LOG_WARNING("SingleMethod not set.");
+            MACRO_LOG_WARNING("SingleMethod not set.");
         }
     }
 }
@@ -208,7 +206,7 @@ void mpi_controller::MultipleMethodExecute()
 {
     if (!mpi_controller::Initialized)
     {
-        XSIGMA_LOG_WARNING("MPI has to be initialized first.");
+        MACRO_LOG_WARNING("MPI has to be initialized first.");
         return;
     }
 
@@ -226,7 +224,7 @@ void mpi_controller::MultipleMethodExecute()
         }
         else
         {
-            XSIGMA_LOG_WARNING("MultipleMethod " << i << " not set.");
+            MACRO_LOG_WARNING("MultipleMethod " << i << " not set.");
         }
     }
 }
@@ -242,7 +240,8 @@ char* mpi_controller::ErrorString(int err)
 //-----------------------------------------------------------------------------
 mpi_controller* mpi_controller::CreateSubController(parallel_process_group* group)
 {
-    XSIGMA_CREATE(mpi_communicator, subcomm);
+    std::shared_ptr<mpi_communicator> subcomm(
+        mpi_communicator::New(), detail::release<mpi_communicator>);
 
     if (!subcomm->Initialize(group))
     {
@@ -261,14 +260,15 @@ mpi_controller* mpi_controller::CreateSubController(parallel_process_group* grou
     }
 
     mpi_controller* controller = mpi_controller::New();
-    controller->SetCommunicator(subcomm);
+    controller->SetCommunicator(subcomm.get());
     return controller;
 }
 
 //-----------------------------------------------------------------------------
 mpi_controller* mpi_controller::PartitionController(int localColor, int localKey)
 {
-    XSIGMA_CREATE(mpi_communicator, subcomm);
+    std::shared_ptr<mpi_communicator> subcomm(
+        mpi_communicator::New(), detail::release<mpi_communicator>);
 
     if (!subcomm->SplitInitialize(parallel_communicator_, localColor, localKey))
     {
@@ -276,7 +276,7 @@ mpi_controller* mpi_controller::PartitionController(int localColor, int localKey
     }
 
     mpi_controller* controller = mpi_controller::New();
-    controller->SetCommunicator(subcomm);
+    controller->SetCommunicator(subcomm.get());
     return controller;
 }
 
@@ -319,8 +319,7 @@ bool mpi_controller::TestAll(const int count, mpi_communicator::Request requests
 }
 
 //-----------------------------------------------------------------------------
-bool mpi_controller::TestAny(
-    const int count, mpi_communicator::Request requests[], int& idx)
+bool mpi_controller::TestAny(const int count, mpi_communicator::Request requests[], int& idx)
 {
     int flag = 0;
 
@@ -363,4 +362,4 @@ bool mpi_controller::TestSome(
         return false;
     }
 }
-}  // namespace xsigma
+}  // namespace parallel_communicator
