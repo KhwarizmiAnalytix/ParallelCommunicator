@@ -6,7 +6,7 @@ Public headers live in `include/`, implementations in `src/`, and tests in `Test
 
 ## Naming
 
-- Class names, file names, and function names must be `snake_case`. A class `parallel_socket_controller` lives in `parallel_socket_controller.h` and `parallel_socket_controller.cxx`, and its functions are `get_local_process_id`, not `GetLocalProcessId`.
+- Class names, file names, and function names must be `snake_case`. A class `local_communicator` lives in `local_communicator.h` and `local_communicator.cxx`, and its functions are `get_local_process_id`, not `GetLocalProcessId`.
 - Use `snake_case` for namespaces as well.
 - Use `snake_case_` for data members. Do not introduce an `m_` prefix.
 - Prefer `kConstantName` for new constants unless the surrounding API already uses another form.

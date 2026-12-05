@@ -14,7 +14,6 @@
 
 namespace parallel_communicator
 {
-// class system_socket_collection;
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_SYSTEM
 #include "parallel_communicator_export.h"
@@ -72,8 +71,6 @@ protected:
     ~system_socket();
 
     int SocketDescriptor;
-
-    // friend class system_socket_collection;
 
     /**
      * Creates an endpoint for communication and returns the descriptor.

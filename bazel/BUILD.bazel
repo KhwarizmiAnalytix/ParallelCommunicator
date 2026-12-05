@@ -33,3 +33,23 @@ config_setting(
     name = "enable_mpi",
     define_values = {"parallel_communicator_enable_mpi": "true"},
 )
+
+config_setting(
+    name = "enable_gloo",
+    define_values = {"parallel_communicator_enable_gloo": "true"},
+)
+
+config_setting(
+    name = "enable_nccl",
+    define_values = {"parallel_communicator_enable_nccl": "true"},
+)
+
+config_setting(
+    name = "enable_rccl",
+    define_values = {"parallel_communicator_enable_rccl": "true"},
+)
+
+config_setting(
+    name = "enable_diy",
+    define_values = {"parallel_communicator_enable_diy": "true"},
+)

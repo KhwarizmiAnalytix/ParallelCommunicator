@@ -60,7 +60,9 @@
 #define SCALAR_SIZEOF_LONG_LONG 8
 #define SCALAR_CHAR_IS_SIGNED 1
 #define SCALAR_LONG_LONG_FORMAT "ll"
-#define MACRO_SIZEHINT(size)
+// Annotation for wrapped-language size hints; a no-op in C++. Variadic
+// because call sites pass either an element count or (array, count).
+#define MACRO_SIZEHINT(...)
 
 #if SCALAR_SIZEOF_LONG == 4
 #define SCALAR_SIZED_LONG INT32

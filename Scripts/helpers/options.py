@@ -21,6 +21,9 @@ OPTIONS = [
         "cache": "PARALLEL_COMMUNICATOR_ENABLE_MPI4PY",
         "kind": "bool",
     },
+    {"name": "gloo", "cache": "PARALLEL_COMMUNICATOR_ENABLE_GLOO", "kind": "bool"},
+    {"name": "nccl", "cache": "PARALLEL_COMMUNICATOR_ENABLE_NCCL", "kind": "bool"},
+    {"name": "rccl", "cache": "PARALLEL_COMMUNICATOR_ENABLE_RCCL", "kind": "bool"},
     {
         "name": "cache-backend",
         "cache": "PARALLEL_COMMUNICATOR_CACHE_BACKEND",

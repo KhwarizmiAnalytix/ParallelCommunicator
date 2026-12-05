@@ -32,8 +32,8 @@ jobs:
       - name: Bazel setup helper tests
         run: python -m unittest discover -s Testing/Bazel -p "test_*.py" -v
 
-  configure:
-    name: Configure / ${{ matrix.os }}
+  build-test:
+    name: Build+test / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -50,5 +50,18 @@ jobs:
       - name: Install Ninja
         if: runner.os == 'macOS'
         run: brew install ninja cmake
-      - name: Configure
-        run: python3 Scripts/setup.py config --compiler=default --source-dir . --build-dir build --generator Ninja --build-type=Debug --testing=ON --mpi=OFF
+      - name: Configure, build, and test
+        run: python3 Scripts/setup.py config.build.test --compiler=default --source-dir . --build-dir build --generator Ninja --build-type=Debug --testing=ON --mpi=OFF
+
+  gloo:
+    name: Gloo / ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
+      - name: Configure, build, and test with Gloo
+        run: python3 Scripts/setup.py config.build.test.gloo --compiler=default --source-dir . --build-dir build_gloo --generator Ninja --build-type=Debug --testing=ON --mpi=OFF

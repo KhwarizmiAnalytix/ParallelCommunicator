@@ -17,14 +17,59 @@ cc_test(
 )
 
 cc_test(
-    name = "TestThreadedTaskQueue",
+    name = "TestUnsignedIntScalarTag",
     size = "small",
     srcs = [
-        "TestThreadedTaskQueue.cxx",
-        "TestThreadedTaskQueue_main.cc",
+        "TestUnsignedIntScalarTag.cxx",
+        "TestUnsignedIntScalarTag_main.cc",
     ],
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines(),
     linkopts = parallel_communicator_linkopts(),
     deps = ["//:ParallelCore"],
+)
+
+# Local-backend conformance. MPI, Gloo, NCCL, and RCCL conformance run
+# under CMake: those backends need mpiexec, a fetched Gloo, or a GPU SDK
+# that this Bazel graph does not wire up. The defines
+# parallel_communicator_enable_gloo, _nccl, and _rccl are reserved.
+cc_test(
+    name = "TestCommunicatorConformance",
+    size = "small",
+    srcs = [
+        "CommunicatorConformance.cxx",
+        "CommunicatorConformance.h",
+        "TestCommunicatorConformance.cxx",
+        "TestCommunicatorConformance_main.cc",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    linkopts = parallel_communicator_linkopts(),
+    deps = ["//:ParallelApi"],
+)
+
+cc_test(
+    name = "TestStore",
+    size = "small",
+    srcs = [
+        "TestStore.cxx",
+        "TestStore_main.cc",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    linkopts = parallel_communicator_linkopts(),
+    deps = ["//:ParallelApi"],
+)
+
+cc_test(
+    name = "TestTracedCommunicator",
+    size = "small",
+    srcs = [
+        "TestTracedCommunicator.cxx",
+        "TestTracedCommunicator_main.cc",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    linkopts = parallel_communicator_linkopts(),
+    deps = ["//:ParallelApi"],
 )

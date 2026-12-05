@@ -1,33 +1,27 @@
 # ParallelCommunicator
 
-ParallelCommunicator is a C++ library for exchanging values between separate processes. One process holds data; the others receive it, send a reply, or combine arrays. The payload is a scalar, a typed array, or a length-prefixed stream. It is not a shared-memory thread pool, and it does not move images, meshes, or volumes.
+ParallelCommunicator is a C++ library for distributed computation. Processes exchange scalars and typed arrays through one `communicator` interface. Backends cover a single process, MPI, Gloo TCP, NCCL (CUDA), and RCCL (HIP). It is not a shared-memory thread pool, and it does not move images, meshes, or volumes.
 
-The same controller API runs on three backends:
-
-| Backend | Class | When to use it |
+| Backend | Runtime | When to use it |
 | --- | --- | --- |
-| MPI | `mpi_controller` | Any number of ranks, launched with `mpiexec` |
-| TCP | `parallel_socket_controller` | Exactly two processes, no MPI |
-| Dummy | `parallel_dummy_controller` | One process, so the same call sites work with no launch |
+| Local | `local_runtime` | One process; same call sites as a multi-rank run |
+| MPI | `mpi_runtime` | Any number of ranks under `mpiexec` |
+| Gloo | `gloo_runtime` | Multi-process CPU mesh via a `store` (no mpiexec) |
+| NCCL | `nccl_runtime` | CUDA device buffers; needs CUDA and NCCL 2.18+ |
+| RCCL | `rccl_runtime` | HIP device buffers; needs HIP and RCCL |
 
-User code talks to a `parallel_multi_process_controller`. That object starts the ranks, runs a function on every rank or a different function per rank, and exposes a `parallel_communicator` for the actual messages. Remote callbacks go through a second, internal communicator so they do not collide with user tags.
+New code should use the typed API under `include/parallel_communicator/`. A VTK-era controller stack remains only as the bridge under the MPI facade.
 
 ## What it is for
 
 Use it when work is already split across processes and those processes need to:
 
-- send or receive an array whose length both sides know
-- pack scalars, strings, and arrays whose size the receiver does not know, then send that buffer once
-- broadcast one rank's buffer to every other rank
-- gather per-rank arrays onto one rank, or all-gather them onto every rank
-- scatter one rank's buffer out to the others, including variable lengths (`GatherV`, `ScatterV`)
-- reduce arrays with min, max, sum, product, logical or bitwise and/or/xor, or a user operation
-- wait until every rank in the group has reached the same point (`Barrier`)
-- invoke a registered callback on another rank and pass it a byte argument (remote method invocation)
-- split the ranks into a subset and keep talking only inside that subset
-- run the same source with one process during development and with MPI or a socket pair in production
-
-In-process queues and shared-memory loops are a different problem. `parallel_threaded_task_queue` is an in-process leftover in this tree. New threaded work does not belong on the controller.
+- send or receive a typed buffer both sides size the same way
+- broadcast, reduce, gather, all-gather, scatter, reduce-scatter, or all-to-all
+- run non-blocking collectives through a `request` (`test`, `wait`, `wait_for`, `cancel` where supported)
+- split ranks with `split(color, key)` and keep talking inside the subgroup
+- rendezvous without mpiexec through a `store` (`local_store`, `tcp_store`)
+- develop on one process with `local_runtime` and switch backends without rewriting call sites
 
 ## Layout
 
@@ -35,12 +29,62 @@ Headers live in `include/`, implementations in `src/`, and tests in `Testing/`. 
 
 | Directory | Target | What it provides |
 | --- | --- | --- |
-| `include/core/`, `src/core/` | `ParallelCommunicator::ParallelCore` | Controller, communicator, stream, subgroups, socket pair, dummy backend, bounding box |
-| `include/mpi/`, `src/mpi/` | `ParallelCommunicator::ParallelMPI` | MPI controller and communicator, non-blocking requests, synchronized printing, event log. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON |
-| `include/system/`, `src/system/` | `ParallelCommunicator::ParallelSystem` | BSD sockets and directories used by the TCP backend |
-| `include/mpi4py/`, `src/mpi4py/` | `ParallelCommunicator::ParallelMPI4Py` | Convert an MPI communicator to and from mpi4py. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON |
-| `include/diy/`, `src/diy/` | `ParallelCommunicator::ParallelDIY` | Block-assignment and bounding-box helpers. Not a data-exchange path. Built when `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON |
+| `include/parallel_communicator/`, `src/parallel_communicator/` | `ParallelCommunicator::ParallelApi` | Typed API: `runtime`, `communicator`, `request`, `buffer_view`, `capabilities`, stores, local backend, traced decorator |
+| `include/parallel_communicator/mpi/`, `src/parallel_communicator/mpi/` | `ParallelCommunicator::ParallelApiMPI` | Typed adapter over the MPI bridge. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON |
+| `include/parallel_communicator/gloo/` | `ParallelCommunicator::ParallelApiGloo` | Gloo TCP backend. Built when `PARALLEL_COMMUNICATOR_ENABLE_GLOO` is ON |
+| `include/parallel_communicator/nccl/` | `ParallelCommunicator::ParallelApiNCCL` | NCCL backend for CUDA buffers. Built when `PARALLEL_COMMUNICATOR_ENABLE_NCCL` is ON |
+| `include/parallel_communicator/rccl/` | `ParallelCommunicator::ParallelApiRCCL` | RCCL backend for HIP buffers. Built when `PARALLEL_COMMUNICATOR_ENABLE_RCCL` is ON |
+| `include/system/`, `src/system/` | `ParallelCommunicator::ParallelSystem` | BSD sockets and directories used by `tcp_store` |
+| `include/core/`, `src/core/` | `ParallelCommunicator::ParallelCore` | VTK-era controllers kept for the MPI facade (dummy, streams, subgroups, bounding box) |
+| `include/mpi/`, `src/mpi/` | `ParallelCommunicator::ParallelMPI` | MPI controller and communicator. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON |
+| `include/mpi4py/`, `src/mpi4py/` | `ParallelCommunicator::ParallelMPI4Py` | mpi4py bridge. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON |
+| `include/diy/`, `src/diy/` | `ParallelCommunicator::ParallelDIY` | Block-assignment and bounding-box helpers. Built when `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON |
 | `include/common/` | all of the libraries | Export macro, `base_object`, scalar type tags, and byte swapping |
+
+## Typed API
+
+A `runtime` owns backend initialization (RAII). Its `world()` communicator
+exposes `rank()`, `size()`, typed `send` / `receive` / `isend` / `ireceive`,
+the collectives `broadcast`, `reduce`, `gather`, `all_gather`, `scatter`,
+`all_reduce`, `reduce_scatter`, `all_to_all` (each with a non-blocking
+`i`-variant returning a `request`), plus `barrier()` / `ibarrier()` and
+`split(color, key)`. Element types resolve at compile time. Operations
+outside a backend's `capabilities` fail with
+`status::UNSUPPORTED_OPERATION` instead of being emulated. On the MPI
+backend, counts above `INT_MAX` are rejected explicitly. A `store`
+(`local_store`, `tcp_store`) provides key-value rendezvous for backends
+that launch without mpiexec.
+
+```cpp
+#include "local_runtime.h"
+
+parallel_communicator::local_runtime runtime;
+parallel_communicator::communicator& comm = runtime.world();
+
+const double input  = 1.0;
+double       output = 0.0;
+comm.all_reduce(
+    parallel_communicator::buffer_view<const double>{&input, 1},
+    parallel_communicator::buffer_view<double>{&output, 1},
+    parallel_communicator::reduction::SUM);
+```
+
+With MPI enabled, `mpi_runtime::create(&argc, &argv)` (or `create_external`
+when another library owns `MPI_Init` / `MPI_Finalize`) yields the same
+communicator interface over the native MPI backend. Non-blocking operations
+return a `request` with `test()`, `wait()`, `wait_for(timeout)`, and
+`cancel()`.
+
+`gloo_runtime::create(store, rank, size, hostname)` builds a Gloo TCP mesh.
+`nccl_runtime::create(store, rank, size, device_id)` and
+`rccl_runtime::create` do the same for NCCL and RCCL. Those two accept
+only `memory_space::CUDA` and `memory_space::HIP` buffers. NCCL has no
+user-tag point-to-point, so `send` / `receive` on that backend return
+`status::UNSUPPORTED_OPERATION`. Logical and bitwise reductions are
+rejected there as well; sum, product, min, and max are native. Both need
+NCCL/RCCL 2.18 or newer for `split`. Gloo is fetched at configure time
+when it is not already installed. NCCL and RCCL stay off unless the CUDA
+or HIP SDK is on the machine.
 
 ## Build
 
@@ -57,10 +101,13 @@ python3 Scripts/setup_bazel.py build.test
 | --- | --- | --- |
 | `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `17`, `20`, or `23` |
 | `PARALLEL_COMMUNICATOR_ENABLE_TESTING` | `ON` | Register `Testing/Cxx` |
-| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `examples/monte_carlo` |
+| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `Benchmarks/` (Monte Carlo, ping-pong, all-reduce) |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
 | `PARALLEL_COMMUNICATOR_ENABLE_DIY` | `OFF` | Build `ParallelDIY` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` | `OFF` | Build `ParallelMPI4Py` |
+| `PARALLEL_COMMUNICATOR_ENABLE_GLOO` | `OFF` | Build the Gloo TCP backend. CMake 3.21+ fetches Gloo if it is not installed |
+| `PARALLEL_COMMUNICATOR_ENABLE_NCCL` | `OFF` | Build the NCCL backend. Requires CUDA and NCCL 2.18+ |
+| `PARALLEL_COMMUNICATOR_ENABLE_RCCL` | `OFF` | Build the RCCL backend. Requires HIP and RCCL |
 | `PARALLEL_COMMUNICATOR_ENABLE_SANITIZER` | `OFF` | Address, undefined, thread, memory, or leak |
 | `PARALLEL_COMMUNICATOR_ENABLE_COVERAGE` | `OFF` | Coverage instrumentation |
 | `PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY` | `OFF` | clang-tidy during the build |
@@ -75,18 +122,21 @@ python3 Scripts/setup_bazel.py build.test
 | `build_shared_libs` | false | Shared library output |
 | `parallel_communicator_enable_mpi` | false | Reserved for the MPI target |
 
-Everything lives in namespace `parallel_communicator`. Controllers and communicators are reference-counted `base_object`s created with `New()`.
+Everything lives in namespace `parallel_communicator`. Typed runtimes are RAII. The MPI bridge still uses reference-counted `base_object` controllers created with `New()`.
 
-## Control flow
+## Legacy MPI bridge
+
+The typed MPI backend wraps the older controller stack. Prefer `mpi_runtime`
+for new code. The notes below describe the bridge that still ships when
+`PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON.
 
 Every rank runs the same program. The controller decides which function body runs where.
 
-1. Construct the concrete controller and call `Initialize` on every rank. For MPI, pass the addresses of `argc` and `argv` so the MPI library can strip its own arguments. `Initialize` runs once per process. Controllers created afterwards pick up the existing ranks.
+1. Construct `mpi_controller` (or `parallel_dummy_controller` for one process) and call `Initialize` on every rank. For MPI, pass the addresses of `argc` and `argv` so the MPI library can strip its own arguments.
 2. Either set one function for every rank, or set one function per rank.
-3. Call `SingleMethodExecute` or `MultipleMethodExecute`. These return when every rank has finished its function. The socket controller does not launch functions; the two processes are already running. See [TCP pair](#tcp-pair).
+3. Call `SingleMethodExecute` or `MultipleMethodExecute`. These return when every rank has finished its function.
 4. Inside the function, call `GetCommunicator()` and send, receive, or run a collective. `GetLocalProcessId()` is this rank. `GetNumberOfProcesses()` is the size of the group.
-5. `GetGlobalController()` returns the controller for this process after launch. Prefer the pointer passed into the process function.
-6. Call `Finalize` on every rank that initialized MPI. Pass the external-finalization overload when this process did not call `MPI_Init`. The dummy and socket controllers' `Finalize` does nothing.
+5. Call `Finalize` on every rank that initialized MPI. Pass the external-finalization overload when this process did not call `MPI_Init`.
 
 ```cpp
 #include "mpi_controller.h"
@@ -155,7 +205,7 @@ else if (controller->GetLocalProcessId() == 1)
 
 Every rank that participates in a collective must call that collective. A rank that skips a `Broadcast`, `Gather`, `Reduce`, or `Barrier` while the others enter it will block them.
 
-All ranks must use the same `int64_t` width. Mixed `id_type` widths are not supported. The socket backend also cannot transfer a type whose size differs between the two machines, so a 32-bit process and a 64-bit process cannot exchange `long` when those sizes differ. The socket backend does swap endianness.
+All ranks must use the same `int64_t` width. Mixed `id_type` widths are not supported.
 
 ### Variable-length streams
 
@@ -241,7 +291,7 @@ controller->TriggerBreakRMIs();  // from rank 0, ends ProcessRMIs on the others
 
 `ProcessRMIs()` loops until a break arrives. `ProcessRMIs(reportErrors, dont_loop)` handles a single message when `dont_loop` is 1. Return values are `RMI_NO_ERROR`, `RMI_TAG_ERROR`, and `RMI_ARG_ERROR`. Errors are thrown only when `reportErrors` is true. `SetBreakFlag(1)` also makes the loop return.
 
-`TriggerRMIOnAllChildren` walks a binary tree rooted at rank 0 and is the path that works over both TCP and MPI. `BroadcastTriggerRMI` (the flag, and `BroadcastTriggerRMIOnAllChildren`) uses a broadcast instead. Every rank on one controller must use the same mode. Mixing send/receive triggers with broadcast triggers is invalid. The broadcast mode is the one to use for a large MPI job. The tree mode is the one the socket pair can run.
+`TriggerRMIOnAllChildren` walks a binary tree rooted at rank 0. `BroadcastTriggerRMI` (the flag, and `BroadcastTriggerRMIOnAllChildren`) uses a broadcast instead. Every rank on one controller must use the same mode. Mixing send/receive triggers with broadcast triggers is invalid. Prefer the broadcast mode for a large MPI job.
 
 RMI traffic uses the internal communicator. Application `Send` / `Receive` tags and RMI tags do not share a matching space, but application code still must stay out of tags 1–4 and 10–16.
 
@@ -282,40 +332,9 @@ if (controller->GetLocalProcessId() + 1 < controller->GetNumberOfProcesses())
 
 `mpi_utilities::print` prints from rank 0. `synchronized_print` prints from each rank in order. Both are collective: every rank in the controller must call them. `mpi_event_log` records MPI event timing. `mpi_controller::ErrorString` turns an MPI error code into a string that the caller frees.
 
-### TCP pair
+### One process (bridge)
 
-The socket controller connects exactly two processes. It does not start them, and `SingleMethodExecute`, `MultipleMethodExecute`, and `Finalize` are empty. Each process constructs its own controller, then one listens and the other connects.
-
-```cpp
-auto controller = std::shared_ptr<parallel_communicator::parallel_socket_controller>(
-    parallel_communicator::parallel_socket_controller::New(),
-    parallel_communicator::detail::release<parallel_communicator::parallel_socket_controller>);
-controller->Initialize();
-
-if (isServer)
-{
-    if (controller->WaitForConnection(/*port*/ 11111) != 1)
-    {
-        return 1;
-    }
-}
-else if (controller->ConnectTo("127.0.0.1", 11111) != 1)
-{
-    return 1;
-}
-
-// Send, Receive, collectives, and RMIs are usable here.
-
-controller->CloseConnection();
-```
-
-On both sides, `GetLocalProcessId()` returns 0 and the remote peer is process 1. Point-to-point calls name that peer as rank 1. Collectives and any code that treats rank 0 as the unique root will deadlock, because both sides believe they are the root. `CreateCompliantController()` returns a controller with one rank per process: the connecting process is rank 0 and the listening process is rank 1. Use that controller for collectives. The caller deletes it.
-
-While connecting, the two sides exchange endianness, the size of the id type, a version tag, and a hash of the communicator source. Both ends must be the same build. `GetSwapBytesInReceivedData()` reports whether later numeric receives are byte-swapped.
-
-### One process
-
-`parallel_dummy_controller` is the stand-in for a program that always accepts a controller but is running alone. `GetLocalProcessId()` is 0 and `GetNumberOfProcesses()` is 1. `SingleMethodExecute` calls the registered function directly. `MultipleMethodExecute` runs method 0. `Send` and `Receive` have no peer: they log a warning and return 0. A collective that only forwards to other ranks does nothing and returns success. `Reduce` and `AllReduce` on this single rank copy the send buffer into the receive buffer, so a reduction written for many ranks still produces a result when the program runs alone.
+`parallel_dummy_controller` is the stand-in for bridge code that always accepts a controller but is running alone. Prefer `local_runtime` for new typed call sites. On the dummy controller, `GetLocalProcessId()` is 0 and `GetNumberOfProcesses()` is 1. `SingleMethodExecute` calls the registered function directly. `Send` and `Receive` have no peer: they log a warning and return 0.
 
 ## Python
 
@@ -331,7 +350,7 @@ While connecting, the two sides exchange endianness, the size of the id type, a 
 
 ## Sockets and directories
 
-`ParallelSystem` is the filesystem and networking layer under the socket controller.
+`ParallelSystem` provides the BSD sockets used by `tcp_store` and a small directory helper.
 
 | Class | Role |
 | --- | --- |
@@ -339,16 +358,13 @@ While connecting, the two sides exchange endianness, the size of the id type, a 
 | `system_client_socket` | Connect to `host:port` |
 | `system_server_socket` | Listen and accept, returning a client socket |
 | `system_directory` | Open, list, create, delete, and rename directory entries |
-| `system_thread_messager` | Block one thread until another calls `SendWakeMessage` |
-
-`parallel_directory` and `parallel_system_tools` run the same filesystem queries and gather the results across ranks. `system_socket_collection` is present as a header and is not compiled into the module.
 
 ## What the API does not carry
 
 This tree was ported from VTK's process layer (`vtkMultiProcessController`, `vtkCommunicator`, `vtkMPIController`). VTK sends datasets, images, and field data. Those entry points are not part of this library.
 
 - `Send`, `Receive`, and `Gather` of dataset and image types are commented out in `include/core/parallel_communicator.h`. The live API is scalars, raw arrays, and `parallel_multi_process_stream`.
-- Dataset serialization and DIY ghost-cell exchange were not ported. Do not call the empty `diy_utilities::Save` / `Load` templates and expect a buffer.
+- Dataset serialization and DIY ghost-cell exchange were not ported. The corresponding `diy_utilities::Save` / `Load` templates and the commented data-object entry points were removed from the tree.
 - There is no parallel image filter, parallel reader, or parallel rendering.
 - `PartitionController(color, key)` and `CreateSubController` are the split operations that exist. Count-based partition helpers from later VTK are not in this tree.
 - The stream carries scalars, strings, and C arrays. It does not carry VTK data arrays.
@@ -363,9 +379,9 @@ Pack application data into a stream or a typed array.
 
 ## Monte Carlo
 
-`examples/monte_carlo.cxx` prices a European call. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples, discounts the call payoff, and keeps a sum and a sum of squares. `AllReduce` with `SUM_OP` adds those moments across ranks, and every rank divides by the total path count. Rank 0 prints the price next to the Black-Scholes closed form.
+`Benchmarks/monte_carlo.cxx` prices a European call on the typed API. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples and keeps Welford's stable sufficient statistics (count, mean, M2). The triples are gathered on rank 0 and merged with Chan's parallel-variance update — no sum-of-squares identity — and rank 0 prints the price next to the Black-Scholes closed form and the standard error.
 
-With the default build the program uses `parallel_dummy_controller`, so one process runs every path. Turn on MPI and the same function runs under `mpi_controller`: launch it with `mpiexec` and each rank prices its own block of paths.
+With the default build the program uses the local backend, so one process runs every path. Turn on MPI and the same source runs under `mpi_runtime`: launch it with `mpiexec` and each rank prices its own block of paths.
 
 ```sh
 python3 Scripts/setup.py config.build.test.examples
@@ -377,20 +393,44 @@ python3 Scripts/setup.py config.build.examples.mpi
 mpiexec -n 4 ./build_ninja_examples_mpi/bin/monte_carlo
 ```
 
+`Benchmarks/ping_pong.cxx` and `Benchmarks/all_reduce.cxx` compare direct MPI, the legacy controller, and the typed facade on latency and throughput (built with MPI and examples on; run with `mpiexec -n 2`).
+
+## Adapters (sibling libraries)
+
+`PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS` (default OFF) builds the adapter
+headers under `include/parallel_communicator/adapters/` and their tests.
+One direction only: the adapters include sibling headers, never the other
+way around, and nothing in the core depends on a sibling.
+
+| Adapter | Provides | How to point at the sibling |
+| --- | --- | --- |
+| `adapters/serialization_adapter.h` | `send_object` / `receive_object`: encode with the Serialization binary adapter, send an 8-byte length prefix then the payload via `send_bytes` | `-DPARALLEL_COMMUNICATOR_SERIALIZATION_ROOT=<Serialization repo>` (header-only) |
+| `adapters/memory_adapter.h` | `buffer_view_from(data_ptr)`: non-owning views of Memory allocations | install Memory and pass `-DCMAKE_PREFIX_PATH=<prefix>`; when Logging cannot be packaged, also set `-DPARALLEL_COMMUNICATOR_LOGGING_ROOT=<Logging repo>` and `-DPARALLEL_COMMUNICATOR_LOGGING_LIBRARY=<built libLogging>` |
+| LinearAlgebra distributed compute | `Testing/Cxx/TestLinearAlgebraAdapter.cxx`: per-shard `linalg::norm` + `all_reduce` = full-matrix Frobenius norm without assembling it | install LinearAlgebra (and resolvable Logging) and pass the prefixes through `-DCMAKE_PREFIX_PATH` |
+| `traced_communicator.h` (core, no sibling) | Decorator reporting every completed operation (blocking and, at request completion, non-blocking) to a `std::function` sink | always built; bind the sink to any logger |
+
+The `traced_communicator` sink is the trace-hook point for the Logging
+project: bind it to `Logging`'s logger when that library is linked.
+
 ## Tests
 
 | Test | What it checks |
 | --- | --- |
-| `Testing/Cxx/TestThreadedTaskQueue.cxx` | In-process task queue |
-| `Testing/Cxx/TestSocketCommunicator.cxx` | TCP controller, launched as two processes |
-| `Testing/Cxx/MPIController.cxx` | MPI controller, non-blocking send and receive |
-| `Testing/Cxx/ExerciseMultiProcessController.cxx` | Collectives and a custom reduction |
-| `Testing/Cxx/TestNonBlockingCommunication.cxx` | Non-blocking MPI |
-| `Testing/Cxx/TestProcess.cxx` | `parallel_process` |
-| `Testing/Cxx/PDirectory.cxx`, `PSystemTools.cxx` | Directory and filesystem helpers across ranks |
+| `Testing/Cxx/TestCommunicatorConformance.cxx` | Typed local communicator |
+| `Testing/Cxx/TestCommunicatorConformanceGloo.cxx` | Typed Gloo mesh (CMake, Gloo ON) |
+| `Testing/Cxx/TestCommunicatorConformanceMpi.cxx` | Typed MPI communicator (CMake, MPI ON) |
+| `Testing/Cxx/TestStore.cxx` | `local_store` and `tcp_store` |
+| `Testing/Cxx/TestTracedCommunicator.cxx` | Trace decorator |
 | `Testing/Cxx/TestDirectory.cxx` | Local directory API |
+| `Testing/Cxx/TestUnsignedIntScalarTag.cxx` | Legacy void-array unsigned-int tag |
+| `Testing/Cxx/MPIController.cxx` | MPI bridge controller (MPI ON) |
+| `Testing/Cxx/ExerciseMultiProcessController.cxx` | Bridge collectives (MPI ON) |
+| `Testing/Cxx/TestNonBlockingCommunication.cxx` | Non-blocking MPI bridge |
+| `Testing/Cxx/TestProcess.cxx` | `parallel_process` |
 | `Testing/Python/TestParallelNumpy.py` | mpi4py bridge, currently commented out |
 
 ## License
 
 VTK-derived sources in this tree are under the BSD-3-Clause terms in `LICENSE`. Keep that notice with any redistribution.
+
+The typed API under `include/parallel_communicator/` and `src/parallel_communicator/` is original work. Its design follows PyTorch's c10d layer (BSD-3-Clause) as a reference; no PyTorch code is copied. See `NOTICE` for provenance and the rule that applies if PyTorch code is ever copied in the future.

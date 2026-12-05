@@ -7,9 +7,13 @@ python3 Scripts/setup.py config.build.test
 python3 Scripts/setup_bazel.py build.test
 ```
 
-The default libraries do not need an external Core tree. MPI is off unless you
-pass `--mpi=ON`. DIY and mpi4py stay off unless their options are on, and those
-backends still need their own headers.
+The default libraries do not need an external Core tree. MPI, Gloo, NCCL,
+RCCL, DIY, and mpi4py stay off unless their options are on. Those backends
+still need their own headers or SDKs.
+
+```bash
+python3 Scripts/setup.py config.build.test.gloo --build-dir build_ninja_gloo
+```
 
 ## Before opening a PR
 
@@ -21,10 +25,17 @@ backends still need their own headers.
     -DPARALLEL_COMMUNICATOR_ENABLE_SANITIZER=ON -DPARALLEL_COMMUNICATOR_SANITIZER_TYPE=address
   cmake --build build-asan && ctest --test-dir build-asan --output-on-failure
   ```
-- Add or update a test under `Testing/Cxx/` for behavior changes.
+- Add or update a test under `Testing/Cxx/` for behavior changes. Register
+  CMake and Bazel when both apply.
 - Keep public CMake/Bazel option changes documented in `README.md`.
 
 ## Coverage locally
+
+```bash
+python3 Scripts/setup.py config.build.test.coverage --build-dir build_ninja_cov
+```
+
+Or with CMake directly:
 
 ```bash
 cmake -S . -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPARALLEL_COMMUNICATOR_ENABLE_COVERAGE=ON
@@ -35,16 +46,19 @@ lcov --remove coverage.info '*/ThirdParty/*' '*/Testing/*' '/usr/*' --ignore-err
 genhtml coverage.info --output-directory coverage_html
 ```
 
-CI runs the same steps (`.github/workflows/ci.yml`, `coverage` job) and uploads to Codecov.
+Coverage is a local check. CI does not upload reports to Codecov yet;
+`codecov.yml` is reserved for that wiring.
 
 ## CI
 
-Every PR runs: CMake build+test on Linux (gcc/clang × all backends), macOS, and Windows;
-Bazel build+test and installed-package checks for every backend with static/shared
-linkage; Linux/macOS Bazel Clang coverage; Clang ASan/UBSan; the coverage job above; and lintrunner
-(`.github/workflows/lint.yml`: CLANGFORMAT, CMAKE, CMAKEFORMAT, EDITORCONFIG,
-NEWLINE, CODESPELL on files changed against `main`). See
-`.github/workflows/ci.yml`.
+Every PR runs `.github/workflows/ci.yml`:
+
+- Setup-helper unit tests on Ubuntu, macOS, and Windows
+- Default CMake `config.build.test` (`--mpi=OFF`) on Ubuntu and macOS
+- Gloo CMake `config.build.test.gloo` on Ubuntu
+
+NCCL, RCCL, MPI, sanitizers, Bazel, and Codecov upload are not in CI yet;
+run those locally when the change needs them.
 
 ```bash
 pip install lintrunner lint-tool

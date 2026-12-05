@@ -3,8 +3,6 @@
 #include "bounding_box.h"
 #include "exception.h"
 #include "parallel_multi_process_controller.h"
-//#include "xml_data_object_writer.h"
-//#include "xml_unstructured_grid_reader.h"
 
 #if PARALLEL_COMMUNICATOR_ENABLE_MPI
 #include "mpi_handles.h"
@@ -97,66 +95,6 @@ void diy_utilities::AllReduce(diy::mpi::communicator& comm, bounding_box& bbox)
         bbox.SetMaxPoint(&global_maxpoint[0]);
     }
 }
-/*
-//----------------------------------------------------------------------------
-void diy_utilities::Save(diy::BinaryBuffer& bb, data_set* p)
-{
-    if (p)
-    {
-        diy::save(bb, p->GetDataObjectType());
-        auto writer = xml_data_object_writer::NewWriter(p->GetDataObjectType());
-        if (writer)
-        {
-            writer->WriteToOutputStringOn();
-            writer->SetCompressorTypeToLZ4();
-            writer->SetEncodeAppendedData(false);
-            writer->SetInputDataObject(p);
-            writer->Write();
-            diy::save(bb, writer->GetOutputString());
-            writer->Delete();
-        }
-        else
-        {
-            MACRO_LOGF(
-                ERROR,
-                "Cannot serialize `%s` yet. Aborting for debugging purposes.",
-                p->GetClassName());
-            abort();
-        }
-    }
-    else
-    {
-        diy::save(
-            bb, static_cast<int>(-1));  // can't be SCALAR_VOID since SCALAR_VOID == DATA_POLY.
-    }
-}
-
-//----------------------------------------------------------------------------
-void diy_utilities::Load(diy::BinaryBuffer& bb, data_set*& p)
-{
-    p = nullptr;
-    int type;
-    diy::load(bb, type);
-    if (type == -1)
-    {
-        p = nullptr;
-    }
-    else
-    {
-        std::string data;
-        diy::load(bb, data);
-
-        assert(type == DATA_UNSTRUCTURED_GRID);
-        memory_new<xml_unstructured_grid_reader> reader;
-        reader->ReadFromInputStringOn();
-        reader->SetInputString(data);
-        reader->Update();
-
-        p = unstructured_grid::New();
-        p->ShallowCopy(reader->GetOutputDataObject(0));
-    }
-}
-*/
 //----------------------------------------------------------------------------
 diy::ContinuousBounds diy_utilities::Convert(const bounding_box& bbox)
 {
@@ -213,29 +151,4 @@ void diy_utilities::Broadcast(
         }
     }
 }
-/*
-//----------------------------------------------------------------------------
-std::vector<data_set*> diy_utilities::GetDataSets(data_object* input)
-{
-    std::vector<data_set*> datasets;
-    if (auto cd = composite_data_set::SafeDownCast(input))
-    {
-        auto iter = cd->NewIterator();
-        for (iter->InitTraversal(); !iter->IsDoneWithTraversal(); iter->GoToNextItem())
-        {
-            if (auto ds = data_set::SafeDownCast(iter->GetCurrentDataObject()))
-            {
-                datasets.push_back(ds);
-            }
-        }
-        iter->Delete();
-    }
-    else if (auto ds = data_set::SafeDownCast(input))
-    {
-        datasets.push_back(ds);
-    }
-
-    return datasets;
-}
-*/
 }  // namespace parallel_communicator

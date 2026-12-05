@@ -43,9 +43,9 @@ extern "C" void mpi_communicator_mpi_error_handler(MPI_Comm* comm, int* errorcod
     int  len;
     MPI_Error_string(*errorcode, ErrorMessage, &len);
     MACRO_LOG_WARNING(
-        "MPI had an error" << endl
-                           << "------------------------------------------------" << endl
-                           << ErrorMessage << endl
+        "MPI had an error" << std::endl
+                           << "------------------------------------------------" << std::endl
+                           << ErrorMessage << std::endl
                            << "------------------------------------------------");
     MPI_Abort(*comm, *errorcode);
 }

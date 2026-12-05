@@ -8,7 +8,7 @@ alwaysApply: true
 
 Class names, file names, and function names must be `snake_case`.
 
-- Class `parallel_socket_controller` goes in `parallel_socket_controller.h` and `parallel_socket_controller.cxx`.
+- Class `local_communicator` goes in `local_communicator.h` and `local_communicator.cxx`.
 - A function is `get_local_process_id`, not `GetLocalProcessId` or `getLocalProcessId`.
 - Namespaces are `snake_case`. Data members are `snake_case_`.
 

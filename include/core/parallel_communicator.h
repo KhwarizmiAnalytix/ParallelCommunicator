@@ -151,7 +151,7 @@ public:
     }
     int Send(const unsigned int* data, int64_t length, int remoteHandle, int tag)
     {
-        return this->SendVoidArray(data, length, SCALAR_INT, remoteHandle, tag);
+        return this->SendVoidArray(data, length, SCALAR_UNSIGNED_INT, remoteHandle, tag);
     }
     int Send(const short* data, int64_t length, int remoteHandle, int tag)
     {
@@ -242,7 +242,7 @@ public:
     }
     int Receive(unsigned int* data, int64_t maxlength, int remoteHandle, int tag)
     {
-        return this->ReceiveVoidArray(data, maxlength, SCALAR_INT, remoteHandle, tag);
+        return this->ReceiveVoidArray(data, maxlength, SCALAR_UNSIGNED_INT, remoteHandle, tag);
     }
     int Receive(short* data, int64_t maxlength, int remoteHandle, int tag)
     {

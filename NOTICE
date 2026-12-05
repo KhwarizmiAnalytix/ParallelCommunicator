@@ -1,0 +1,57 @@
+ParallelCommunicator — third-party notices and design provenance
+================================================================
+
+VTK-derived sources
+-------------------
+The legacy controllers, communicators, stream, socket, and system classes
+under include/core/, include/mpi/, include/system/, include/diy/,
+include/mpi4py/, include/common/, and their src/ counterparts are derived
+from the Visualization Toolkit (VTK) and remain under the BSD-3-Clause
+terms in LICENSE.
+
+    Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen.
+
+Typed communication API (PyTorch c10d as design reference)
+----------------------------------------------------------
+The typed communication API under include/parallel_communicator/ and
+src/parallel_communicator/ — runtime, communicator, request, buffer_view,
+capabilities, status, types, the local backend, and the MPI adapter — is
+original work authored for this project.
+
+Its shape — rank()/size(), collectives returning request handles,
+split(color, key) for subgroups, an explicit capabilities contract with
+structured failure instead of emulation, and RAII backend ownership —
+follows the design of PyTorch's distributed communication layer
+(torch.distributed / c10d, https://github.com/pytorch/pytorch), which was
+used as a reading reference only. No PyTorch source code was copied or
+adapted into this tree, so no PyTorch copyright notice is required on
+these files.
+
+PyTorch is licensed under the BSD-3-Clause license
+(https://github.com/pytorch/pytorch/blob/main/LICENSE). If code is ever
+copied or adapted from PyTorch in the future, the PyTorch copyright notice
+and license text must be retained alongside the copied portion, and this
+file must be updated to record it.
+
+Gloo, NCCL, and RCCL backends
+-----------------------------
+The wrappers under include/parallel_communicator/gloo/, nccl/, and rccl/
+(and the matching sources) are original work. They call the public C or
+C++ APIs of those libraries; they do not copy Gloo, NCCL, RCCL, CUDA, or
+HIP source, and they do not copy PyTorch's ProcessGroupGloo,
+ProcessGroupNCCL, or ProcessGroupRCCL.
+
+Gloo is BSD-licensed (https://github.com/facebookincubator/gloo). NCCL is
+distributed under its own license by NVIDIA. RCCL is distributed under
+its own license with ROCm. Linking those libraries subjects the combined
+binary to those licenses. CUDA and HIP headers are used only by the
+translation units that implement the matching backend.
+
+Sibling-library adapters
+------------------------
+The headers under include/parallel_communicator/adapters/ are original work
+authored for this project. They compile against the public headers of the
+sibling KhwarizmiAnalytix projects when the user opts in: Serialization
+(MIT license) and Memory (GPL-3.0-or-later OR Commercial). Those projects'
+licenses apply to their own code; using the adapters requires accepting the
+corresponding sibling license.

@@ -60,6 +60,20 @@
 #elif defined(PARALLEL_COMMUNICATOR_LIBRARY_MPI4PY) &&                                             \
     defined(PARALLEL_COMMUNICATOR_BUILDING_MPI4PY)
 #define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
+#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_API) && defined(PARALLEL_COMMUNICATOR_BUILDING_API)
+#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
+#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_API_MPI) &&                                            \
+    defined(PARALLEL_COMMUNICATOR_BUILDING_API_MPI)
+#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
+#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_API_GLOO) &&                                           \
+    defined(PARALLEL_COMMUNICATOR_BUILDING_API_GLOO)
+#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
+#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_API_NCCL) &&                                           \
+    defined(PARALLEL_COMMUNICATOR_BUILDING_API_NCCL)
+#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
+#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_API_RCCL) &&                                           \
+    defined(PARALLEL_COMMUNICATOR_BUILDING_API_RCCL)
+#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
 #else
 #define PARALLEL_COMMUNICATOR_API __declspec(dllimport)
 #endif

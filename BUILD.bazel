@@ -10,6 +10,7 @@ _INCLUDES = [
     "include/mpi",
     "include/diy",
     "include/mpi4py",
+    "include/parallel_communicator",
 ]
 
 _EXPORTS = select({
@@ -32,12 +33,14 @@ _BUILDING_DIY = select({
     "//conditions:default": [],
 })
 
+_BUILDING_API = select({
+    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_API"],
+    "//conditions:default": [],
+})
+
 cc_library(
     name = "ParallelSystem",
-    srcs = glob(
-        ["src/system/*.cxx"],
-        exclude = ["src/system/system_socket_collection.cxx"],
-    ) + ["src/common/base_object.cxx"],
+    srcs = glob(["src/system/*.cxx"]) + ["src/common/base_object.cxx"],
     hdrs = glob(["include/system/*.h"]) + glob(["include/common/*.h"]),
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines() + _EXPORTS,
@@ -50,13 +53,12 @@ cc_library(
     local_defines = _BUILDING_SYSTEM,
 )
 
+# ParallelCore keeps the VTK-era controller stack for the MPI facade.
+# Socket-pair and directory helpers were removed from the tree.
 cc_library(
     name = "ParallelCore",
     srcs = glob(["src/core/*.cxx"]),
-    hdrs = glob([
-        "include/core/*.h",
-        "include/core/*.hxx",
-    ]) + ["include/common/parallel_communicator_export.h"],
+    hdrs = glob(["include/core/*.h"]) + ["include/common/parallel_communicator_export.h"],
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines() + _EXPORTS,
     includes = _INCLUDES,
@@ -69,10 +71,19 @@ cc_library(
     deps = [":ParallelSystem"],
 )
 
+# DIY needs the external DIY2 headers, so the target stays empty unless
+# --define=parallel_communicator_enable_diy=true is passed, mirroring the
+# PARALLEL_COMMUNICATOR_ENABLE_DIY CMake option.
 cc_library(
     name = "ParallelDIY",
-    srcs = glob(["src/diy/*.cxx"]),
-    hdrs = glob(["include/diy/*.h"]) + [
+    srcs = select({
+        "//bazel:enable_diy": glob(["src/diy/*.cxx"]),
+        "//conditions:default": [],
+    }),
+    hdrs = select({
+        "//bazel:enable_diy": glob(["include/diy/*.h"]),
+        "//conditions:default": [],
+    }) + [
         "include/common/parallel_communicator_export.h",
     ],
     copts = parallel_communicator_copts(),
@@ -86,9 +97,33 @@ cc_library(
     deps = [":ParallelCore"],
 )
 
+# Typed communication API: backend-independent core plus the local
+# single-process backend. The MPI facade target is not wired into Bazel
+# yet; MPI builds remain a CMake path for now.
+cc_library(
+    name = "ParallelApi",
+    srcs = glob(["src/parallel_communicator/*.cxx"]),
+    hdrs = glob(["include/parallel_communicator/*.h"]) + [
+        "include/common/parallel_communicator_export.h",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines() + _EXPORTS,
+    includes = _INCLUDES,
+    linkopts = parallel_communicator_linkopts(),
+    linkstatic = select({
+        "//bazel:shared_libs": False,
+        "//conditions:default": True,
+    }),
+    local_defines = _BUILDING_API,
+    # Stages the common headers (macros.h, export macro) for dependents,
+    # the same role _pc_common_includes plays for CMake modules.
+    deps = [":ParallelSystem"],
+)
+
 cc_library(
     name = "ParallelCommunicator",
     deps = [
+        ":ParallelApi",
         ":ParallelCore",
         ":ParallelSystem",
     ],
@@ -96,6 +131,6 @@ cc_library(
 
 cc_binary(
     name = "monte_carlo",
-    srcs = ["examples/monte_carlo.cxx"],
-    deps = [":ParallelCore"],
+    srcs = ["Benchmarks/monte_carlo.cxx"],
+    deps = [":ParallelApi"],
 )

@@ -1,3 +1,0 @@
-#ifndef parallel_socket_communicator_hash
- #define parallel_socket_communicator_hash "cfef132771326d99d430db5a371182b0"
-#endif

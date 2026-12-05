@@ -12,7 +12,6 @@
 
 // clang-format off
 #include <diy/mpi.hpp>
-#include <diy/serialization.hpp>
 #include <diy/types.hpp>
 // clang-format on
 
@@ -42,17 +41,6 @@ public:
      */
     static diy::mpi::communicator GetCommunicator(parallel_multi_process_controller* controller);
 
-    //@{
-    /**
-     * Load/Save a data_set in a diy::BinaryBuffer.
-     */
-    template <typename T>
-    static void Save(diy::BinaryBuffer&, T*) {};
-
-    template <typename T>
-    static void Load(diy::BinaryBuffer&, T*&) {};
-    //@}
-
     /**
      * Reduce bounding box.
      */
@@ -80,19 +68,8 @@ public:
      */
     static void Broadcast(
         diy::mpi::communicator& comm, std::vector<bounding_box>& boxes, int source);
-
-    //@}
 };
 }  // namespace parallel_communicator
-// namespace diy
-//{
-// template <template T>
-// struct Serialization
-//{
-//    static void save(BinaryBuffer& bb, T* const& p) { diy_utilities::Save(bb, p); }
-//    static void load(BinaryBuffer& bb, T*& p) { diy_utilities::Load(bb, p); }
-//};
-//}  // namespace diy
 
 namespace parallel_communicator
 {

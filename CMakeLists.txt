@@ -63,6 +63,27 @@ option(PARALLEL_COMMUNICATOR_ENABLE_DIY
 option(PARALLEL_COMMUNICATOR_ENABLE_MPI4PY
        "Build the mpi4py communicator bridge" OFF
 )
+option(PARALLEL_COMMUNICATOR_ENABLE_GLOO
+       "Build the Gloo TCP backend (fetches Gloo when it is not installed)" OFF
+)
+option(PARALLEL_COMMUNICATOR_ENABLE_NCCL
+       "Build the NCCL backend (requires CUDA and NCCL 2.18+)" OFF
+)
+option(PARALLEL_COMMUNICATOR_ENABLE_RCCL
+       "Build the RCCL backend (requires HIP and RCCL with ncclCommSplit)" OFF
+)
+option(PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS
+       "Build sibling-library adapter headers and their tests" OFF
+)
+set(PARALLEL_COMMUNICATOR_SERIALIZATION_ROOT ""
+    CACHE PATH "Serialization repository root (send_object adapter)"
+)
+set(PARALLEL_COMMUNICATOR_LOGGING_ROOT ""
+    CACHE PATH "Logging repository root (required by Memory's public headers)"
+)
+set(PARALLEL_COMMUNICATOR_LOGGING_LIBRARY ""
+    CACHE FILEPATH "Built Logging shared library (for the Memory adapter)"
+)
 
 option(PARALLEL_COMMUNICATOR_ENABLE_ICECC
        "Use Icecream (icecc) distributed compiler for ParallelCommunicator" OFF
@@ -159,7 +180,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(ParallelCommunicatorOptions)
 include("${CMAKE_CURRENT_SOURCE_DIR}/Cmake/socket_features.cmake")
-include(hash_source)
 
 find_package(Threads REQUIRED)
 
@@ -199,7 +219,6 @@ set(_system_sources
     src/system/system_directory.cxx
     src/system/system_server_socket.cxx
     src/system/system_socket.cxx
-    src/system/system_thread_messager.cxx
 )
 set(_system_defines)
 if(HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
@@ -226,27 +245,20 @@ if(HAVE_LIBSOCKET)
   target_link_libraries(ParallelSystem PUBLIC socket)
 endif()
 
-parallel_communicator_hash_source(
-  INPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/core/parallel_socket_communicator.cxx"
-  NAME "parallel_socket_communicator_hash" HEADER_OUTPUT _socket_hash_header
-)
-
+# ParallelCore still holds the VTK-era controller stack used by the MPI
+# facade. Socket-pair, directory helpers, and the in-process task queue
+# were removed; they are not part of the typed distribution API.
 set(_core_sources
     src/core/bounding_box.cxx
     src/core/parallel_communicator.cxx
-    src/core/parallel_directory.cxx
     src/core/parallel_dummy_communicator.cxx
     src/core/parallel_dummy_controller.cxx
     src/core/parallel_multi_process_controller.cxx
     src/core/parallel_multi_process_stream.cxx
     src/core/parallel_process.cxx
     src/core/parallel_process_group.cxx
-    src/core/parallel_socket_communicator.cxx
-    src/core/parallel_socket_controller.cxx
     src/core/parallel_sub_communicator.cxx
     src/core/parallel_sub_group.cxx
-    src/core/parallel_system_tools.cxx
-    ${_socket_hash_header}
 )
 parallel_communicator_add_module(
   ParallelCore
@@ -255,11 +267,29 @@ parallel_communicator_add_module(
   DEPS
   ParallelCommunicator::ParallelSystem
 )
-target_include_directories(
-  ParallelCore BEFORE PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+
+# Typed communication API (facade) next to the legacy controllers. The core
+# of the facade is backend-independent and carries no legacy dependency;
+# the MPI adapter below bridges to the legacy MPI communicator.
+parallel_communicator_add_module(
+  ParallelApi
+  SOURCES
+  src/parallel_communicator/local_communicator.cxx
+  src/parallel_communicator/local_store.cxx
+  src/parallel_communicator/request.cxx
+  src/parallel_communicator/status.cxx
+  src/parallel_communicator/tcp_store.cxx
+  src/parallel_communicator/traced_communicator.cxx
+  src/parallel_communicator/types.cxx
+  DEPS
+  ParallelCommunicator::ParallelSystem
+  Threads::Threads
+  INCLUDES
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/parallel_communicator>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/parallel_communicator>
 )
 
-set(_installed_modules ParallelSystem ParallelCore)
+set(_installed_modules ParallelSystem ParallelCore ParallelApi)
 
 if(PARALLEL_COMMUNICATOR_ENABLE_DIY)
   parallel_communicator_add_module(
@@ -279,13 +309,26 @@ endif()
 
 if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
   find_package(MPI REQUIRED)
+  # mpi_event_log needs the MPE profiling headers, which ship with MPICH
+  # but not with Open MPI. Compile it only when mpe.h is available.
+  find_path(
+    PARALLEL_COMMUNICATOR_MPE_INCLUDE_DIR mpe.h
+    HINTS ${MPI_CXX_INCLUDE_DIRS} ${MPI_CXX_INCLUDE_PATH}
+  )
+  set(_mpi_sources
+      src/mpi/mpi_communicator.cxx
+      src/mpi/mpi_controller.cxx
+      src/mpi/mpi_utilities.cxx
+  )
+  if(PARALLEL_COMMUNICATOR_MPE_INCLUDE_DIR)
+    list(APPEND _mpi_sources src/mpi/mpi_event_log.cxx)
+  else()
+    message(STATUS "mpe.h not found; mpi_event_log is not compiled")
+  endif()
   parallel_communicator_add_module(
     ParallelMPI
     SOURCES
-    src/mpi/mpi_communicator.cxx
-    src/mpi/mpi_controller.cxx
-    src/mpi/mpi_event_log.cxx
-    src/mpi/mpi_utilities.cxx
+    ${_mpi_sources}
     DEPS
     ParallelCommunicator::ParallelCore
     MPI::MPI_CXX
@@ -293,7 +336,150 @@ if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mpi>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/mpi>
   )
+  if(PARALLEL_COMMUNICATOR_MPE_INCLUDE_DIR)
+    target_include_directories(
+      ParallelMPI PRIVATE ${PARALLEL_COMMUNICATOR_MPE_INCLUDE_DIR}
+    )
+  endif()
   list(APPEND _installed_modules ParallelMPI)
+
+  parallel_communicator_add_module(
+    ParallelApiMPI
+    SOURCES
+    src/parallel_communicator/mpi/mpi_facade_communicator.cxx
+    src/parallel_communicator/mpi/mpi_runtime.cxx
+    DEPS
+    ParallelCommunicator::ParallelApi
+    ParallelCommunicator::ParallelMPI
+  )
+  list(APPEND _installed_modules ParallelApiMPI)
+endif()
+
+# Gloo is fetched and built as a private dependency. Its own options use
+# short cache names (USE_CUDA, BUILD_TEST); set them before FetchContent so
+# the embedded build stays CPU/TCP-only and does not clobber a later NCCL
+# build of this project. Gloo's CMake requires 3.21.
+if(PARALLEL_COMMUNICATOR_ENABLE_GLOO)
+  if(CMAKE_VERSION VERSION_LESS 3.21)
+    message(FATAL_ERROR "PARALLEL_COMMUNICATOR_ENABLE_GLOO requires CMake 3.21 or newer")
+  endif()
+  include(FetchContent)
+  # Gloo's TCP transport is epoll-only. The libuv transport is the one that
+  # runs on macOS. Build libuv in-tree so Gloo finds the uv_a target.
+  set(LIBUV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(LIBUV_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(
+    libuv
+    GIT_REPOSITORY https://github.com/libuv/libuv.git
+    GIT_TAG v1.49.2
+  )
+  FetchContent_MakeAvailable(libuv)
+  if(TARGET uv_a)
+    get_target_property(_libuv_includes uv_a INTERFACE_INCLUDE_DIRECTORIES)
+    if(_libuv_includes STREQUAL "_libuv_includes-NOTFOUND")
+      set_target_properties(
+        uv_a PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${libuv_SOURCE_DIR}/include"
+      )
+    endif()
+  endif()
+  set(BUILD_TEST OFF CACHE BOOL "" FORCE)
+  set(BUILD_BENCHMARK OFF CACHE BOOL "" FORCE)
+  set(USE_REDIS OFF CACHE BOOL "" FORCE)
+  set(USE_IBVERBS OFF CACHE BOOL "" FORCE)
+  set(USE_NCCL OFF CACHE BOOL "" FORCE)
+  set(USE_RCCL OFF CACHE BOOL "" FORCE)
+  set(USE_LIBUV ON CACHE BOOL "" FORCE)
+  set(USE_CUDA OFF CACHE BOOL "" FORCE)
+  set(USE_ROCM OFF CACHE BOOL "" FORCE)
+  set(USE_MPI OFF CACHE BOOL "" FORCE)
+  set(GLOO_INSTALL OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(
+    gloo
+    GIT_REPOSITORY https://github.com/facebookincubator/gloo.git
+    GIT_TAG 7cca26113b63f6aa14b6ce054b77af44f9152212
+  )
+  FetchContent_MakeAvailable(gloo)
+  parallel_communicator_add_module(
+    ParallelApiGloo
+    SOURCES
+    src/parallel_communicator/gloo/gloo_runtime.cxx
+    DEPS
+    ParallelCommunicator::ParallelApi
+  )
+  target_link_libraries(ParallelApiGloo PRIVATE gloo)
+  # The installed export must name every in-tree target ParallelApiGloo links.
+  install(
+    TARGETS gloo
+    EXPORT ParallelCommunicatorTargets
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  )
+  target_include_directories(
+    ParallelApiGloo PRIVATE ${gloo_SOURCE_DIR} ${gloo_BINARY_DIR} ${gloo_BINARY_DIR}/gloo
+  )
+  list(APPEND _installed_modules ParallelApiGloo)
+endif()
+
+if(PARALLEL_COMMUNICATOR_ENABLE_NCCL)
+  enable_language(CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  find_path(PARALLEL_COMMUNICATOR_NCCL_INCLUDE_DIR nccl.h)
+  find_library(PARALLEL_COMMUNICATOR_NCCL_LIBRARY nccl)
+  if(NOT PARALLEL_COMMUNICATOR_NCCL_INCLUDE_DIR OR NOT PARALLEL_COMMUNICATOR_NCCL_LIBRARY)
+    message(FATAL_ERROR "NCCL headers and library were not found")
+  endif()
+  parallel_communicator_add_module(
+    ParallelApiNCCL
+    SOURCES
+    src/parallel_communicator/nccl/nccl_runtime.cu
+    DEPS
+    ParallelCommunicator::ParallelApi
+    CUDA::cudart
+  )
+  target_include_directories(
+    ParallelApiNCCL PRIVATE ${PARALLEL_COMMUNICATOR_NCCL_INCLUDE_DIR}
+                            ${CMAKE_CURRENT_SOURCE_DIR}/src/parallel_communicator
+  )
+  target_link_libraries(ParallelApiNCCL PRIVATE ${PARALLEL_COMMUNICATOR_NCCL_LIBRARY})
+  set_target_properties(
+    ParallelApiNCCL PROPERTIES CUDA_STANDARD "${PARALLEL_COMMUNICATOR_CXX_STANDARD}"
+                               CUDA_STANDARD_REQUIRED ON
+  )
+  list(APPEND _installed_modules ParallelApiNCCL)
+endif()
+
+if(PARALLEL_COMMUNICATOR_ENABLE_RCCL)
+  enable_language(HIP)
+  find_path(
+    PARALLEL_COMMUNICATOR_RCCL_INCLUDE_DIR
+    NAMES rccl/rccl.h rccl.h
+    HINTS /opt/rocm/include
+  )
+  find_library(
+    PARALLEL_COMMUNICATOR_RCCL_LIBRARY
+    NAMES rccl
+    HINTS /opt/rocm/lib
+  )
+  if(NOT PARALLEL_COMMUNICATOR_RCCL_INCLUDE_DIR OR NOT PARALLEL_COMMUNICATOR_RCCL_LIBRARY)
+    message(FATAL_ERROR "RCCL headers and library were not found")
+  endif()
+  set_source_files_properties(
+    src/parallel_communicator/rccl/rccl_runtime.hip PROPERTIES LANGUAGE HIP
+  )
+  parallel_communicator_add_module(
+    ParallelApiRCCL
+    SOURCES
+    src/parallel_communicator/rccl/rccl_runtime.hip
+    DEPS
+    ParallelCommunicator::ParallelApi
+  )
+  target_include_directories(
+    ParallelApiRCCL PRIVATE ${PARALLEL_COMMUNICATOR_RCCL_INCLUDE_DIR}
+                            ${CMAKE_CURRENT_SOURCE_DIR}/src/parallel_communicator
+  )
+  target_link_libraries(ParallelApiRCCL PRIVATE ${PARALLEL_COMMUNICATOR_RCCL_LIBRARY})
+  list(APPEND _installed_modules ParallelApiRCCL)
 endif()
 
 if(PARALLEL_COMMUNICATOR_ENABLE_MPI4PY)
@@ -320,7 +506,28 @@ add_library(ParallelCommunicator::ParallelCommunicator ALIAS ParallelCommunicato
 target_link_libraries(
   ParallelCommunicator INTERFACE ParallelCommunicator::ParallelSystem
                                  ParallelCommunicator::ParallelCore
+                                 ParallelCommunicator::ParallelApi
 )
+if(TARGET ParallelCommunicator::ParallelApiMPI)
+  target_link_libraries(
+    ParallelCommunicator INTERFACE ParallelCommunicator::ParallelApiMPI
+  )
+endif()
+if(TARGET ParallelCommunicator::ParallelApiGloo)
+  target_link_libraries(
+    ParallelCommunicator INTERFACE ParallelCommunicator::ParallelApiGloo
+  )
+endif()
+if(TARGET ParallelCommunicator::ParallelApiNCCL)
+  target_link_libraries(
+    ParallelCommunicator INTERFACE ParallelCommunicator::ParallelApiNCCL
+  )
+endif()
+if(TARGET ParallelCommunicator::ParallelApiRCCL)
+  target_link_libraries(
+    ParallelCommunicator INTERFACE ParallelCommunicator::ParallelApiRCCL
+  )
+endif()
 if(TARGET ParallelCommunicator::ParallelDIY)
   target_link_libraries(
     ParallelCommunicator INTERFACE ParallelCommunicator::ParallelDIY
@@ -370,19 +577,7 @@ if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
 endif()
 
 if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES)
-  add_executable(monte_carlo examples/monte_carlo.cxx)
-  if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
-    target_compile_definitions(monte_carlo PRIVATE MONTE_CARLO_USE_MPI)
-    target_link_libraries(monte_carlo PRIVATE ParallelCommunicator::ParallelMPI)
-  else()
-    target_link_libraries(monte_carlo PRIVATE ParallelCommunicator::ParallelCore)
-  endif()
-  if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
-    add_test(NAME monte_carlo COMMAND monte_carlo)
-    set_tests_properties(
-      monte_carlo PROPERTIES TIMEOUT 60 LABELS "ParallelCommunicator"
-    )
-  endif()
+  add_subdirectory(Benchmarks)
 endif()
 
 message(STATUS "ParallelCommunicator configuration")
@@ -391,8 +586,13 @@ message("  Shared libraries    : ${BUILD_SHARED_LIBS}")
 message("  Testing             : ${PARALLEL_COMMUNICATOR_ENABLE_TESTING}")
 message("  Examples            : ${PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES}")
 message("  MPI                 : ${PARALLEL_COMMUNICATOR_ENABLE_MPI}")
+message("  API facade          : ON")
 message("  DIY                 : ${PARALLEL_COMMUNICATOR_ENABLE_DIY}")
 message("  MPI4Py              : ${PARALLEL_COMMUNICATOR_ENABLE_MPI4PY}")
+message("  Gloo                : ${PARALLEL_COMMUNICATOR_ENABLE_GLOO}")
+message("  NCCL                : ${PARALLEL_COMMUNICATOR_ENABLE_NCCL}")
+message("  RCCL                : ${PARALLEL_COMMUNICATOR_ENABLE_RCCL}")
+message("  Adapters            : ${PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS}")
 message("  Sanitizers          : ${PARALLEL_COMMUNICATOR_ENABLE_SANITIZER}")
 message("  Coverage            : ${PARALLEL_COMMUNICATOR_ENABLE_COVERAGE}")
 message("  Clang-tidy          : ${PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY}")
