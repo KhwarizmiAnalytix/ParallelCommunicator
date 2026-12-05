@@ -211,7 +211,6 @@ function(parallel_communicator_add_module module_name)
 endfunction()
 
 set(_system_sources
-    src/common/base_object.cxx
     src/system/system_client_socket.cxx
     src/system/system_directory.cxx
     src/system/system_server_socket.cxx

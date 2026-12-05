@@ -21,8 +21,6 @@
 #ifndef parallel_process_group_h
 #define parallel_process_group_h
 
-#include "base_object.h"
-#include "time_stamp.h"
 #include "parallel_macros.h"
 
 namespace parallel_communicator
@@ -34,12 +32,11 @@ class parallel_communicator;
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_CORE
 
-class PARALLEL_COMMUNICATOR_API parallel_process_group : public base_object
+class PARALLEL_COMMUNICATOR_API parallel_process_group
 {
 public:
-    MACRO_CORE_TYPE_BASE(parallel_process_group, base_object);
+    MACRO_OBJECT_LIFETIME(parallel_process_group);
     static parallel_process_group* New();
-    void Modified() override { time_.Modified(); }
     //@{
     /**
      * Initialize the group to the given controller or parallel_communicator.  The group
@@ -121,12 +118,11 @@ public:
 
 protected:
     parallel_process_group();
-    ~parallel_process_group();
+    virtual ~parallel_process_group();
 
     int*                   ProcessIds;
     int                    NumberOfProcessIds;
     parallel_communicator* Communicator;
-    time_stamp             time_;
 
 private:
     parallel_process_group(const parallel_process_group&) = delete;

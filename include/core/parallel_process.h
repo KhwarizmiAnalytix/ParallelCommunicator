@@ -25,8 +25,6 @@
 #ifndef parallel_process_h
 #define parallel_process_h
 
-#include "base_object.h"
-#include "time_stamp.h"
 #include "parallel_macros.h"
 
 namespace parallel_communicator
@@ -37,11 +35,11 @@ class parallel_multi_process_controller;
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_CORE
 
-class PARALLEL_COMMUNICATOR_API parallel_process : public base_object
+class PARALLEL_COMMUNICATOR_API parallel_process
 {
 public:
-    MACRO_CORE_TYPE_BASE(parallel_process, base_object);
-    void Modified() override { time_.Modified(); }
+    MACRO_OBJECT_LIFETIME(parallel_process);
+    virtual ~parallel_process() = default;
     /**
      * Entry point of the process.
      * This method is expected to update ReturnValue.
@@ -69,7 +67,6 @@ protected:
     parallel_process();
     parallel_multi_process_controller* Controller;
     int                                ReturnValue;
-    time_stamp                         time_;
 
 private:
     parallel_process(const parallel_process&) = delete;

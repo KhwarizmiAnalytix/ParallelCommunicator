@@ -10,7 +10,6 @@
 #define system_socket_h
 
 #include "macros.h"
-#include "base_object.h"
 
 namespace parallel_communicator
 {
@@ -19,10 +18,10 @@ namespace parallel_communicator
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_SYSTEM
 
-class PARALLEL_COMMUNICATOR_API system_socket : public base_object
+class PARALLEL_COMMUNICATOR_API system_socket
 {
 public:
-    MACRO_CORE_TYPE_BASE(system_socket, base_object);
+    MACRO_OBJECT_LIFETIME(system_socket);
 
     // ----- Status API ----
     /**
@@ -68,7 +67,7 @@ public:
 
 protected:
     system_socket();
-    ~system_socket();
+    virtual ~system_socket();
 
     int SocketDescriptor;
 

@@ -144,6 +144,25 @@
         }                                                                                          \
     }
 
+// Reference count, New()/Delete(), and the IsA() root for a class that does
+// not inherit another process type. delete this is safe when the destructor
+// is virtual.
+#define MACRO_OBJECT_LIFETIME(this_class)                                                          \
+    void Register(void*) { ++reference_count_; }                                                   \
+    void UnRegister(void*)                                                                         \
+    {                                                                                              \
+        if (--reference_count_ <= 0)                                                               \
+        {                                                                                          \
+            reference_count_ = 0;                                                                  \
+            delete this;                                                                           \
+        }                                                                                          \
+    }                                                                                              \
+    void Delete() { this->UnRegister(nullptr); }                                                   \
+    virtual const char* GetClassName() const { return #this_class; }                               \
+    virtual int         IsA(const char* name) { return std::strcmp(name, #this_class) == 0; }      \
+    void                Modified() {}                                                              \
+    int                 reference_count_ = 1
+
 #define MACRO_CORE_TYPE_BASE(this_class, super_class)                                              \
     using Superclass = super_class;                                                                \
     const char* GetClassName() const override                                                      \
@@ -154,7 +173,7 @@
     {                                                                                              \
         return std::strcmp(name, #this_class) == 0 || Superclass::IsA(name);                       \
     }                                                                                              \
-    static this_class* SafeDownCast(base_object* object)                                           \
+    static this_class* SafeDownCast(super_class* object)                                           \
     {                                                                                              \
         return object != nullptr && object->IsA(#this_class) ? static_cast<this_class*>(object)    \
                                                              : nullptr;                            \
@@ -170,8 +189,19 @@
 
 namespace parallel_communicator
 {
-using bool_type       = int;
-using windows_handle  = void*;
+using bool_type      = int;
+using windows_handle = void*;
+
+namespace detail
+{
+template <typename T> void release(T* object)
+{
+    if (object != nullptr)
+    {
+        object->Delete();
+    }
+}
+}  // namespace detail
 }  // namespace parallel_communicator
 
 #endif

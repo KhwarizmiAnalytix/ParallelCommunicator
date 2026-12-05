@@ -29,11 +29,6 @@ int mpi_event_log::LastEventId = 0;
 
 MACRO_CORE_STANDARD_NEW(mpi_event_log);
 
-void mpi_event_log::PrintSelf(std::ostream& os, int indent) const
-{
-    this->Superclass::PrintSelf(os, indent);
-}
-
 mpi_event_log::mpi_event_log()
 {
     this->Active = 0;

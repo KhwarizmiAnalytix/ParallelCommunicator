@@ -1,6 +1,5 @@
 #include "tcp_store.h"
 
-#include "base_object.h"
 #include "macros.h"
 #include "system_client_socket.h"
 #include "system_server_socket.h"

@@ -15,7 +15,6 @@
 #ifndef parallel_sub_group_h
 #define parallel_sub_group_h
 
-#include "base_object.h"
 #include "parallel_macros.h"
 
 namespace parallel_communicator
@@ -27,10 +26,10 @@ class parallel_communicator;
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_CORE
 
-class PARALLEL_COMMUNICATOR_API parallel_sub_group : public base_object
+class PARALLEL_COMMUNICATOR_API parallel_sub_group
 {
 public:
-    MACRO_CORE_TYPE_BASE(parallel_sub_group, base_object);
+    MACRO_OBJECT_LIFETIME(parallel_sub_group);
     static parallel_sub_group* New();
 
     // The wrapper gets confused here and falls down.
@@ -89,7 +88,7 @@ public:
 
 protected:
     parallel_sub_group();
-    ~parallel_sub_group();
+    virtual ~parallel_sub_group();
 
 private:
     int  computeFanInTargets();

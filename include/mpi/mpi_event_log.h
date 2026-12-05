@@ -33,7 +33,7 @@
 #ifndef mpi_event_log_h
 #define mpi_event_log_h
 
-#include "base_object.h"
+#include "macros.h"
 
 #define PARALLEL_COMMUNICATOR_LIBRARY_MPI
 #include "parallel_communicator_export.h"
@@ -42,10 +42,10 @@
 namespace parallel_communicator
 {
 
-class PARALLEL_COMMUNICATOR_API mpi_event_log : public base_object
+class PARALLEL_COMMUNICATOR_API mpi_event_log
 {
 public:
-    MACRO_CORE_TYPE(mpi_event_log, base_object);
+    MACRO_OBJECT_LIFETIME(mpi_event_log);
 
     /**
      * Construct a mpi_event_log with the following initial state:
@@ -84,11 +84,9 @@ public:
     void StopLogging();
     //@}
 
-    void PrintSelf(std::ostream& os, int indent) const override;
-
 protected:
     mpi_event_log();
-    ~mpi_event_log();
+    virtual ~mpi_event_log();
 
     static int LastEventId;
     int        Active;

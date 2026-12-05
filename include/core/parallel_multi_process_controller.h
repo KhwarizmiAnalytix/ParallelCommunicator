@@ -60,11 +60,10 @@ typedef void (*rmi_function)(
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_CORE
 
-class PARALLEL_COMMUNICATOR_API parallel_multi_process_controller : public base_object
+class PARALLEL_COMMUNICATOR_API parallel_multi_process_controller
 {
 public:
-    MACRO_CORE_TYPE_BASE(parallel_multi_process_controller, base_object);
-    void Modified() override { time_.Modified(); }
+    MACRO_OBJECT_LIFETIME(parallel_multi_process_controller);
 
     /**
      * This method is for setting up the processes.
@@ -1797,7 +1796,6 @@ private:
     void operator=(const parallel_multi_process_controller&)                    = delete;
 
     unsigned long RMICount;
-    time_stamp    time_;
     class internal;
     internal* Internal;
 };

@@ -34,7 +34,7 @@ _BUILDING_API = select({
 
 cc_library(
     name = "ParallelSystem",
-    srcs = glob(["src/system/*.cxx"]) + ["src/common/base_object.cxx"],
+    srcs = glob(["src/system/*.cxx"]),
     hdrs = glob(["include/system/*.h"]) + glob(["include/common/*.h"]),
     copts = parallel_communicator_copts(),
     defines = parallel_communicator_defines() + _EXPORTS,

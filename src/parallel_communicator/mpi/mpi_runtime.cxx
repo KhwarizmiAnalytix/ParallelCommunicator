@@ -1,6 +1,5 @@
 #include "mpi/mpi_runtime.h"
 
-#include "base_object.h"
 #include "mpi_controller.h"
 
 namespace parallel_communicator

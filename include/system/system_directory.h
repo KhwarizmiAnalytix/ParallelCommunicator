@@ -16,7 +16,6 @@
 #include <vector>
 
 #include "macros.h"
-#include "base_object.h"
 
 namespace parallel_communicator
 {
@@ -25,10 +24,10 @@ namespace parallel_communicator
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_SYSTEM
 
-class PARALLEL_COMMUNICATOR_API system_directory : public base_object
+class PARALLEL_COMMUNICATOR_API system_directory
 {
 public:
-    MACRO_CORE_TYPE_BASE(system_directory, base_object);
+    MACRO_OBJECT_LIFETIME(system_directory);
     /**
      * Open the specified directory and load the names of the files
      * in that directory. 0 is returned if the directory can not be
@@ -82,7 +81,7 @@ public:
     static int Rename(const char* oldname, const char* newname);
 
     system_directory();
-    ~system_directory();
+    virtual ~system_directory();
 
 protected:
     // delete the Files and Path ivars and set

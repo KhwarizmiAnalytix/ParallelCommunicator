@@ -2,7 +2,6 @@
 
 #include <mpi.h>
 
-#include "base_object.h"
 #include "macros.h"
 #include "mpi_communicator.h"
 #include "mpi_controller.h"

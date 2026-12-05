@@ -38,7 +38,7 @@ Headers live in `include/`, implementations in `src/`, and tests in `Testing/`. 
 | `include/core/`, `src/core/` | `ParallelCommunicator::ParallelCore` | VTK-era controllers kept for the MPI facade (dummy, streams, subgroups, bounding box) |
 | `include/mpi/`, `src/mpi/` | `ParallelCommunicator::ParallelMPI` | MPI controller and communicator. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON |
 | `include/mpi4py/`, `src/mpi4py/` | `ParallelCommunicator::ParallelMPI4Py` | mpi4py bridge. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON |
-| `include/common/` | all of the libraries | Export macro, `base_object`, scalar type tags, and byte swapping |
+| `include/common/` | all of the libraries | Export macro, scalar type tags, and byte swapping |
 
 ## Typed API
 
@@ -120,7 +120,7 @@ python3 Scripts/setup_bazel.py build.test
 | `build_shared_libs` | false | Shared library output |
 | `parallel_communicator_enable_mpi` | false | Reserved for the MPI target |
 
-Everything lives in namespace `parallel_communicator`. Typed runtimes are RAII. The MPI bridge still uses reference-counted `base_object` controllers created with `New()`.
+Everything lives in namespace `parallel_communicator`. Typed runtimes are RAII. The MPI bridge still creates controllers with `New()` and releases them with `Delete()`.
 
 ## Legacy MPI bridge
 
@@ -365,7 +365,7 @@ Pack application data into a stream or a typed array.
 
 `ParallelCore` links `ParallelSystem`. `ParallelMPI` also needs MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON. `ParallelMPI4Py` needs Python and MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON.
 
-`base_object`, the scalar type tags (`SCALAR_DOUBLE` and the rest), and the object macros live in `include/common/`. Installed consumers use `find_package(ParallelCommunicator)`. The C++ namespace is `parallel_communicator`.
+The scalar type tags (`SCALAR_DOUBLE` and the rest) and the object macros live in `include/common/`. Installed consumers use `find_package(ParallelCommunicator)`. The C++ namespace is `parallel_communicator`.
 
 ## Monte Carlo
 

@@ -14,7 +14,6 @@
 #if !defined(__PARALLEL_COMMUNICATOR_WRAP__) || defined(__PARALLEL_COMMUNICATOR_WRAP_PYTHON__)
 
 #include "macros.h"
-#include "base_object.h"
 #include <Python.h>  // For PyObject*; must be first
 
 namespace parallel_communicator
@@ -25,13 +24,14 @@ class mpi_communicator;
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_MPI4PY
 
-class PARALLEL_COMMUNICATOR_API mpi4py_communicator : public base_object
+class PARALLEL_COMMUNICATOR_API mpi4py_communicator
 {
 public:
-    MACRO_CORE_TYPE_BASE(mpi4py_communicator, base_object);
+    MACRO_OBJECT_LIFETIME(mpi4py_communicator);
 
     static mpi4py_communicator* New();
     mpi4py_communicator();
+    virtual ~mpi4py_communicator() = default;
 
     /**
      * Convert a parallel_communicator into an mpi4py parallel_communicator.

@@ -21,8 +21,6 @@
 
 #include <vector>  // needed for std::vector
 
-#include "base_object.h"
-#include "time_stamp.h"
 #include "type_traits.h"
 #include "parallel_macros.h"
 
@@ -41,10 +39,10 @@ class parallel_multi_process_stream;
 #include "parallel_communicator_export.h"
 #undef PARALLEL_COMMUNICATOR_LIBRARY_CORE
 
-class PARALLEL_COMMUNICATOR_API parallel_communicator : public base_object
+class PARALLEL_COMMUNICATOR_API parallel_communicator
 {
 public:
-    MACRO_CORE_TYPE_BASE(parallel_communicator, base_object);
+    MACRO_OBJECT_LIFETIME(parallel_communicator);
 
     //@{
     /**
@@ -1712,11 +1710,9 @@ public:
      */
     // static smart_ptr<data_object> UnMarshalDataObject(char_array* buffer);
 
-    void Modified() override { time_.Modified(); }
-
 protected:
     parallel_communicator();
-    ~parallel_communicator() override = default;
+    virtual ~parallel_communicator() = default;
 
     // int WriteDataArray(data_array* object);
     // int ReadDataArray(data_array* object);
@@ -1753,7 +1749,6 @@ protected:
     int        local_process_id_;
     static int use_copy_;
     int64_t    count_;
-    time_stamp time_;
 
 private:
     parallel_communicator(const parallel_communicator&) = delete;
