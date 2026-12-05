@@ -38,7 +38,6 @@ Headers live in `include/`, implementations in `src/`, and tests in `Testing/`. 
 | `include/core/`, `src/core/` | `ParallelCommunicator::ParallelCore` | VTK-era controllers kept for the MPI facade (dummy, streams, subgroups, bounding box) |
 | `include/mpi/`, `src/mpi/` | `ParallelCommunicator::ParallelMPI` | MPI controller and communicator. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON |
 | `include/mpi4py/`, `src/mpi4py/` | `ParallelCommunicator::ParallelMPI4Py` | mpi4py bridge. Built when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON |
-| `include/diy/`, `src/diy/` | `ParallelCommunicator::ParallelDIY` | Block-assignment and bounding-box helpers. Built when `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON |
 | `include/common/` | all of the libraries | Export macro, `base_object`, scalar type tags, and byte swapping |
 
 ## Typed API
@@ -101,9 +100,8 @@ python3 Scripts/setup_bazel.py build.test
 | --- | --- | --- |
 | `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `17`, `20`, or `23` |
 | `PARALLEL_COMMUNICATOR_ENABLE_TESTING` | `ON` | Register `Testing/Cxx` |
-| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `Benchmarks/` (Monte Carlo, ping-pong, all-reduce) |
+| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Reserved for example programs |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
-| `PARALLEL_COMMUNICATOR_ENABLE_DIY` | `OFF` | Build `ParallelDIY` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` | `OFF` | Build `ParallelMPI4Py` |
 | `PARALLEL_COMMUNICATOR_ENABLE_GLOO` | `OFF` | Build the Gloo TCP backend. CMake 3.21+ fetches Gloo if it is not installed |
 | `PARALLEL_COMMUNICATOR_ENABLE_NCCL` | `OFF` | Build the NCCL backend. Requires CUDA and NCCL 2.18+ |
@@ -340,14 +338,6 @@ if (controller->GetLocalProcessId() + 1 < controller->GetNumberOfProcesses())
 
 `ParallelMPI4Py` is compiled only when `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is on. `mpi4py_communicator::convert_to_python` takes an `mpi_communicator` and returns an mpi4py communicator. `convert_from_python` does the reverse. Native ranks and wrapped Python then share one communicator.
 
-## DIY helpers
-
-`ParallelDIY` is a thin adapter over DIY2, compiled with `DIY_NO_THREADS`. It is not required for send, receive, or collectives.
-
-`diy_utilities::GetCommunicator` turns a controller into a `diy::mpi::communicator` (`MPI_COMM_NULL` when the controller is null or is not an MPI controller). `InitializeEnvironmentForDIY` makes sure MPI is initialized. `AllReduce` reduces a `bounding_box`. `Convert` maps that box to and from `diy::ContinuousBounds`, narrowing `double` bounds to DIY's `float` bounds. `Broadcast` sends a vector of boxes; only the source vector needs a valid size. `Save` and `Load` are empty templates.
-
-`diy_explicit_assigner` assigns an arbitrary number of blocks to each rank instead of a round-robin or equal split. The constructor takes a DIY communicator, the local block count, and an optional flag that pads the global block count to a power of two.
-
 ## Sockets and directories
 
 `ParallelSystem` provides the BSD sockets used by `tcp_store` and a small directory helper.
@@ -364,7 +354,7 @@ if (controller->GetLocalProcessId() + 1 < controller->GetNumberOfProcesses())
 This tree was ported from VTK's process layer (`vtkMultiProcessController`, `vtkCommunicator`, `vtkMPIController`). VTK sends datasets, images, and field data. Those entry points are not part of this library.
 
 - `Send`, `Receive`, and `Gather` of dataset and image types are commented out in `include/core/parallel_communicator.h`. The live API is scalars, raw arrays, and `parallel_multi_process_stream`.
-- Dataset serialization and DIY ghost-cell exchange were not ported. The corresponding `diy_utilities::Save` / `Load` templates and the commented data-object entry points were removed from the tree.
+- Dataset serialization and mesh block exchange were not ported.
 - There is no parallel image filter, parallel reader, or parallel rendering.
 - `PartitionController(color, key)` and `CreateSubController` are the split operations that exist. Count-based partition helpers from later VTK are not in this tree.
 - The stream carries scalars, strings, and C arrays. It does not carry VTK data arrays.
@@ -373,27 +363,13 @@ Pack application data into a stream or a typed array.
 
 ## Dependencies
 
-`ParallelCore` links `ParallelSystem`. `ParallelMPI` also needs MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON. `ParallelDIY` needs the DIY2 headers and is off unless `PARALLEL_COMMUNICATOR_ENABLE_DIY` is ON. `ParallelMPI4Py` needs Python and MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON.
+`ParallelCore` links `ParallelSystem`. `ParallelMPI` also needs MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI` is ON. `ParallelMPI4Py` needs Python and MPI and is off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON.
 
 `base_object`, the scalar type tags (`SCALAR_DOUBLE` and the rest), and the object macros live in `include/common/`. Installed consumers use `find_package(ParallelCommunicator)`. The C++ namespace is `parallel_communicator`.
 
 ## Monte Carlo
 
-`Benchmarks/monte_carlo.cxx` prices a European call on the typed API. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples and keeps Welford's stable sufficient statistics (count, mean, M2). The triples are gathered on rank 0 and merged with Chan's parallel-variance update — no sum-of-squares identity — and rank 0 prints the price next to the Black-Scholes closed form and the standard error.
-
-With the default build the program uses the local backend, so one process runs every path. Turn on MPI and the same source runs under `mpi_runtime`: launch it with `mpiexec` and each rank prices its own block of paths.
-
-```sh
-python3 Scripts/setup.py config.build.test.examples
-./build_ninja_examples/bin/monte_carlo
-```
-
-```sh
-python3 Scripts/setup.py config.build.examples.mpi
-mpiexec -n 4 ./build_ninja_examples_mpi/bin/monte_carlo
-```
-
-`Benchmarks/ping_pong.cxx` and `Benchmarks/all_reduce.cxx` compare direct MPI, the legacy controller, and the typed facade on latency and throughput (built with MPI and examples on; run with `mpiexec -n 2`).
+A European call on this API is a scalar broadcast, independent paths, and a gather. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples and keeps Welford's stable sufficient statistics (count, mean, M2). The triples are gathered on rank 0 and merged with Chan's parallel-variance update, and rank 0 prints the price next to the Black-Scholes closed form and the standard error. One process uses `local_runtime`. Several processes use `mpi_runtime` under `mpiexec`, and each rank prices its own block of paths. No spatial bounds or block assigner is involved.
 
 ## Adapters (sibling libraries)
 

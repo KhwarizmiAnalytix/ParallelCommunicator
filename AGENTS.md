@@ -32,4 +32,4 @@ Object lifetime, scalar type tags, and byte swapping live in `include/common/`. 
 
 ## Verification
 
-For source or build changes, run the affected setup tests and configure both generators when they are installed. Report the commands, failures, and missing tools. Optional MPI, DIY, and mpi4py backends still need those external headers and stay off unless the matching option is on.
+For source or build changes, run the affected setup tests and configure both generators when they are installed. Report the commands, failures, and missing tools. Optional MPI and mpi4py backends still need those external headers and stay off unless the matching option is on.

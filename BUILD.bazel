@@ -8,7 +8,6 @@ _INCLUDES = [
     "include/core",
     "include/system",
     "include/mpi",
-    "include/diy",
     "include/mpi4py",
     "include/parallel_communicator",
 ]
@@ -25,11 +24,6 @@ _BUILDING_SYSTEM = select({
 
 _BUILDING_CORE = select({
     "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_CORE"],
-    "//conditions:default": [],
-})
-
-_BUILDING_DIY = select({
-    "//bazel:shared_libs": ["PARALLEL_COMMUNICATOR_BUILDING_DIY"],
     "//conditions:default": [],
 })
 
@@ -71,32 +65,6 @@ cc_library(
     deps = [":ParallelSystem"],
 )
 
-# DIY needs the external DIY2 headers, so the target stays empty unless
-# --define=parallel_communicator_enable_diy=true is passed, mirroring the
-# PARALLEL_COMMUNICATOR_ENABLE_DIY CMake option.
-cc_library(
-    name = "ParallelDIY",
-    srcs = select({
-        "//bazel:enable_diy": glob(["src/diy/*.cxx"]),
-        "//conditions:default": [],
-    }),
-    hdrs = select({
-        "//bazel:enable_diy": glob(["include/diy/*.h"]),
-        "//conditions:default": [],
-    }) + [
-        "include/common/parallel_communicator_export.h",
-    ],
-    copts = parallel_communicator_copts(),
-    defines = parallel_communicator_defines() + _EXPORTS + ["DIY_NO_THREADS"],
-    includes = _INCLUDES,
-    linkstatic = select({
-        "//bazel:shared_libs": False,
-        "//conditions:default": True,
-    }),
-    local_defines = _BUILDING_DIY,
-    deps = [":ParallelCore"],
-)
-
 # Typed communication API: backend-independent core plus the local
 # single-process backend. The MPI facade target is not wired into Bazel
 # yet; MPI builds remain a CMake path for now.
@@ -127,10 +95,4 @@ cc_library(
         ":ParallelCore",
         ":ParallelSystem",
     ],
-)
-
-cc_binary(
-    name = "monte_carlo",
-    srcs = ["Benchmarks/monte_carlo.cxx"],
-    deps = [":ParallelApi"],
 )

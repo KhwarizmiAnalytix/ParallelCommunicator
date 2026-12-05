@@ -2,7 +2,7 @@
 # ParallelCommunicator — CMakeLists.txt
 #
 # Process-to-process exchange: controllers, communicators, sockets, and the
-# optional MPI and DIY backends. Layout follows the Logging standalone
+# optional MPI backend. Layout follows the Logging standalone
 # package (include/, src/, Testing/, Scripts/setup.py).
 # =============================================================================
 cmake_minimum_required(VERSION 3.16)
@@ -57,9 +57,6 @@ option(PARALLEL_COMMUNICATOR_ENABLE_BENCHMARK
        "Enable Google Benchmark for ParallelCommunicator" OFF
 )
 option(PARALLEL_COMMUNICATOR_ENABLE_MPI "Build the MPI backend" OFF)
-option(PARALLEL_COMMUNICATOR_ENABLE_DIY
-       "Build DIY assigner helpers (requires DIY2 headers)" OFF
-)
 option(PARALLEL_COMMUNICATOR_ENABLE_MPI4PY
        "Build the mpi4py communicator bridge" OFF
 )
@@ -249,7 +246,6 @@ endif()
 # facade. Socket-pair, directory helpers, and the in-process task queue
 # were removed; they are not part of the typed distribution API.
 set(_core_sources
-    src/core/bounding_box.cxx
     src/core/parallel_communicator.cxx
     src/core/parallel_dummy_communicator.cxx
     src/core/parallel_dummy_controller.cxx
@@ -290,22 +286,6 @@ parallel_communicator_add_module(
 )
 
 set(_installed_modules ParallelSystem ParallelCore ParallelApi)
-
-if(PARALLEL_COMMUNICATOR_ENABLE_DIY)
-  parallel_communicator_add_module(
-    ParallelDIY
-    SOURCES
-    src/diy/diy_explicit_assigner.cxx
-    src/diy/diy_utilities.cxx
-    DEPS
-    ParallelCommunicator::ParallelCore
-    INCLUDES
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/diy>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/diy>
-  )
-  target_compile_definitions(ParallelDIY PUBLIC DIY_NO_THREADS)
-  list(APPEND _installed_modules ParallelDIY)
-endif()
 
 if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
   find_package(MPI REQUIRED)
@@ -528,11 +508,6 @@ if(TARGET ParallelCommunicator::ParallelApiRCCL)
     ParallelCommunicator INTERFACE ParallelCommunicator::ParallelApiRCCL
   )
 endif()
-if(TARGET ParallelCommunicator::ParallelDIY)
-  target_link_libraries(
-    ParallelCommunicator INTERFACE ParallelCommunicator::ParallelDIY
-  )
-endif()
 if(TARGET ParallelCommunicator::ParallelMPI)
   target_link_libraries(
     ParallelCommunicator INTERFACE ParallelCommunicator::ParallelMPI
@@ -576,7 +551,7 @@ if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
   add_subdirectory(Testing/Cxx)
 endif()
 
-if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES)
+if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Benchmarks/CMakeLists.txt")
   add_subdirectory(Benchmarks)
 endif()
 
@@ -587,7 +562,6 @@ message("  Testing             : ${PARALLEL_COMMUNICATOR_ENABLE_TESTING}")
 message("  Examples            : ${PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES}")
 message("  MPI                 : ${PARALLEL_COMMUNICATOR_ENABLE_MPI}")
 message("  API facade          : ON")
-message("  DIY                 : ${PARALLEL_COMMUNICATOR_ENABLE_DIY}")
 message("  MPI4Py              : ${PARALLEL_COMMUNICATOR_ENABLE_MPI4PY}")
 message("  Gloo                : ${PARALLEL_COMMUNICATOR_ENABLE_GLOO}")
 message("  NCCL                : ${PARALLEL_COMMUNICATOR_ENABLE_NCCL}")

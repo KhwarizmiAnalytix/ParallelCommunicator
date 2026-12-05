@@ -28,7 +28,6 @@
 
 namespace parallel_communicator
 {
-class bounding_box;
 // class char_array;
 // class data_array;
 // class data_object;
@@ -1694,37 +1693,6 @@ public:
     //@}
 
     static void SetUseCopy(int useCopy);
-
-    /**
-     * Determine the global bounds for a set of processes.  BBox is
-     * initially set (outside of the call to the local bounds of the process
-     * and will be Modified to be the global bounds - this default implementation
-     * views the processors as a heap tree with the root being processId = 0
-     * If either rightHasBounds or leftHasBounds is not 0 then the
-     * corresponding int will be set to 1 if the right/left processor has
-     * bounds else it will be set to 0
-     * The last three arguments are the tags to be used when performing
-     * the operation
-     */
-    virtual int ComputeGlobalBounds(
-        int           processorId,
-        int           numProcesses,
-        bounding_box* bounds,
-        int*          rightHasBounds  = nullptr,
-        int*          leftHasBounds   = nullptr,
-        int           hasBoundsTag    = 288402,
-        int           localBoundsTag  = 288403,
-        int           globalBoundsTag = 288404);
-
-    //@{
-    /**
-     * Some helper functions when dealing with heap tree - based
-     * algorithms - we don't need a function for getting the right
-     * processor since it is 1 + theLeftProcessor
-     */
-    static int GetParentProcessor(int pid);
-    static int GetLeftChildProcessor(int pid);
-    //@}
 
     //@{
     /**

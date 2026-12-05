@@ -5,7 +5,7 @@ Design follows KhwarizmiAnalytix/ParallelCommunicator's Scripts/setup.py (dotted
 ParallelCommunicatorFlags/ParallelCommunicatorConfiguration split, coverage-tool integration) scaled down
 to the CMake options this standalone repo actually defines
 (PARALLEL_COMMUNICATOR_ENABLE_*/PARALLEL_COMMUNICATOR_* in CMakeLists.txt). Optional
-features are MPI, DIY, and the mpi4py bridge.
+features are MPI, Gloo, NCCL, RCCL, and the mpi4py bridge.
 
 Usage:
     python Scripts/setup.py config.build.test
@@ -446,7 +446,6 @@ class ParallelCommunicatorFlags:
             "gtest",
             "benchmark",
             "mpi",
-            "diy",
             "mpi4py",
             "gloo",
             "nccl",
@@ -474,7 +473,6 @@ class ParallelCommunicatorFlags:
             "enable GoogleTest for ParallelCommunicator (default ON; token disables it)",
             "enable Google Benchmark for ParallelCommunicator (default OFF; token enables it)",
             "build the MPI backend",
-            "build DIY assigner helpers",
             "build the mpi4py communicator bridge",
             "build the Gloo TCP backend",
             "build the NCCL backend (requires CUDA and NCCL)",
@@ -505,7 +503,6 @@ class ParallelCommunicatorFlags:
             "gtest": "PARALLEL_COMMUNICATOR_ENABLE_GTEST",
             "benchmark": "PARALLEL_COMMUNICATOR_ENABLE_BENCHMARK",
             "mpi": "PARALLEL_COMMUNICATOR_ENABLE_MPI",
-            "diy": "PARALLEL_COMMUNICATOR_ENABLE_DIY",
             "mpi4py": "PARALLEL_COMMUNICATOR_ENABLE_MPI4PY",
             "gloo": "PARALLEL_COMMUNICATOR_ENABLE_GLOO",
             "nccl": "PARALLEL_COMMUNICATOR_ENABLE_NCCL",
@@ -544,7 +541,6 @@ class ParallelCommunicatorFlags:
                 "benchmark": self.OFF,
                 "cache": self.ON,  # PARALLEL_COMMUNICATOR_ENABLE_CACHE default ON
                 "mpi": self.OFF,
-                "diy": self.OFF,
                 "mpi4py": self.OFF,
                 "gloo": self.OFF,
                 "nccl": self.OFF,

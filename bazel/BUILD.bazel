@@ -48,8 +48,3 @@ config_setting(
     name = "enable_rccl",
     define_values = {"parallel_communicator_enable_rccl": "true"},
 )
-
-config_setting(
-    name = "enable_diy",
-    define_values = {"parallel_communicator_enable_diy": "true"},
-)

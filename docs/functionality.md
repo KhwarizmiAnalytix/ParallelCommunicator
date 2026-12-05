@@ -5,7 +5,7 @@ work is the typed API under `include/parallel_communicator/`. A VTK-derived
 controller stack remains only as the bridge under the optional MPI facade.
 
 Sources live under `include/<module>/` and `src/<module>/`
-(`parallel_communicator`, `core`, `system`, `mpi`, `diy`, `mpi4py`). The
+(`parallel_communicator`, `core`, `system`, `mpi`, `mpi4py`). The
 C++ namespace is `parallel_communicator`.
 
 ## Typed distribution API
@@ -65,12 +65,11 @@ scatterv, all-gather, reduce, and all-reduce.
 | `parallel_sub_communicator`, `parallel_process_group`, `parallel_sub_group` | Communication restricted to a subset of ranks |
 | `parallel_process` | Object-oriented single method: the controller calls `Execute()` |
 | `parallel_multi_process_stream` | Length-prefixed buffer for cross-rank values |
-| `bounding_box` | Axis-aligned box used by DIY helpers |
 
-Removed from this tree (not required for distribution): the two-process
-socket controller pair, `parallel_directory`, `parallel_system_tools`,
-`parallel_threaded_task_queue`, `system_thread_messager`, and
-`system_socket_collection`.
+Removed from this tree (not required for distribution): DIY block
+assignment and bounding boxes, the two-process socket controller pair,
+`parallel_directory`, `parallel_system_tools`, `parallel_threaded_task_queue`,
+`system_thread_messager`, and `system_socket_collection`.
 
 ### ParallelMPI
 
@@ -82,11 +81,10 @@ socket controller pair, `parallel_directory`, `parallel_system_tools`,
 | `mpi_utilities` | `print` / `synchronized_print` |
 | `mpi_event_log` | MPI event timing (only when `mpe.h` is present) |
 
-### ParallelDIY / ParallelMPI4Py
+### ParallelMPI4Py
 
-Optional. DIY provides block assignment and bounding-box helpers
-(`DIY_NO_THREADS`). mpi4py converts an `mpi_communicator` to and from a
-Python communicator. Both stay off unless their CMake options are ON.
+Optional. mpi4py converts an `mpi_communicator` to and from a Python
+communicator. It stays off unless `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` is ON.
 
 ### ParallelSystem
 
@@ -112,13 +110,10 @@ The live in-tree client of the sockets is `tcp_store`.
 | `parallel_process_group` | `vtkProcessGroup` | `Parallel/Core` |
 | `parallel_sub_communicator` | `vtkSubCommunicator` | `Parallel/Core` |
 | `parallel_sub_group` | `vtkSubGroup` | `Parallel/Core` |
-| `bounding_box` | `vtkBoundingBox` | `Common/DataModel` |
 | `mpi_communicator` | `vtkMPICommunicator` | `Parallel/MPI` |
 | `mpi_controller` | `vtkMPIController` | `Parallel/MPI` |
 | `mpi_event_log` | `vtkMPIEventLog` | `Parallel/MPI` |
 | `mpi_utilities` | `vtkMPIUtilities` | `Parallel/MPI` |
-| `diy_utilities` | `vtkDIYUtilities` | `Parallel/DIY` |
-| `diy_explicit_assigner` | `vtkDIYExplicitAssigner` | `Parallel/DIY` |
 | `mpi4py_communicator` | `vtkMPI4PyCommunicator` | `Parallel/MPI4Py` |
 | `system_socket` | `vtkSocket` | `Common/System` |
 | `system_client_socket` | `vtkClientSocket` | `Common/System` |
@@ -132,7 +127,7 @@ model, not from a partial collective implementation.
 
 - Dataset / image / multi-block traffic on the communicator is compiled out
   (commented signatures remain in `parallel_communicator.h`).
-- DIY dataset exchange and ghost cells were not ported.
+- DIY block assignment, bounding boxes, and ghost-cell exchange were not kept.
 - Controller partition helpers added in later VTK
   (`PartitionControllerByCount`, and similar) are absent.
 - `vtkPExecutableRunner` / `vtkExecutableRunner` have no counterpart.
@@ -165,6 +160,6 @@ are not a live surface.
 
 Upstream VTK references (tag `v9.7.2`):
 
-- `Parallel/Core`, `Parallel/MPI`, `Parallel/DIY`, `Parallel/MPI4Py` in
+- `Parallel/Core`, `Parallel/MPI`, `Parallel/MPI4Py` in
   [gitlab.kitware.com/vtk/vtk](https://gitlab.kitware.com/vtk/vtk/-/tree/v9.7.2/Parallel)
 - `Common/System` for sockets and directories

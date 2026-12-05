@@ -8,7 +8,7 @@ python3 Scripts/setup_bazel.py build.test
 ```
 
 The default libraries do not need an external Core tree. MPI, Gloo, NCCL,
-RCCL, DIY, and mpi4py stay off unless their options are on. Those backends
+RCCL, and mpi4py stay off unless their options are on. Those backends
 still need their own headers or SDKs.
 
 ```bash

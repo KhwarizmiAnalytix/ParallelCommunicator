@@ -43,7 +43,6 @@
 
 namespace parallel_communicator
 {
-class bounding_box;
 class parallel_multi_process_controller;
 class parallel_multi_process_stream;
 class parallel_process_group;
@@ -1742,14 +1741,6 @@ public:
      {
          return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, operation);
      }*/
-
-    //@{
-    /**
-     * Convenience methods to reduce bounds.
-     */
-    int Reduce(const bounding_box& sendBuffer, bounding_box& recvBuffer, int destProcessId);
-    int AllReduce(const bounding_box& sendBuffer, bounding_box& recvBuffer);
-    //@}
 
     // Internally implemented RMI to break the process loop.
 protected:

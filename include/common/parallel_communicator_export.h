@@ -53,8 +53,6 @@
 #define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
 #elif defined(PARALLEL_COMMUNICATOR_LIBRARY_CORE) && defined(PARALLEL_COMMUNICATOR_BUILDING_CORE)
 #define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
-#elif defined(PARALLEL_COMMUNICATOR_LIBRARY_DIY) && defined(PARALLEL_COMMUNICATOR_BUILDING_DIY)
-#define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
 #elif defined(PARALLEL_COMMUNICATOR_LIBRARY_MPI) && defined(PARALLEL_COMMUNICATOR_BUILDING_MPI)
 #define PARALLEL_COMMUNICATOR_API __declspec(dllexport)
 #elif defined(PARALLEL_COMMUNICATOR_LIBRARY_MPI4PY) &&                                             \

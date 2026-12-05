@@ -15,7 +15,6 @@ OPTIONS = [
     {"name": "install-libdir", "cache": "CMAKE_INSTALL_LIBDIR", "kind": "string"},
     {"name": "prefix-path", "cache": "CMAKE_PREFIX_PATH", "kind": "string"},
     {"name": "mpi", "cache": "PARALLEL_COMMUNICATOR_ENABLE_MPI", "kind": "bool"},
-    {"name": "diy", "cache": "PARALLEL_COMMUNICATOR_ENABLE_DIY", "kind": "bool"},
     {
         "name": "mpi4py",
         "cache": "PARALLEL_COMMUNICATOR_ENABLE_MPI4PY",

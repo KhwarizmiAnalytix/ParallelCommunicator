@@ -7,7 +7,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include "bounding_box.h"
 #include "byte_swap.h"
 #include "parallel_dummy_controller.h"
 #include "parallel_process.h"
@@ -678,75 +677,6 @@ void parallel_multi_process_controller::ProcessRMI(
         (*citer->Function)(citer->LocalArgument, arg, argLength, remoteProcessId);
     }
 }
-//----------------------------------------------------------------------------
-int parallel_multi_process_controller::Reduce(
-    const bounding_box& sendBuffer, bounding_box& recvBuffer, int destProcessId)
-{
-    if (this->GetNumberOfProcesses() <= 1)
-    {
-        recvBuffer = sendBuffer;
-        return 1;
-    }
-
-    double send_min[3] = {std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max()};
-    double send_max[3] = {std::numeric_limits<double>::min(),
-        std::numeric_limits<double>::min(),
-        std::numeric_limits<double>::min()};
-    if (sendBuffer.IsValid())
-    {
-        sendBuffer.GetMinPoint(send_min);
-        sendBuffer.GetMaxPoint(send_max);
-    }
-    double recv_min[3], recv_max[3];
-    if (this->Reduce(send_min, recv_min, 3, parallel_communicator::MIN_OP, destProcessId) &&
-        this->Reduce(send_max, recv_max, 3, parallel_communicator::MAX_OP, destProcessId))
-    {
-        if (this->GetLocalProcessId() == destProcessId)
-        {
-            const double bds[6] = {
-                recv_min[0], recv_max[0], recv_min[1], recv_max[1], recv_min[2], recv_max[2]};
-            recvBuffer.SetBounds(bds);
-        }
-        return 1;
-    }
-    return 0;
-}
-
-//----------------------------------------------------------------------------
-int parallel_multi_process_controller::AllReduce(
-    const bounding_box& sendBuffer, bounding_box& recvBuffer)
-{
-    if (this->GetNumberOfProcesses() <= 1)
-    {
-        recvBuffer = sendBuffer;
-        return 1;
-    }
-
-    double send_min[3] = {std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max(),
-        std::numeric_limits<double>::max()};
-    double send_max[3] = {std::numeric_limits<double>::min(),
-        std::numeric_limits<double>::min(),
-        std::numeric_limits<double>::min()};
-    if (sendBuffer.IsValid())
-    {
-        sendBuffer.GetMinPoint(send_min);
-        sendBuffer.GetMaxPoint(send_max);
-    }
-    double recv_min[3], recv_max[3];
-    if (this->AllReduce(send_min, recv_min, 3, parallel_communicator::MIN_OP) &&
-        this->AllReduce(send_max, recv_max, 3, parallel_communicator::MAX_OP))
-    {
-        const double bds[6] = {
-            recv_min[0], recv_max[0], recv_min[1], recv_max[1], recv_min[2], recv_max[2]};
-        recvBuffer.SetBounds(bds);
-        return 1;
-    }
-    return 0;
-}
-
 //============================================================================
 // The intent is to give access to a processes controller from a static method.
 
