@@ -2,8 +2,10 @@
 #include "mpi_controller.h"
 
 #include <cassert>
-
+#include <cstring>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "mpi_handles.h"
 
@@ -22,11 +24,7 @@ mpi_controller::mpi_controller()
     if (mpi_controller::Initialized)
     {
         this->InitializeCommunicator(mpi_communicator::GetWorldCommunicator());
-        // Copy mpi_controller::WorldRMICommunicataor which is created when
-        // MPI is initialized
-        mpi_communicator* comm = mpi_communicator::New();
-        comm->CopyFrom(mpi_controller::WorldRMICommunicator);
-        this->RMICommunicator = comm;
+        this->adopt_world_rmi();
     }
 }
 
@@ -41,25 +39,6 @@ mpi_controller::~mpi_controller()
 }
 
 mpi_communicator* mpi_controller::WorldRMICommunicator = 0;
-
-//----------------------------------------------------------------------------
-void mpi_controller::TriggerRMIInternal(
-    int remoteProcessId, void* arg, int argLength, int rmiTag, bool propagate)
-{
-    mpi_communicator* mpiComm   = mpi_communicator::SafeDownCast(this->RMICommunicator);
-    int               use_ssend = mpiComm->GetUseSsend();
-    if (mpi_controller::UseSsendForRMI == 1 && use_ssend == 0)
-    {
-        mpiComm->SetUseSsend(1);
-    }
-
-    this->Superclass::TriggerRMIInternal(remoteProcessId, arg, argLength, rmiTag, propagate);
-
-    if (mpi_controller::UseSsendForRMI == 1 && use_ssend == 0)
-    {
-        mpiComm->SetUseSsend(0);
-    }
-}
 
 //----------------------------------------------------------------------------
 void mpi_controller::Initialize()
@@ -86,17 +65,7 @@ void mpi_controller::Initialize(int* argc, char*** argv, int initializedExternal
 
     int tmp;
     MPI_Get_processor_name(ProcessorName, &tmp);
-    // Make a copy of MPI_COMM_WORLD creating a new context.
-    // This is used in the creating of the parallel_communicators after
-    // Initialize() has been called. It has to be done here
-    // because for this to work, all processes have to call
-    // MPI_Comm_dup and this is the only method which is
-    // guaranteed to be called by all processes.
-    mpi_controller::WorldRMICommunicator = mpi_communicator::New();
-    mpi_controller::WorldRMICommunicator->Duplicate((mpi_communicator*)parallel_communicator_);
-    this->RMICommunicator = mpi_controller::WorldRMICommunicator;
-    // Since we use Delete to get rid of the reference, we should use nullptr to register.
-    this->RMICommunicator->Register(nullptr);
+    this->connect_world_rmi();
 
     this->Modified();
 }
@@ -113,8 +82,12 @@ void mpi_controller::Finalize(int finalizedExternally)
 {
     if (mpi_controller::Initialized)
     {
-        mpi_controller::WorldRMICommunicator->Delete();
-        mpi_controller::WorldRMICommunicator = 0;
+        this->reset_world_rmi();
+        if (mpi_controller::WorldRMICommunicator)
+        {
+            mpi_controller::WorldRMICommunicator->Delete();
+            mpi_controller::WorldRMICommunicator = nullptr;
+        }
         mpi_communicator::WorldCommunicator->Delete();
         mpi_communicator::WorldCommunicator = 0;
         this->SetCommunicator(0);
@@ -153,21 +126,54 @@ void mpi_controller::InitializeCommunicator(mpi_communicator* comm)
     }
 }
 
-// Delete the previous RMI parallel_communicator and creates a new one
-// by duplicating the user parallel_communicator.
-void mpi_controller::InitializeRMICommunicator()
+// The gRPC service replaces the duplicated RMI communicator.
+void mpi_controller::InitializeRMICommunicator() {}
+
+void mpi_controller::connect_world_rmi()
 {
-    if (this->RMICommunicator)
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    const char* host = ProcessorName[0] != '\0' ? ProcessorName : nullptr;
+    const std::string endpoint = this->listen_rmi(host);
+    constexpr int     kCapacity = 256;
+    if (endpoint.size() >= static_cast<std::size_t>(kCapacity))
     {
-        this->RMICommunicator->Delete();
-        this->RMICommunicator = 0;
+        MACRO_THROW("RMI endpoint does not fit in the exchange buffer.");
     }
-    if (parallel_communicator_)
+
+    char mine[kCapacity] = {};
+    std::memcpy(mine, endpoint.data(), endpoint.size());
+
+    const int         size = this->GetNumberOfProcesses();
+    std::vector<char> gathered(static_cast<std::size_t>(kCapacity) * static_cast<std::size_t>(size));
+    mpi_communicator* mpi_comm = mpi_communicator::SafeDownCast(parallel_communicator_);
+    if (mpi_comm == nullptr || mpi_comm->GetMPIComm() == nullptr ||
+        mpi_comm->GetMPIComm()->GetHandle() == nullptr)
     {
-        this->RMICommunicator = mpi_communicator::New();
-        ((mpi_communicator*)this->RMICommunicator)
-            ->Duplicate((mpi_communicator*)parallel_communicator_);
+        MACRO_THROW("Could not exchange RMI endpoints.");
     }
+    if (MPI_Allgather(mine,
+            kCapacity,
+            MPI_CHAR,
+            gathered.data(),
+            kCapacity,
+            MPI_CHAR,
+            *mpi_comm->GetMPIComm()->GetHandle()) != MPI_SUCCESS)
+    {
+        MACRO_THROW("Could not exchange RMI endpoints.");
+    }
+
+    std::vector<std::string> endpoints;
+    endpoints.reserve(static_cast<std::size_t>(size));
+    for (int rank = 0; rank < size; ++rank)
+    {
+        const char* at = gathered.data() + static_cast<std::size_t>(rank) * kCapacity;
+        endpoints.emplace_back(at);
+    }
+    this->connect_rmi(endpoints, this->GetLocalProcessId());
+    this->publish_world_rmi();
+#else
+    // Remote triggers throw until the library is built with gRPC.
+#endif
 }
 
 void mpi_controller::SetCommunicator(mpi_communicator* comm)

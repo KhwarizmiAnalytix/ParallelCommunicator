@@ -31,8 +31,9 @@ cc_test(
 
 # Local-backend conformance. MPI, Gloo, NCCL, and RCCL conformance run
 # under CMake: those backends need mpiexec, a fetched Gloo, or a GPU SDK
-# that this Bazel graph does not wire up. The defines
-# parallel_communicator_enable_gloo, _nccl, and _rccl are reserved.
+# that this Bazel graph does not wire up. TestGrpcRmiMpi is with them:
+# it needs both MPI and gRPC. The defines parallel_communicator_enable_gloo,
+# _nccl, and _rccl are reserved.
 cc_test(
     name = "TestCommunicatorConformance",
     size = "small",

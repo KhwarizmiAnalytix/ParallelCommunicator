@@ -1,15 +1,25 @@
 ---
-description: Class, file, and function names must be snake_case
+description: Classes and functions are snake_case; enumerators are UPPER_SNAKE_CASE
 globs: "**/*.{h,hxx,cxx,cpp,cc}"
 alwaysApply: true
 ---
 
-# Snake case names
+# Naming
 
-Class names, file names, and function names must be `snake_case`.
+Class names, file names, and function names must be `snake_case`. Enumerators must be `UPPER_SNAKE_CASE`.
 
 - Class `local_communicator` goes in `local_communicator.h` and `local_communicator.cxx`.
 - A function is `get_local_process_id`, not `GetLocalProcessId` or `getLocalProcessId`.
 - Namespaces are `snake_case`. Data members are `snake_case_`.
+- An enum type is `snake_case`. Its enumerators are capitals: `SUCCESS`, `UNSUPPORTED_OPERATION`, not `Success` or `unsupported_operation`.
+
+```cpp
+enum class status : std::uint8_t
+{
+    SUCCESS,
+    FAILURE,
+    UNSUPPORTED_OPERATION
+};
+```
 
 Do not introduce PascalCase or camelCase for a class, file, or function. Leave an existing public name unchanged unless the task is a rename.

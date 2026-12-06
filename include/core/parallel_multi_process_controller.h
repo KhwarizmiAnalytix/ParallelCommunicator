@@ -10,22 +10,17 @@
  * the parallel_communicator which is accessible to the user. Therefore it is
  * possible to get the parallel_communicator with GetCommunicator() and use
  * it to send and receive data. This is the encouraged communication method.
- * The internal (RMI) communications are done using a second internal
- * parallel_communicator (called RMICommunicator).
+ * Remote method invocation does not use that communicator. Each rank
+ * listens with listen_rmi() and connects with connect_rmi(). A trigger is
+ * one gRPC call, and it returns after the destination has run the callback.
+ * mpi_controller exchanges the host:port strings on the user communicator
+ * during Initialize and then uses gRPC for the calls themselves.
  *
- * There are two modes for RMI communication: (1) Send/Receive mode and
- * (2) Broadcast (collective) mode. The Send/Receive mode arranges processes
- * in a binary tree using post-order traversal and propagates the RMI trigger
- * starting from the root (rank 0) to the children. It is commonly employed to
- * communicate between client/server over TCP. Although, the Send/Receive mode
- * can be employed transparently over TCP or MPI, it is not optimal for
- * triggering the RMIs on the satellite ranks. The Broadcast mode provides a
- * more desirable alternative, namely, it uses MPI_Broadcast for communication,
- * which is the nominal way of achieving this in an MPI context. The underlying
- * communication mode used for triggering RMIs is controlled by the
- * "BroadcastTriggerRMI" variable. Note, that mixing between the two modes
- * for RMI communication is not correct behavior. All processes within the
- * parallel_multi_process_controller must use the same mode for triggering RMI.
+ * There are two trigger shapes. TriggerRMIOnAllChildren walks a binary tree
+ * from rank 0. When BroadcastTriggerRMI is set, the root fans the same call
+ * out to every other rank. Every rank on one controller must use the same
+ * shape. Mixing the two shapes is not correct behavior. The channel has no
+ * TLS. Build with PARALLEL_COMMUNICATOR_ENABLE_GRPC to enable it.
  *
  * @sa
  * mpi_controller
@@ -35,6 +30,7 @@
 #ifndef parallel_multi_process_controller_h
 #define parallel_multi_process_controller_h
 
+#include <string>
 #include <vector>
 
 #include "exception.h"
@@ -248,6 +244,22 @@ public:
     void TriggerBreakRMIs();
 
     /**
+     * Binds the gRPC service that carries remote method invocation and
+     * returns advertise_host:port. A hostname is published as an IPv4
+     * address. The socket listens on all interfaces. Call connect_rmi
+     * after every rank has a port.
+     */
+    std::string listen_rmi(const char* advertise_host = nullptr);
+
+    /**
+     * Connects this process to every rank. endpoints is indexed by rank
+     * and local_rank is this process. listen_rmi must already have returned.
+     * TriggerRMI to another rank waits until that rank's ProcessRMIs has
+     * run the callback.
+     */
+    void connect_rmi(const std::vector<std::string>& endpoints, int local_rank);
+
+    /**
      * Convenience method when the arg is a string.
      */
     void TriggerRMI(int remoteProcessId, const char* arg, int tag)
@@ -370,8 +382,9 @@ public:
      * This method sends data to another process.  Tag eliminates ambiguity
      * when multiple sends or receives exist in the same process.
      * It is recommended to use custom tag number over 100.
-     * parallel_multi_process_controller has reserved tags between 1 and 4.
-     * parallel_communicator has reserved tags between 10 and 16.
+     * parallel_communicator reserves tags 10 through 16 for collectives.
+     * BREAK_RMI_TAG (3) is the callback id of the built-in break handler,
+     * not a message tag on this communicator.
      */
     int Send(const int* data, int64_t length, int remoteProcessId, int tag);
     int Send(const short* data, int64_t length, int remoteProcessId, int tag);
@@ -1754,6 +1767,12 @@ protected:
     virtual void TriggerRMIInternal(
         int remoteProcessId, void* arg, int argLength, int rmiTag, bool propagate);
 
+    // Publish, adopt, or drop the process-wide gRPC service created by
+    // mpi_controller::Initialize. Other controllers in this process share it.
+    void publish_world_rmi();
+    void adopt_world_rmi();
+    void reset_world_rmi();
+
     parallel_processFunctionType SingleMethod;
     void*                        SingleData;
 
@@ -1772,9 +1791,8 @@ protected:
     // This flag can force deep copies during send.
     int ForceDeepCopy;
 
-    // This flag can be used to indicate that an MPI Broadcast will be used
-    // when calling TriggerRMIOnAllChildren(), instead of the binary tree
-    // propagation of the data to the satellite ranks from rank 0.
+    // When set, TriggerRMIOnAllChildren fans a gRPC call out to every other
+    // rank. When clear, it walks the binary tree from rank 0.
     bool BroadcastTriggerRMI;
 
     // Note that since the parallel_communicators can be created differently
@@ -1782,14 +1800,12 @@ protected:
     // responsible of deleting them.
     parallel_communicator* parallel_communicator_;
 
-    // Communicator which is a copy of the current user
-    // level parallel_communicator except the context; i.e. even if the tags
-    // are the same, the RMI messages will not interfere with user
-    // level messages.
-    // Note that since the parallel_communicators can be created differently
-    // depending on the type of controller, the subclasses are
-    // responsible of deleting them.
+    // No longer the RMI transport. Subclasses may still set it. Remote
+    // method invocation does not read or write this pointer. The subclass
+    // that allocates it still deletes it.
     parallel_communicator* RMICommunicator;
+
+    int service_rmi(int report_errors, int dont_loop);
 
 private:
     parallel_multi_process_controller(const parallel_multi_process_controller&) = delete;

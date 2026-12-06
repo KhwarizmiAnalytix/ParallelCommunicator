@@ -104,6 +104,7 @@ python3 Scripts/setup_bazel.py build.test
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` | `OFF` | Build `ParallelMPI4Py` |
 | `PARALLEL_COMMUNICATOR_ENABLE_GLOO` | `OFF` | Build the Gloo TCP backend. CMake 3.21+ fetches Gloo if it is not installed |
+| `PARALLEL_COMMUNICATOR_ENABLE_GRPC` | `OFF` | Carry legacy controller RMI as gRPC calls. Requires an installed Protobuf and gRPC CMake package (`protoc`, `grpc_cpp_plugin`) |
 | `PARALLEL_COMMUNICATOR_ENABLE_NCCL` | `OFF` | Build the NCCL backend. Requires CUDA and NCCL 2.18+ |
 | `PARALLEL_COMMUNICATOR_ENABLE_RCCL` | `OFF` | Build the RCCL backend. Requires HIP and RCCL |
 | `PARALLEL_COMMUNICATOR_ENABLE_SANITIZER` | `OFF` | Address, undefined, thread, memory, or leak |
@@ -179,7 +180,7 @@ Call the communicator. The controller also forwards `Send`, `Receive`, `Broadcas
 
 `Send` and `Receive` are blocking and matched by `(remote rank, tag)`. A send on rank A with tag T is received on rank B by a receive that names A and T. Use `parallel_multi_process_controller::ANY_SOURCE` (`-1`) when the receiver does not know which rank will send.
 
-User tags must be greater than 100. Tags 1 through 4 belong to remote method invocation (`RMI_TAG`, `RMI_ARG_TAG`, `BREAK_RMI_TAG`, `XML_WRITER_DATA_INFO`). Tags 10 through 16 belong to the collectives (`BROADCAST_TAG` through `BARRIER_TAG`). Reusing those tags for application traffic corrupts the controller's own messages.
+User tags must be greater than 100. Tags 10 through 16 belong to the collectives (`BROADCAST_TAG` through `BARRIER_TAG`). Reusing those tags for application traffic corrupts the controller's own messages. Remote method invocation does not use communicator tags. Callback id 3 (`BREAK_RMI_TAG`) is the built-in break handler.
 
 `Receive` takes the maximum number of values the buffer can hold. If the incoming message is longer, the receive fails. After a successful receive, `GetCount()` is the number of values actually stored.
 
@@ -289,15 +290,15 @@ controller->TriggerBreakRMIs();  // from rank 0, ends ProcessRMIs on the others
 
 `ProcessRMIs()` loops until a break arrives. `ProcessRMIs(reportErrors, dont_loop)` handles a single message when `dont_loop` is 1. Return values are `RMI_NO_ERROR`, `RMI_TAG_ERROR`, and `RMI_ARG_ERROR`. Errors are thrown only when `reportErrors` is true. `SetBreakFlag(1)` also makes the loop return.
 
-`TriggerRMIOnAllChildren` walks a binary tree rooted at rank 0. `BroadcastTriggerRMI` (the flag, and `BroadcastTriggerRMIOnAllChildren`) uses a broadcast instead. Every rank on one controller must use the same mode. Mixing send/receive triggers with broadcast triggers is invalid. Prefer the broadcast mode for a large MPI job.
+`TriggerRMIOnAllChildren` walks a binary tree rooted at rank 0. `BroadcastTriggerRMI` (the flag, and `BroadcastTriggerRMIOnAllChildren`) sends the same gRPC call to every other rank. Every rank on one controller must use the same mode. Mixing the two shapes is invalid.
 
-RMI traffic uses the internal communicator. Application `Send` / `Receive` tags and RMI tags do not share a matching space, but application code still must stay out of tags 1–4 and 10–16.
+The call itself is gRPC, on a channel that does not carry application `Send` / `Receive`. `listen_rmi` binds `0.0.0.0` and returns a numeric IPv4 `host:port`. `connect_rmi` takes one endpoint per rank. `TriggerRMI` to another rank returns after that rank's `ProcessRMIs` has run the callback. A trigger to the local rank runs the callback on the caller and does not enter gRPC. `mpi_controller::Initialize` exchanges the endpoints with one `MPI_Allgather` on the user communicator and connects the group. The build needs `PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON` and an installed Protobuf and gRPC. Without that option, a remote trigger throws. The channel has no TLS.
 
 ## Groups
 
 `PartitionController(localColor, localKey)` splits the controller the way `MPI_Comm_split` does. Ranks that pass the same color land in the same new controller, ordered by `localKey`, with ties broken by the current rank. Each rank receives its own sub-controller and deletes it when finished.
 
-`parallel_process_group` is the explicit form. `Initialize` it from the parent controller, remove or reorder process ids, then pass it to `CreateSubController`. Every rank in the parent must call `CreateSubController` or `PartitionController`. Ranks that are not in the group receive null. The group must use the same communicator as the parent. The resulting controller is already initialized. On MPI, the sub-controller duplicates the user communicator and gives the duplicate a new context, so its RMI traffic cannot match the parent's.
+`parallel_process_group` is the explicit form. `Initialize` it from the parent controller, remove or reorder process ids, then pass it to `CreateSubController`. Every rank in the parent must call `CreateSubController` or `PartitionController`. Ranks that are not in the group receive null. The group must use the same communicator as the parent. The resulting controller is already initialized. RMI stays on the gRPC service created for the parent ranks. A sub-controller does not open a second service, and it does not remap callback ranks onto the subgroup.
 
 ## Backends
 

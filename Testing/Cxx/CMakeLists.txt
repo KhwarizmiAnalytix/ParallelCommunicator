@@ -42,6 +42,11 @@ parallel_communicator_add_legacy_test(
   TestUnsignedIntScalarTag.cxx TestUnsignedIntScalarTag LINK
   ParallelCommunicator::ParallelCore
 )
+if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
+  parallel_communicator_add_legacy_test(
+    TestGrpcRmi.cxx TestGrpcRmi LINK ParallelCommunicator::ParallelCore
+  )
+endif()
 parallel_communicator_add_legacy_test(
   TestStore.cxx TestStore LINK ParallelCommunicator::ParallelApi
 )
@@ -155,4 +160,18 @@ if(TARGET ParallelCommunicator::ParallelMPI)
       ParallelCommunicator::ParallelMPI
     )
   endforeach()
+  if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
+    parallel_communicator_add_legacy_test(
+      TestGrpcRmiMpi.cxx TestGrpcRmiMpi MPI LINK ParallelCommunicator::ParallelMPI
+    )
+    # The helper launches 2 ranks. Four ranks makes the binary tree forward.
+    add_test(
+      NAME TestGrpcRmiMpi_np4
+      COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 4
+              $<TARGET_FILE:TestGrpcRmiMpi>
+    )
+    set_tests_properties(
+      TestGrpcRmiMpi_np4 PROPERTIES TIMEOUT 120 LABELS "ParallelCommunicator"
+    )
+  endif()
 endif()

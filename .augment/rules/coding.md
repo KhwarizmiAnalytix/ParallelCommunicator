@@ -15,7 +15,8 @@ These rules apply to first-party C++. Repository-specific contracts in
   function is `get_local_process_id`, not `GetLocalProcessId`. Namespaces
   are `snake_case` too. Use `snake_case_` for members, never an `m_` prefix.
   Prefer `kConstantName` for constants unless the surrounding API has an
-  established convention. New enumerators use `UPPER_SNAKE_CASE`.
+  established convention. An enum type is `snake_case`. Its enumerators are
+  `UPPER_SNAKE_CASE`, such as `SUCCESS` and `UNSUPPORTED_OPERATION`.
 - Preserve public API names and match the surrounding file. Avoid unrelated
   renames while applying this guidance.
 - Follow the existing `.clang-format` and `.clang-tidy` configuration when

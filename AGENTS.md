@@ -11,7 +11,7 @@ Public headers live in `include/`, implementations in `src/`, and tests in `Test
 - Use `snake_case_` for data members. Do not introduce an `m_` prefix.
 - Prefer `kConstantName` for new constants unless the surrounding API already uses another form.
 - Keep an existing `snake_case` public name. Do not rename `parallel_communicator`. MPI types stay `mpi_controller`, `mpi_communicator`, `mpi_event_log`, `mpi_utilities`, and `mpi4py_communicator`. Do not rename an existing public function in an unrelated edit.
-- Enum type names stay in the existing style. New enumerators use `UPPER_SNAKE_CASE`.
+- An enum type is `snake_case`. Its enumerators are `UPPER_SNAKE_CASE`, such as `SUCCESS` and `UNSUPPORTED_OPERATION`, not `Success` or `unsupported_operation`.
 
 ## Build and test
 

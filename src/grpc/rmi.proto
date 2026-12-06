@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package parallel_communicator_rpc;
+
+// One tagged callback on a chosen rank. The argument bytes are opaque.
+service remote_method {
+  rpc invoke(invoke_request) returns (invoke_response);
+}
+
+message invoke_request {
+  int32 tag = 1;
+  int32 source_rank = 2;
+  bool propagate = 3;
+  bytes argument = 4;
+}
+
+message invoke_response {}

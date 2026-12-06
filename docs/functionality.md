@@ -49,9 +49,12 @@ reuse native collectives and lifecycle. Prefer `mpi_runtime` for new code.
 
 `parallel_multi_process_controller` is the process supervisor.
 Subclasses implement `Initialize` / `Finalize`, `SingleMethodExecute`, and
-`MultipleMethodExecute`. Remote method invocation (RMI) uses a second
-internal communicator. `CreateSubController` and `PartitionController`
-split ranks. `Barrier` forwards to the communicator.
+`MultipleMethodExecute`. Remote method invocation (RMI) is a gRPC call
+(`listen_rmi`, `connect_rmi`, `TriggerRMI`). `mpi_controller::Initialize`
+exchanges host:port strings on the user communicator and does not duplicate
+a communicator for RMI. The service is compiled when
+`PARALLEL_COMMUNICATOR_ENABLE_GRPC` is ON. `CreateSubController` and
+`PartitionController` split ranks. `Barrier` forwards to the communicator.
 
 `parallel_communicator` (the legacy class) sends and receives arrays of the
 scalar type tags and implements broadcast, gather, gatherv, scatter,
@@ -75,7 +78,7 @@ assignment and bounding boxes, the two-process socket controller pair,
 
 | Class | Role |
 | --- | --- |
-| `mpi_controller` | `MPI_Init` / `MPI_Finalize`, method launch, RMI communicator |
+| `mpi_controller` | `MPI_Init` / `MPI_Finalize`, method launch, gRPC RMI endpoint exchange |
 | `mpi_communicator` | Collectives and point-to-point on an `MPI_Comm` |
 | `mpi_handles.h` | Opaque wrappers for `MPI_Comm` and requests |
 | `mpi_utilities` | `print` / `synchronized_print` |

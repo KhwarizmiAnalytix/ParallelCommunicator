@@ -4,14 +4,26 @@
 
 #include <list>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "byte_swap.h"
 #include "parallel_dummy_controller.h"
 #include "parallel_process.h"
 #include "parallel_process_group.h"
 #include "parallel_sub_communicator.h"
+
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+#if defined(_WIN32) && !defined(__CYGWIN__)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <unistd.h>
+#endif
+#include "grpc_rmi_transport.h"
+#endif
 
 namespace parallel_communicator
 {
@@ -37,7 +49,27 @@ public:
     // key == tag, value == vector of rmi_callback instances.
     typedef std::unordered_map<int, RMICallbackVector> RMICallbackMap;
     RMICallbackMap                                     RMICallbacks;
+
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    std::shared_ptr<grpc_rmi_transport> transport;
+#endif
 };
+
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+namespace
+{
+struct world_rmi_state
+{
+    std::shared_ptr<grpc_rmi_transport> transport;
+};
+
+world_rmi_state& world_rmi()
+{
+    static world_rmi_state state;
+    return state;
+}
+}  // namespace
+#endif
 
 //----------------------------------------------------------------------------
 // An RMI function that will break the "ProcessRMIs" loop.
@@ -389,139 +421,49 @@ void parallel_multi_process_controller::TriggerRMI(
 void parallel_multi_process_controller::BroadcastTriggerRMIOnAllChildren(
     void* arg, int argLength, int rmiTag)
 {
-    // This is called by the root process, namely rank 0. The satellite ranks
-    // call BroadcastProcessRMIs().
-
-    int triggerMessage[128];
-    triggerMessage[0] = rmiTag;
-    triggerMessage[1] = argLength;
-
-    // Note: We don't need to set the local process ID & propagate
-
-    // We send the header in Little Endian order.
-    byte_swap::SwapLERange(triggerMessage, 2);
-
-    // If possible, send the data over a single broadcast
-    int buffer_size = sizeof(int) * (126 /*128-2*/);
-    if ((argLength >= 0) && (argLength < buffer_size))
+    // Rank 0 calls this. Every other rank is waiting in ProcessRMIs.
+    const int me  = this->GetLocalProcessId();
+    const int num = this->GetNumberOfProcesses();
+    for (int rank = 0; rank < num; ++rank)
     {
-        if (argLength > 0)
+        if (rank == me)
         {
-            memcpy(&triggerMessage[2], arg, argLength);
+            continue;
         }
-        this->RMICommunicator->Broadcast(triggerMessage, 128, 0);
-    }
-    else
-    {
-        this->RMICommunicator->Broadcast(triggerMessage, 128, 0);
-        this->RMICommunicator->Broadcast(reinterpret_cast<unsigned char*>(arg), argLength, 0);
+        this->TriggerRMIInternal(rank, arg, argLength, rmiTag, false);
     }
 }
 
 //----------------------------------------------------------------------------
-int parallel_multi_process_controller::BroadcastProcessRMIs(
-    int MACRO_UNUSED(reportErrors), int dont_loop)
+int parallel_multi_process_controller::BroadcastProcessRMIs(int reportErrors, int dont_loop)
 {
-    int            triggerMessage[128];
-    int            rmiTag;
-    int            argLength;
-    unsigned char* arg   = nullptr;
-    int            error = RMI_NO_ERROR;
-
-    // this->InvokeEvent(parallel_communicator::command::StartEvent);
-
-    do
-    {
-        this->RMICommunicator->Broadcast(triggerMessage, 128, 0);
-
-#ifdef HOST_BIG_ENDIAN
-        // Header is sent in little-endian form. We need to convert it to big
-        // endian.
-        byte_swap::SwapLERange(triggerMessage, 2);
-#endif
-
-        rmiTag    = triggerMessage[0];
-        argLength = triggerMessage[1];
-
-        if (argLength > 0)
-        {
-            arg             = new unsigned char[argLength];
-            int buffer_size = sizeof(int) * (126 /*128-2*/);
-
-            if (argLength < buffer_size)
-            {
-                memcpy(arg, &triggerMessage[2], argLength);
-            }  // END if message is inline
-            else
-            {
-                this->RMICommunicator->Broadcast(arg, argLength, 0);
-            }  // END else message was not inline
-
-        }  // END if non-null arguments
-
-        this->ProcessRMI(0 /*we broadcast from rank 0*/, arg, argLength, rmiTag);
-
-        delete[] arg;
-        arg = nullptr;
-
-        // check for break
-        if (this->BreakFlag)
-        {
-            this->BreakFlag = 0;
-            // this->InvokeEvent(parallel_communicator::command::EndEvent);
-            return error;
-        }
-
-    } while (!dont_loop);
-
-    // this->InvokeEvent(parallel_communicator::command::EndEvent);
-    return error;
+    return this->service_rmi(reportErrors, dont_loop);
 }
 
 //----------------------------------------------------------------------------
 void parallel_multi_process_controller::TriggerRMIInternal(
     int remoteProcessId, void* arg, int argLength, int rmiTag, bool propagate)
 {
-    int triggerMessage[128];
-    triggerMessage[0] = rmiTag;
-    triggerMessage[1] = argLength;
-
-    // It is important for the remote process to know what process invoked it.
-    // Multiple processes might try to invoke the method at the same time.
-    // The remote method will know where to get additional args.
-    triggerMessage[2] = this->GetLocalProcessId();
-
-    // Pass the propagate flag.
-    triggerMessage[3] = propagate ? 1 : 0;
-
-    // We send the header in Little Endian order.
-    byte_swap::SwapLERange(triggerMessage, 4);
-
-    // If the message is small, we will try to get the message sent over using a
-    // single Send(), rather than two. This helps speed up communication
-    // significantly, since sending multiple small messages is generally slower
-    // than sending a single large message.
-    if (argLength >= 0 && static_cast<unsigned int>(argLength) < sizeof(int) * (128 - 4))
+#ifndef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    (void)remoteProcessId;
+    (void)arg;
+    (void)argLength;
+    (void)rmiTag;
+    (void)propagate;
+    MACRO_THROW(
+        "Remote method invocation uses gRPC. Configure with PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
+#else
+    if (!this->Internal->transport)
     {
-        if (argLength > 0)
-        {
-            memcpy(&triggerMessage[4], arg, argLength);
-        }
-        int num_bytes = static_cast<int>(4 * sizeof(int)) + argLength;
-        this->RMICommunicator->Send(
-            reinterpret_cast<unsigned char*>(triggerMessage), num_bytes, remoteProcessId, RMI_TAG);
+        MACRO_THROW("RMI transport is not connected. Call listen_rmi and connect_rmi.");
     }
-    else
+    if (argLength < 0)
     {
-        this->RMICommunicator->Send(reinterpret_cast<unsigned char*>(triggerMessage),
-            static_cast<int>(4 * sizeof(int)),
-            remoteProcessId,
-            RMI_TAG);
-        if (argLength > 0)
-        {
-            this->RMICommunicator->Send((char*)arg, argLength, remoteProcessId, RMI_ARG_TAG);
-        }
+        MACRO_THROW("RMI argument length is negative.");
     }
+    this->Internal->transport->invoke(
+        remoteProcessId, rmiTag, arg, argLength, propagate, this->GetLocalProcessId());
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -557,91 +499,198 @@ int parallel_multi_process_controller::ProcessRMIs()
 //----------------------------------------------------------------------------
 int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_loop)
 {
-    if (this->BroadcastTriggerRMI)
+    return this->service_rmi(reportErrors, dont_loop);
+}
+
+//----------------------------------------------------------------------------
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+// gRPC's resolver does not use mDNS, so a name such as host.local is not
+// dialable. Publish an IPv4 address, preferring one that is not loopback.
+std::string dialable_rmi_host(std::string host)
+{
+    in_addr parsed = {};
+    if (!host.empty() && inet_pton(AF_INET, host.c_str(), &parsed) == 1)
     {
-        return this->BroadcastProcessRMIs(reportErrors, dont_loop);
+        return host;
     }
 
-    // this->InvokeEvent(parallel_communicator::command::StartEvent);
-    int            triggerMessage[128];
-    unsigned char* arg   = nullptr;
-    int            error = RMI_NO_ERROR;
+    addrinfo hints = {};
+    hints.ai_family   = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo*   result = nullptr;
+    const char* query  = host.empty() ? nullptr : host.c_str();
+    std::string chosen = "127.0.0.1";
+    if (getaddrinfo(query, nullptr, &hints, &result) == 0)
+    {
+        for (addrinfo* it = result; it != nullptr; it = it->ai_next)
+        {
+            if (it->ai_family != AF_INET || it->ai_addr == nullptr)
+            {
+                continue;
+            }
+            char text[INET_ADDRSTRLEN] = {};
+            const auto* address       = reinterpret_cast<sockaddr_in*>(it->ai_addr);
+            if (inet_ntop(AF_INET, &address->sin_addr, text, sizeof(text)) == nullptr)
+            {
+                continue;
+            }
+            chosen = text;
+            if (chosen != "127.0.0.1")
+            {
+                break;
+            }
+        }
+        freeaddrinfo(result);
+    }
+    return chosen;
+}
+#endif
 
+std::string parallel_multi_process_controller::listen_rmi(const char* advertise_host)
+{
+#ifndef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    (void)advertise_host;
+    MACRO_THROW(
+        "Remote method invocation uses gRPC. Configure with PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
+    return {};
+#else
+    if (!this->Internal->transport)
+    {
+        this->Internal->transport = std::make_shared<grpc_rmi_transport>();
+    }
+    std::string host;
+    if (advertise_host != nullptr && advertise_host[0] != '\0')
+    {
+        host = advertise_host;
+    }
+    else
+    {
+        char buffer[256] = {};
+        if (::gethostname(buffer, sizeof(buffer) - 1) != 0 || buffer[0] == '\0')
+        {
+            host.clear();
+        }
+        else
+        {
+            host = buffer;
+        }
+    }
+    return this->Internal->transport->listen(dialable_rmi_host(std::move(host)));
+#endif
+}
+
+//----------------------------------------------------------------------------
+void parallel_multi_process_controller::connect_rmi(
+    const std::vector<std::string>& endpoints, int local_rank)
+{
+#ifndef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    (void)endpoints;
+    (void)local_rank;
+    MACRO_THROW(
+        "Remote method invocation uses gRPC. Configure with PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
+#else
+    if (!this->Internal->transport)
+    {
+        MACRO_THROW("RMI transport is not listening. Call listen_rmi first.");
+    }
+    this->Internal->transport->connect(endpoints, local_rank);
+#endif
+}
+
+//----------------------------------------------------------------------------
+void parallel_multi_process_controller::publish_world_rmi()
+{
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    world_rmi().transport = this->Internal->transport;
+#endif
+}
+
+//----------------------------------------------------------------------------
+void parallel_multi_process_controller::adopt_world_rmi()
+{
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    this->Internal->transport = world_rmi().transport;
+#endif
+}
+
+//----------------------------------------------------------------------------
+void parallel_multi_process_controller::reset_world_rmi()
+{
+#ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    if (world_rmi().transport)
+    {
+        world_rmi().transport->shutdown();
+        world_rmi().transport.reset();
+    }
+    if (this->Internal->transport)
+    {
+        this->Internal->transport->shutdown();
+        this->Internal->transport.reset();
+    }
+#endif
+}
+
+//----------------------------------------------------------------------------
+int parallel_multi_process_controller::service_rmi(int report_errors, int dont_loop)
+{
+#ifndef PARALLEL_COMMUNICATOR_ENABLE_GRPC
+    (void)dont_loop;
+    if (report_errors)
+    {
+        MACRO_THROW(
+            "Remote method invocation uses gRPC. Configure with PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
+    }
+    return RMI_TAG_ERROR;
+#else
+    if (!this->Internal->transport)
+    {
+        if (report_errors)
+        {
+            MACRO_THROW("RMI transport is not connected. Call listen_rmi and connect_rmi.");
+        }
+        return RMI_TAG_ERROR;
+    }
+
+    int error = RMI_NO_ERROR;
     do
     {
-        if (!this->RMICommunicator->Receive(reinterpret_cast<unsigned char*>(triggerMessage),
-                static_cast<int64_t>(128 * sizeof(int)),
-                ANY_SOURCE,
-                RMI_TAG) ||
-            this->RMICommunicator->GetCount() < static_cast<int>(4 * sizeof(int)))
+        grpc_rmi_transport::invocation invocation;
+        grpc_rmi_transport::ticket     ticket;
+        if (!this->Internal->transport->wait(invocation, ticket))
         {
-            if (reportErrors)
+            if (report_errors)
             {
                 MACRO_THROW("Could not receive RMI trigger message.");
             }
             error = RMI_TAG_ERROR;
             break;
         }
-#ifdef HOST_BIG_ENDIAN
-        // Header is sent in little-endian form. We need to convert it to big
-        // endian.
-        byte_swap::SwapLERange(triggerMessage, 4);
-#endif
 
-        if (triggerMessage[1] > 0)
+        struct finish_on_exit
         {
-            arg = new unsigned char[triggerMessage[1]];
-            // If the message length is small enough, the TriggerRMIInternal() call
-            // packs the message data inline. So depending on the message length we
-            // use the inline data or make a second receive to fetch the data.
-            if (static_cast<unsigned int>(triggerMessage[1]) < sizeof(int) * (128 - 4))
-            {
-                int num_bytes = static_cast<int>(4 * sizeof(int)) + triggerMessage[1];
-                if (this->RMICommunicator->GetCount() != num_bytes)
-                {
-                    if (reportErrors)
-                    {
-                        MACRO_THROW("Could not receive the RMI argument in its entirety.");
-                    }
-                    error = RMI_ARG_ERROR;
-                    break;
-                }
-                memcpy(arg, &triggerMessage[4], triggerMessage[1]);
-            }
-            else
-            {
-                if (!this->RMICommunicator->Receive(
-                        (char*)(arg), triggerMessage[1], triggerMessage[2], RMI_ARG_TAG) ||
-                    this->RMICommunicator->GetCount() != triggerMessage[1])
-                {
-                    if (reportErrors)
-                    {
-                        MACRO_THROW("Could not receive RMI argument.");
-                    }
-                    error = RMI_ARG_ERROR;
-                    break;
-                }
-            }
-        }
-        if (triggerMessage[3] == 1 && this->GetNumberOfProcesses() > 3)  // propagate==true
-        {
-            this->TriggerRMIOnAllChildren(arg, triggerMessage[1], triggerMessage[0]);
-        }
-        this->ProcessRMI(triggerMessage[2], arg, triggerMessage[1], triggerMessage[0]);
-        delete[] arg;
-        arg = nullptr;
+            grpc_rmi_transport::ticket& ticket;
+            int                         status = 1;
+            ~finish_on_exit() { this->ticket.finish(this->status); }
+        } guard{ticket};
 
-        // check for break
+        unsigned char* arg = invocation.argument.empty() ? nullptr : invocation.argument.data();
+        const int arg_length = static_cast<int>(invocation.argument.size());
+        if (invocation.propagate && this->GetNumberOfProcesses() > 3)
+        {
+            this->TriggerRMIOnAllChildren(arg, arg_length, invocation.tag);
+        }
+        this->ProcessRMI(invocation.source_rank, arg, arg_length, invocation.tag);
+        guard.status = 0;
+
         if (this->BreakFlag)
         {
             this->BreakFlag = 0;
-            // this->InvokeEvent(parallel_communicator::command::EndEvent);
             return error;
         }
     } while (!dont_loop);
 
-    // this->InvokeEvent(parallel_communicator::command::EndEvent);
     return error;
+#endif
 }
 
 //----------------------------------------------------------------------------

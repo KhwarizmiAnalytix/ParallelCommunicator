@@ -63,6 +63,9 @@ option(PARALLEL_COMMUNICATOR_ENABLE_MPI4PY
 option(PARALLEL_COMMUNICATOR_ENABLE_GLOO
        "Build the Gloo TCP backend (fetches Gloo when it is not installed)" OFF
 )
+option(PARALLEL_COMMUNICATOR_ENABLE_GRPC
+       "Route legacy controller RMI through gRPC" OFF
+)
 option(PARALLEL_COMMUNICATOR_ENABLE_NCCL
        "Build the NCCL backend (requires CUDA and NCCL 2.18+)" OFF
 )
@@ -263,6 +266,142 @@ parallel_communicator_add_module(
   ParallelCommunicator::ParallelSystem
 )
 
+# Legacy RMI is a gRPC call, not a second communicator. The stubs are
+# generated from src/grpc/rmi.proto when this option is on.
+if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
+  find_package(Protobuf CONFIG REQUIRED)
+  find_package(gRPC CONFIG REQUIRED)
+  if(NOT TARGET protobuf::protoc OR NOT TARGET gRPC::grpc_cpp_plugin)
+    message(FATAL_ERROR
+      "PARALLEL_COMMUNICATOR_ENABLE_GRPC requires protobuf::protoc and "
+      "gRPC::grpc_cpp_plugin from the Protobuf and gRPC CMake packages")
+  endif()
+  get_target_property(_pc_protoc protobuf::protoc LOCATION)
+  get_target_property(_pc_grpc_plugin gRPC::grpc_cpp_plugin LOCATION)
+  if(NOT _pc_protoc OR NOT _pc_grpc_plugin)
+    message(FATAL_ERROR
+      "PARALLEL_COMMUNICATOR_ENABLE_GRPC could not locate protoc or grpc_cpp_plugin")
+  endif()
+  set(_pc_grpc_gen "${CMAKE_CURRENT_BINARY_DIR}/grpc")
+  file(MAKE_DIRECTORY "${_pc_grpc_gen}")
+  set(_pc_rmi_pb
+      "${_pc_grpc_gen}/rmi.pb.cc"
+      "${_pc_grpc_gen}/rmi.pb.h"
+      "${_pc_grpc_gen}/rmi.grpc.pb.cc"
+      "${_pc_grpc_gen}/rmi.grpc.pb.h")
+  add_custom_command(
+    OUTPUT ${_pc_rmi_pb}
+    COMMAND "${_pc_protoc}"
+    ARGS --proto_path=${CMAKE_CURRENT_SOURCE_DIR}/src/grpc
+         --cpp_out=${_pc_grpc_gen}
+         --grpc_out=${_pc_grpc_gen}
+         --plugin=protoc-gen-grpc=${_pc_grpc_plugin}
+         ${CMAKE_CURRENT_SOURCE_DIR}/src/grpc/rmi.proto
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/grpc/rmi.proto" "${_pc_protoc}"
+            "${_pc_grpc_plugin}"
+    COMMENT "Generating gRPC RMI stubs"
+    VERBATIM
+  )
+  # Compile the stubs in their own objects. Linking gRPC onto ParallelCore
+  # directly puts its include directories on every core translation unit,
+  # which clashes with the platform headers.
+  add_library(
+    parallel_communicator_grpc_objects OBJECT src/grpc/grpc_rmi_transport.cxx
+                                              ${_pc_rmi_pb}
+  )
+  set_target_properties(
+    parallel_communicator_grpc_objects PROPERTIES POSITION_INDEPENDENT_CODE ON
+  )
+  target_include_directories(
+    parallel_communicator_grpc_objects
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include/common"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/core"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/grpc" "${_pc_grpc_gen}"
+  )
+  # Homebrew's gRPC package exports /opt/homebrew/include as a system include.
+  # Placing that directory ahead of the compiler's libc++ headers makes
+  # size_t disappear. Treat it as an implicit directory so CMake does not
+  # emit -isystem for it, then search it after the standard library.
+  set(_pc_grpc_idafter)
+  foreach(_pc_grpc_dep gRPC::grpc++ protobuf::libprotobuf)
+    get_target_property(_pc_dep_incs ${_pc_grpc_dep} INTERFACE_INCLUDE_DIRECTORIES)
+    if(_pc_dep_incs)
+      list(APPEND _pc_grpc_idafter ${_pc_dep_incs})
+    endif()
+  endforeach()
+  if(_pc_grpc_idafter)
+    list(REMOVE_DUPLICATES _pc_grpc_idafter)
+  endif()
+  foreach(_pc_dep_inc IN LISTS _pc_grpc_idafter)
+    if(NOT _pc_dep_inc MATCHES "^\\$<")
+      target_compile_options(
+        parallel_communicator_grpc_objects PRIVATE "SHELL:-idirafter ${_pc_dep_inc}"
+      )
+    endif()
+  endforeach()
+  target_compile_definitions(
+    parallel_communicator_grpc_objects PRIVATE PROTOBUF_USE_DLLS
+  )
+  # Link the imported libraries by path. target_link_libraries on the
+  # imported targets also injects their include directories, and those
+  # -isystem entries break libc++ on this toolchain.
+  set(_pc_grpc_link_libs)
+  set(_pc_grpc_link_queue gRPC::grpc++)
+  set(_pc_grpc_link_seen)
+  while(_pc_grpc_link_queue)
+    list(POP_FRONT _pc_grpc_link_queue _pc_grpc_link_item)
+    if(_pc_grpc_link_item STREQUAL "" OR _pc_grpc_link_item IN_LIST _pc_grpc_link_seen)
+      continue()
+    endif()
+    if(_pc_grpc_link_item MATCHES "^\\$<LINK_ONLY:(.+)>$")
+      set(_pc_grpc_link_item "${CMAKE_MATCH_1}")
+    endif()
+    if(_pc_grpc_link_item MATCHES "^\\$<")
+      continue()
+    endif()
+    list(APPEND _pc_grpc_link_seen "${_pc_grpc_link_item}")
+    if(TARGET "${_pc_grpc_link_item}")
+      get_target_property(_pc_grpc_link_deps "${_pc_grpc_link_item}" INTERFACE_LINK_LIBRARIES)
+      if(_pc_grpc_link_deps)
+        list(APPEND _pc_grpc_link_queue ${_pc_grpc_link_deps})
+      endif()
+      if(_pc_grpc_link_item STREQUAL "Threads::Threads")
+        list(APPEND _pc_grpc_link_libs Threads::Threads)
+      else()
+        set(_pc_grpc_link_loc "")
+        get_target_property(_pc_grpc_link_rel "${_pc_grpc_link_item}" IMPORTED_LOCATION_RELEASE)
+        if(_pc_grpc_link_rel)
+          set(_pc_grpc_link_loc "${_pc_grpc_link_rel}")
+        else()
+          get_target_property(_pc_grpc_link_any "${_pc_grpc_link_item}" IMPORTED_LOCATION)
+          if(_pc_grpc_link_any)
+            set(_pc_grpc_link_loc "${_pc_grpc_link_any}")
+          endif()
+        endif()
+        if(_pc_grpc_link_loc)
+          list(APPEND _pc_grpc_link_libs "${_pc_grpc_link_loc}")
+        endif()
+      endif()
+    else()
+      list(APPEND _pc_grpc_link_libs "${_pc_grpc_link_item}")
+    endif()
+  endwhile()
+  if(_pc_grpc_link_libs)
+    list(REMOVE_DUPLICATES _pc_grpc_link_libs)
+    target_link_libraries(ParallelCore PRIVATE ${_pc_grpc_link_libs})
+  endif()
+  target_sources(
+    ParallelCore PRIVATE $<TARGET_OBJECTS:parallel_communicator_grpc_objects>
+  )
+  add_dependencies(ParallelCore parallel_communicator_grpc_objects)
+  target_include_directories(
+    ParallelCore PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/grpc"
+  )
+  target_compile_definitions(
+    ParallelCore PUBLIC PARALLEL_COMMUNICATOR_ENABLE_GRPC=1
+  )
+endif()
+
 # Typed communication API (facade) next to the legacy controllers. The core
 # of the facade is backend-independent and carries no legacy dependency;
 # the MPI adapter below bridges to the legacy MPI communicator.
@@ -288,6 +427,26 @@ set(_installed_modules ParallelSystem ParallelCore ParallelApi)
 
 if(PARALLEL_COMMUNICATOR_ENABLE_MPI)
   find_package(MPI REQUIRED)
+  # FindMPI also searches the default prefix and can report a directory such
+  # as /opt/homebrew/include. As a system include, that directory is searched
+  # before the compiler's C++ headers. The wrapper's own include directory
+  # is the one mpicxx uses.
+  if(TARGET MPI::MPI_CXX AND MPI_CXX_COMPILER_INCLUDE_DIRS)
+    set_target_properties(
+      MPI::MPI_CXX PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
+                              "${MPI_CXX_COMPILER_INCLUDE_DIRS}"
+                              INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+                              "${MPI_CXX_COMPILER_INCLUDE_DIRS}"
+    )
+  endif()
+  if(TARGET MPI::MPI_C AND MPI_C_COMPILER_INCLUDE_DIRS)
+    set_target_properties(
+      MPI::MPI_C PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
+                            "${MPI_C_COMPILER_INCLUDE_DIRS}"
+                            INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+                            "${MPI_C_COMPILER_INCLUDE_DIRS}"
+    )
+  endif()
   # mpi_event_log needs the MPE profiling headers, which ship with MPICH
   # but not with Open MPI. Compile it only when mpe.h is available.
   find_path(
@@ -563,6 +722,7 @@ message("  MPI                 : ${PARALLEL_COMMUNICATOR_ENABLE_MPI}")
 message("  API facade          : ON")
 message("  MPI4Py              : ${PARALLEL_COMMUNICATOR_ENABLE_MPI4PY}")
 message("  Gloo                : ${PARALLEL_COMMUNICATOR_ENABLE_GLOO}")
+message("  gRPC                : ${PARALLEL_COMMUNICATOR_ENABLE_GRPC}")
 message("  NCCL                : ${PARALLEL_COMMUNICATOR_ENABLE_NCCL}")
 message("  RCCL                : ${PARALLEL_COMMUNICATOR_ENABLE_RCCL}")
 message("  Adapters            : ${PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS}")

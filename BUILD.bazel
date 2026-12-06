@@ -49,6 +49,8 @@ cc_library(
 
 # ParallelCore keeps the VTK-era controller stack for the MPI facade.
 # Socket-pair and directory helpers were removed from the tree.
+# gRPC RMI (src/grpc/) is a CMake option, like the MPI target. This graph
+# does not compile it.
 cc_library(
     name = "ParallelCore",
     srcs = glob(["src/core/*.cxx"]),

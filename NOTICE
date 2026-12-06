@@ -47,6 +47,15 @@ its own license with ROCm. Linking those libraries subjects the combined
 binary to those licenses. CUDA and HIP headers are used only by the
 translation units that implement the matching backend.
 
+gRPC remote method invocation
+-----------------------------
+When `PARALLEL_COMMUNICATOR_ENABLE_GRPC` is ON, the legacy controller RMI
+path links gRPC and Protobuf. The service definition in `src/grpc/rmi.proto`
+and the transport under `src/grpc/` are original work. They call the public
+gRPC C++ API. No gRPC or Protobuf source is copied into this tree. gRPC is
+Apache-2.0 and Protobuf is BSD-3-Clause. Linking those libraries subjects
+the combined binary to those licenses.
+
 Sibling-library adapters
 ------------------------
 The headers under include/parallel_communicator/adapters/ are original work

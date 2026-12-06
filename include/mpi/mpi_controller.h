@@ -16,10 +16,9 @@
  * processes.
  *
  * The use of user-defined parallel_communicators are supported with the
- * CreateSubController method.  Note that a duplicate of the user defined
- * parallel_communicator is used for internal communications (RMIs).  This parallel_communicator
- * has the same properties as the user one except that it has a new context
- * which prevents the two parallel_communicators from interfering with each other.
+ * CreateSubController method. Remote method invocation does not use a
+ * duplicate communicator. Initialize exchanges host:port strings on the
+ * user communicator, then each trigger is a gRPC call.
  *
  * @sa
  * parallel_multi_process_controller
@@ -357,8 +356,8 @@ public:
     static const char* GetProcessorName();
 
     /**
-     * When set to 1, TriggerRMI uses Ssend() instead of Send() calls.
-     * Off (0) by default.
+     * Retained for existing callers. The gRPC trigger already waits until
+     * the remote callback has returned, so this flag does not change delivery.
      */
     static void SetUseSsendForRMI(int use_send)
     {
@@ -373,22 +372,15 @@ protected:
     // Set the parallel_communicator to comm and call InitializeNumberOfProcesses()
     void InitializeCommunicator(mpi_communicator* comm);
 
-    // Duplicate the current parallel_communicator, creating RMICommunicator
+    // Previously duplicated the user communicator for RMI. The gRPC
+    // service replaces that duplicate, so this no longer creates one.
     void InitializeRMICommunicator();
 
-    /**
-     * Implementation for TriggerRMI() provides subclasses an opportunity to
-     * modify the behaviour eg. MPIController provides ability to use Ssend
-     * instead of Send.
-     */
-    virtual void TriggerRMIInternal(
-        int remoteProcessId, void* arg, int argLength, int rmiTag, bool propagate) override;
+    // Share host:port strings for the gRPC RMI service. No-op unless the
+    // library was built with PARALLEL_COMMUNICATOR_ENABLE_GRPC.
+    void connect_world_rmi();
 
-    // MPI parallel_communicator created when Initialize() called.
-    // This is a copy of MPI_COMM_WORLD but uses a new
-    // context, i.e. even if the tags are the same, the
-    // RMI messages will not interfere with user level
-    // messages.
+    // Unused. Kept so existing subclasses still link. Always null.
     static mpi_communicator* WorldRMICommunicator;
 
     friend class mpi_output_window;
@@ -399,7 +391,7 @@ protected:
     static char ProcessorName[];
 
     /**
-     * When set, TriggerRMI uses Ssend instead of Send.
+     * Unused by the gRPC transport. SetUseSsendForRMI still stores it.
      */
     static int UseSsendForRMI;
 

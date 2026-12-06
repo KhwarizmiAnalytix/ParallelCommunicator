@@ -21,6 +21,7 @@ OPTIONS = [
         "kind": "bool",
     },
     {"name": "gloo", "cache": "PARALLEL_COMMUNICATOR_ENABLE_GLOO", "kind": "bool"},
+    {"name": "grpc", "cache": "PARALLEL_COMMUNICATOR_ENABLE_GRPC", "kind": "bool"},
     {"name": "nccl", "cache": "PARALLEL_COMMUNICATOR_ENABLE_NCCL", "kind": "bool"},
     {"name": "rccl", "cache": "PARALLEL_COMMUNICATOR_ENABLE_RCCL", "kind": "bool"},
     {
