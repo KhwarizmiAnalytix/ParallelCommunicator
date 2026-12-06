@@ -3,6 +3,21 @@
 set(_pc_test_dir "${CMAKE_CURRENT_BINARY_DIR}/drivers")
 file(MAKE_DIRECTORY "${_pc_test_dir}")
 
+# Open MPI refuses a launch that asks for more ranks than detected slots.
+# GitHub-hosted runners have two slots, and the four-rank tests need four.
+# `mpiexec --help` on Open MPI 5 does not list the flag, so match the version.
+set(_pc_mpiexec_extra "")
+if(MPIEXEC_EXECUTABLE)
+  execute_process(
+    COMMAND "${MPIEXEC_EXECUTABLE}" --version
+    OUTPUT_VARIABLE _pc_mpiexec_version
+    ERROR_VARIABLE _pc_mpiexec_version
+  )
+  if(_pc_mpiexec_version MATCHES "Open MPI")
+    set(_pc_mpiexec_extra "--oversubscribe")
+  endif()
+endif()
+
 function(parallel_communicator_add_legacy_test source_file entrypoint)
   cmake_parse_arguments(ARG "MPI" "" "EXTRA_SOURCES;LINK;INCLUDES" ${ARGN})
   get_filename_component(_name "${source_file}" NAME_WE)
@@ -26,7 +41,7 @@ function(parallel_communicator_add_legacy_test source_file entrypoint)
   if(ARG_MPI)
     add_test(
       NAME ${_name}
-      COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2
+      COMMAND ${MPIEXEC_EXECUTABLE} ${_pc_mpiexec_extra} ${MPIEXEC_NUMPROC_FLAG} 2
               $<TARGET_FILE:${_name}>
     )
   else()
@@ -118,12 +133,12 @@ if(TARGET ParallelCommunicator::ParallelApiMPI)
   # The function registers the executable on 2 ranks; add 1 and 4.
   add_test(
     NAME TestCommunicatorConformanceMpi_np1
-    COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 1
+    COMMAND ${MPIEXEC_EXECUTABLE} ${_pc_mpiexec_extra} ${MPIEXEC_NUMPROC_FLAG} 1
             $<TARGET_FILE:TestCommunicatorConformanceMpi>
   )
   add_test(
     NAME TestCommunicatorConformanceMpi_np4
-    COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 4
+    COMMAND ${MPIEXEC_EXECUTABLE} ${_pc_mpiexec_extra} ${MPIEXEC_NUMPROC_FLAG} 4
             $<TARGET_FILE:TestCommunicatorConformanceMpi>
   )
   set_tests_properties(
@@ -167,7 +182,7 @@ if(TARGET ParallelCommunicator::ParallelMPI)
     # The helper launches 2 ranks. Four ranks makes the binary tree forward.
     add_test(
       NAME TestGrpcRmiMpi_np4
-      COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 4
+      COMMAND ${MPIEXEC_EXECUTABLE} ${_pc_mpiexec_extra} ${MPIEXEC_NUMPROC_FLAG} 4
               $<TARGET_FILE:TestGrpcRmiMpi>
     )
     set_tests_properties(

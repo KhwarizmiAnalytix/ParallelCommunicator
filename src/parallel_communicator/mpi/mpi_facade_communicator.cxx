@@ -536,9 +536,12 @@ std::unique_ptr<request> mpi_facade_communicator::ibroadcast_impl(
     {
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
+    // Read the request after the call. Passing it in the same expression leaves
+    // the evaluation order unspecified, and GCC then waits on MPI_REQUEST_NULL.
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(
-        MPI_Ibcast(data, static_cast<int>(count), datatype, root, comm_of(mpi_), &req), req);
+    const int   err =
+        MPI_Ibcast(data, static_cast<int>(count), datatype, root, comm_of(mpi_), &req);
+    return post_collective(err, req);
 }
 
 std::unique_ptr<request> mpi_facade_communicator::ireduce_impl(
@@ -559,15 +562,15 @@ std::unique_ptr<request> mpi_facade_communicator::ireduce_impl(
     }
     const bool  inplace = (input == output) && (legacy_->GetLocalProcessId() == root);
     MPI_Request req     = MPI_REQUEST_NULL;
-    return post_collective(MPI_Ireduce(inplace ? MPI_IN_PLACE : input,
-                               output,
-                               static_cast<int>(count),
-                               datatype,
-                               to_mpi_op(op),
-                               root,
-                               comm_of(mpi_),
-                               &req),
-        req);
+    const int   err     = MPI_Ireduce(inplace ? MPI_IN_PLACE : input,
+        output,
+        static_cast<int>(count),
+        datatype,
+        to_mpi_op(op),
+        root,
+        comm_of(mpi_),
+        &req);
+    return post_collective(err, req);
 }
 
 std::unique_ptr<request> mpi_facade_communicator::igather_impl(
@@ -587,16 +590,16 @@ std::unique_ptr<request> mpi_facade_communicator::igather_impl(
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(MPI_Igather(input,
-                               static_cast<int>(count),
-                               datatype,
-                               output,
-                               static_cast<int>(count),
-                               datatype,
-                               root,
-                               comm_of(mpi_),
-                               &req),
-        req);
+    const int   err = MPI_Igather(input,
+        static_cast<int>(count),
+        datatype,
+        output,
+        static_cast<int>(count),
+        datatype,
+        root,
+        comm_of(mpi_),
+        &req);
+    return post_collective(err, req);
 }
 
 std::unique_ptr<request> mpi_facade_communicator::iall_gather_impl(
@@ -616,15 +619,15 @@ std::unique_ptr<request> mpi_facade_communicator::iall_gather_impl(
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(MPI_Iallgather(input,
-                               static_cast<int>(count),
-                               datatype,
-                               output,
-                               static_cast<int>(count),
-                               datatype,
-                               comm_of(mpi_),
-                               &req),
-        req);
+    const int   err = MPI_Iallgather(input,
+        static_cast<int>(count),
+        datatype,
+        output,
+        static_cast<int>(count),
+        datatype,
+        comm_of(mpi_),
+        &req);
+    return post_collective(err, req);
 }
 
 std::unique_ptr<request> mpi_facade_communicator::iscatter_impl(
@@ -644,16 +647,16 @@ std::unique_ptr<request> mpi_facade_communicator::iscatter_impl(
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(MPI_Iscatter(input,
-                               static_cast<int>(count),
-                               datatype,
-                               output,
-                               static_cast<int>(count),
-                               datatype,
-                               root,
-                               comm_of(mpi_),
-                               &req),
-        req);
+    const int   err = MPI_Iscatter(input,
+        static_cast<int>(count),
+        datatype,
+        output,
+        static_cast<int>(count),
+        datatype,
+        root,
+        comm_of(mpi_),
+        &req);
+    return post_collective(err, req);
 }
 
 status mpi_facade_communicator::reduce_scatter_impl(
@@ -696,10 +699,9 @@ std::unique_ptr<request> mpi_facade_communicator::ireduce_scatter_impl(
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(
-        MPI_Ireduce_scatter_block(
-            input, output, static_cast<int>(count), datatype, to_mpi_op(op), comm_of(mpi_), &req),
-        req);
+    const int   err = MPI_Ireduce_scatter_block(
+        input, output, static_cast<int>(count), datatype, to_mpi_op(op), comm_of(mpi_), &req);
+    return post_collective(err, req);
 }
 
 status mpi_facade_communicator::all_to_all_impl(
@@ -745,15 +747,15 @@ std::unique_ptr<request> mpi_facade_communicator::iall_to_all_impl(
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(MPI_Ialltoall(input,
-                               static_cast<int>(chunk),
-                               datatype,
-                               output,
-                               static_cast<int>(chunk),
-                               datatype,
-                               comm_of(mpi_),
-                               &req),
-        req);
+    const int   err = MPI_Ialltoall(input,
+        static_cast<int>(chunk),
+        datatype,
+        output,
+        static_cast<int>(chunk),
+        datatype,
+        comm_of(mpi_),
+        &req);
+    return post_collective(err, req);
 }
 
 std::unique_ptr<request> mpi_facade_communicator::ibarrier_impl()
@@ -763,7 +765,8 @@ std::unique_ptr<request> mpi_facade_communicator::ibarrier_impl()
         return make_immediate_request(status::UNSUPPORTED_OPERATION);
     }
     MPI_Request req = MPI_REQUEST_NULL;
-    return post_collective(MPI_Ibarrier(comm_of(mpi_), &req), req);
+    const int   err = MPI_Ibarrier(comm_of(mpi_), &req);
+    return post_collective(err, req);
 }
 
 }  // namespace parallel_communicator
