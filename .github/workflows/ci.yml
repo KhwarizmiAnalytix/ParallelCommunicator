@@ -65,3 +65,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
       - name: Configure, build, and test with Gloo
         run: python3 Scripts/setup.py config.build.test.gloo --compiler=default --source-dir . --build-dir build_gloo --generator Ninja --build-type=Debug --testing=ON --mpi=OFF
+
+  grpc-mpi:
+    name: gRPC+MPI / ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ninja, gRPC, and Open MPI
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake libgrpc++-dev protobuf-compiler-grpc libopenmpi-dev openmpi-bin
+      - name: Configure, build, and test with gRPC and MPI
+        run: python3 Scripts/setup.py config.build.test.grpc.mpi --compiler=default --source-dir . --build-dir build_grpc_mpi --generator Ninja --build-type=Debug --testing=ON

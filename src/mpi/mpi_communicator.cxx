@@ -4,6 +4,8 @@
 #include "mpi_handles.h"
 #include "mpi_controller.h"
 
+#include <limits>
+
 namespace parallel_communicator
 {
 #include <cassert>

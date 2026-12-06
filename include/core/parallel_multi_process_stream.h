@@ -16,6 +16,7 @@
 #ifndef parallel_multi_process_stream_h
 #define parallel_multi_process_stream_h
 
+#include <cstdint>
 #include <string>  // needed for string.
 #include <vector>  // needed for vector.
 

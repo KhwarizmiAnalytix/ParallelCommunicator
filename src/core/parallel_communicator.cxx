@@ -6,6 +6,7 @@
 #include "parallel_multi_process_stream.h"
 
 #include <algorithm>
+#include <limits>
 #include <vector>
 
 namespace parallel_communicator

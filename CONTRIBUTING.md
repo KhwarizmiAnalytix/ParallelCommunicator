@@ -56,9 +56,11 @@ Every PR runs `.github/workflows/ci.yml`:
 - Setup-helper unit tests on Ubuntu, macOS, and Windows
 - Default CMake `config.build.test` (`--mpi=OFF`) on Ubuntu and macOS
 - Gloo CMake `config.build.test.gloo` on Ubuntu
+- gRPC and MPI CMake `config.build.test.grpc.mpi` on Ubuntu, including
+  `TestGrpcRmi` and `TestGrpcRmiMpi`
 
-NCCL, RCCL, MPI, sanitizers, Bazel, and Codecov upload are not in CI yet;
-run those locally when the change needs them.
+NCCL, RCCL, sanitizers, Bazel, and Codecov upload are not in CI yet;
+run those locally when the change needs them. NCCL and RCCL need a GPU.
 
 ```bash
 pip install lintrunner lint-tool
