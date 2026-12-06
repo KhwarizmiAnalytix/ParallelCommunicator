@@ -721,8 +721,8 @@ if(PARALLEL_COMMUNICATOR_ENABLE_TESTING)
   add_subdirectory(Testing/Cxx)
 endif()
 
-if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Benchmarks/CMakeLists.txt")
-  add_subdirectory(Benchmarks)
+if(PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES)
+  add_subdirectory(Examples)
 endif()
 
 message(STATUS "ParallelCommunicator configuration")

@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load(
+    "//bazel:parallel_communicator.bzl",
+    "parallel_communicator_copts",
+    "parallel_communicator_defines",
+    "parallel_communicator_linkopts",
+)
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "european_call_pricing",
+    srcs = ["european_call_pricing.cxx"],
+    hdrs = ["european_call.h"],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    includes = ["."],
+    linkopts = parallel_communicator_linkopts(),
+    deps = ["//:ParallelApi"],
+)
+
+# The local-runtime program. The MPI program is CMake-only; this Bazel
+# graph does not wire MPI.
+cc_binary(
+    name = "european_call",
+    srcs = ["european_call.cxx"],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    linkopts = parallel_communicator_linkopts(),
+    deps = [":european_call_pricing"],
+)

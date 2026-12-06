@@ -50,6 +50,23 @@ cc_test(
 )
 
 cc_test(
+    name = "TestEuropeanCall",
+    size = "small",
+    srcs = [
+        "EuropeanCallCheck.h",
+        "TestEuropeanCall.cxx",
+        "TestEuropeanCall_main.cc",
+    ],
+    copts = parallel_communicator_copts(),
+    defines = parallel_communicator_defines(),
+    linkopts = parallel_communicator_linkopts(),
+    deps = [
+        "//:ParallelApi",
+        "//Examples:european_call_pricing",
+    ],
+)
+
+cc_test(
     name = "TestStore",
     size = "small",
     srcs = [

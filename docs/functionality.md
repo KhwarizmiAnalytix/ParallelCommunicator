@@ -36,6 +36,11 @@ backend's `capabilities` return `status::UNSUPPORTED_OPERATION`.
 `tcp_store` uses `ParallelSystem` sockets. Subgroups from Gloo/NCCL/RCCL
 must be destroyed before the parent runtime.
 
+`Examples/european_call.cxx` prices a European call on `local_runtime`,
+and `european_call_mpi` does the same on `mpi_runtime`. Both are built
+when `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` is ON. The pricing functions
+live in `Examples/european_call.h`.
+
 `traced_communicator` decorates any communicator and reports completed
 operations to a sink. Optional adapters under
 `include/parallel_communicator/adapters/` bridge sibling libraries

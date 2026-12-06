@@ -12,6 +12,22 @@ ParallelCommunicator is a C++ library for distributed computation. Processes exc
 
 New code should use the typed API under `include/parallel_communicator/`. A VTK-era controller stack remains only as the bridge under the MPI facade.
 
+## How it works
+
+Each process owns one `runtime`. Construction initializes that backend, and destruction finalizes it. `world()` is the communicator for the whole group and stays valid while the runtime is alive. Every rank that joins an operation passes `buffer_view`s of the same count, and the backend carries those bytes. An operation outside that backend's `capabilities` returns `status::UNSUPPORTED_OPERATION`. An `i`-prefixed call returns a `request`; the views must still be alive when `wait()` or `wait_for()` returns.
+
+![How a call moves from each process through world to a backend](docs/images/how-it-works.png)
+
+`split(color, key)` returns another communicator for the ranks that chose that color. Gloo, NCCL, and RCCL learn each other's addresses through a `store`. MPI learns them from `mpiexec`. The gRPC channel is only the legacy controller's remote method invocation. Application `Send` and `Receive` stay on the MPI communicator.
+
+## How to use it
+
+Build the libraries, enable the backend the program will construct, then keep one call site. The snippet in [Typed API](#typed-api) is the local form. MPI, Gloo, NCCL, and RCCL expose the same `communicator` methods.
+
+![Six steps from picking a runtime to launching it](docs/images/how-to-use-it.png)
+
+Launch with the runtime you constructed. `local_runtime` is one process. `mpi_runtime::create` belongs under `mpiexec`, and `create_external` is the form to use when another library already called `MPI_Init`. `gloo_runtime::create`, `nccl_runtime::create`, and `rccl_runtime::create` each take a store, a rank, a size, and the address or device for that process. NCCL accepts `memory_space::CUDA` buffers. RCCL accepts `memory_space::HIP` buffers.
+
 ## What it is for
 
 Use it when work is already split across processes and those processes need to:
@@ -100,7 +116,7 @@ python3 Scripts/setup_bazel.py build.test
 | --- | --- | --- |
 | `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `17`, `20`, or `23` |
 | `PARALLEL_COMMUNICATOR_ENABLE_TESTING` | `ON` | Register `Testing/Cxx` |
-| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Reserved for example programs |
+| `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `Examples/european_call` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI4PY` | `OFF` | Build `ParallelMPI4Py` |
 | `PARALLEL_COMMUNICATOR_ENABLE_GLOO` | `OFF` | Build the Gloo TCP backend. CMake 3.21+ fetches Gloo if it is not installed |
@@ -370,7 +386,17 @@ The scalar type tags (`SCALAR_DOUBLE` and the rest) and the object macros live i
 
 ## Monte Carlo
 
-A European call on this API is a scalar broadcast, independent paths, and a gather. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples and keeps Welford's stable sufficient statistics (count, mean, M2). The triples are gathered on rank 0 and merged with Chan's parallel-variance update, and rank 0 prints the price next to the Black-Scholes closed form and the standard error. One process uses `local_runtime`. Several processes use `mpi_runtime` under `mpiexec`, and each rank prices its own block of paths. No spatial bounds or block assigner is involved.
+`Examples/european_call.cxx` prices a European call. Rank 0 broadcasts the spot, strike, rate, volatility, maturity, and the number of paths. Every rank draws its own normal samples and keeps Welford's statistics (count, mean, M2). The triples are gathered on rank 0 and merged with Chan's parallel-variance update. Rank 0 prints the Monte Carlo price next to the Black-Scholes closed form and the standard error.
+
+The default contract is spot 100, strike 100, rate 0.05, volatility 0.2, and one year. Build it with the examples token. One process uses `local_runtime`. The MPI binary is `european_call_mpi`, and each rank prices its own block of paths.
+
+```sh
+python3 Scripts/setup.py config.build.examples
+./build_ninja/bin/european_call 200000
+
+python3 Scripts/setup.py config.build.examples.mpi
+mpiexec -n 4 ./build_ninja/bin/european_call_mpi 200000
+```
 
 ## Adapters (sibling libraries)
 
@@ -397,6 +423,8 @@ project: bind it to `Logging`'s logger when that library is linked.
 | `Testing/Cxx/TestCommunicatorConformanceGloo.cxx` | Typed Gloo mesh (CMake, Gloo ON) |
 | `Testing/Cxx/TestCommunicatorConformanceMpi.cxx` | Typed MPI communicator (CMake, MPI ON) |
 | `Testing/Cxx/TestStore.cxx` | `local_store` and `tcp_store` |
+| `Testing/Cxx/TestEuropeanCall.cxx` | European-call Monte Carlo against Black-Scholes |
+| `Testing/Cxx/TestEuropeanCallMpi.cxx` | The same price across MPI ranks (MPI ON) |
 | `Testing/Cxx/TestTracedCommunicator.cxx` | Trace decorator |
 | `Testing/Cxx/TestDirectory.cxx` | Local directory API |
 | `Testing/Cxx/TestUnsignedIntScalarTag.cxx` | Legacy void-array unsigned-int tag |

@@ -73,6 +73,11 @@ parallel_communicator_add_legacy_test(
   TestStore.cxx TestStore LINK ParallelCommunicator::ParallelApi
 )
 parallel_communicator_add_legacy_test(
+  TestEuropeanCall.cxx TestEuropeanCall EXTRA_SOURCES
+  "${CMAKE_SOURCE_DIR}/Examples/european_call_pricing.cxx" INCLUDES
+  "${CMAKE_SOURCE_DIR}/Examples" LINK ParallelCommunicator::ParallelApi
+)
+parallel_communicator_add_legacy_test(
   TestTracedCommunicator.cxx TestTracedCommunicator LINK
   ParallelCommunicator::ParallelApi
 )
@@ -151,6 +156,19 @@ if(TARGET ParallelCommunicator::ParallelApiMPI)
   set_tests_properties(
     TestCommunicatorConformanceMpi_np1 TestCommunicatorConformanceMpi_np4
     PROPERTIES TIMEOUT 120 LABELS "ParallelCommunicator"
+  )
+  parallel_communicator_add_legacy_test(
+    TestEuropeanCallMpi.cxx TestEuropeanCallMpi MPI EXTRA_SOURCES
+    "${CMAKE_SOURCE_DIR}/Examples/european_call_pricing.cxx" INCLUDES
+    "${CMAKE_SOURCE_DIR}/Examples" LINK ParallelCommunicator::ParallelApiMPI
+  )
+  add_test(
+    NAME TestEuropeanCallMpi_np4
+    COMMAND ${MPIEXEC_EXECUTABLE} ${_pc_mpiexec_extra} ${MPIEXEC_NUMPROC_FLAG} 4
+            $<TARGET_FILE:TestEuropeanCallMpi>
+  )
+  set_tests_properties(
+    TestEuropeanCallMpi_np4 PROPERTIES TIMEOUT 120 LABELS "ParallelCommunicator"
   )
   parallel_communicator_add_legacy_test(
     TestMpiRuntimeLifecycle.cxx TestMpiRuntimeLifecycle MPI LINK
