@@ -82,4 +82,9 @@ jobs:
           sudo mkdir -p "/usr/lib/${libdir}/cmake/protobuf"
           sudo cp .github/ci/protobuf-config.cmake "/usr/lib/${libdir}/cmake/protobuf/protobuf-config.cmake"
       - name: Configure, build, and test with gRPC and MPI
+        env:
+          # A two-slot runner refuses four ranks unless Open MPI is told to
+          # oversubscribe. The test command also passes --oversubscribe.
+          OMPI_MCA_rmaps_base_oversubscribe: "1"
+          PRTE_MCA_rmaps_base_oversubscribe: "1"
         run: python3 Scripts/setup.py config.build.test.grpc.mpi --compiler=default --source-dir . --build-dir build_grpc_mpi --generator Ninja --build-type=Debug --testing=ON

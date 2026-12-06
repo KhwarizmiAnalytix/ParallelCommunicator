@@ -5,18 +5,25 @@ file(MAKE_DIRECTORY "${_pc_test_dir}")
 
 # Open MPI refuses a launch that asks for more ranks than detected slots.
 # GitHub-hosted runners have two slots, and the four-rank tests need four.
-# `mpiexec --help` on Open MPI 5 does not list the flag, so match the version.
+# The version text may arrive on stdout or stderr, and Open MPI 5's --help
+# does not mention the flag, so also match the include path FindMPI reports.
 set(_pc_mpiexec_extra "")
+set(_pc_mpiexec_version "")
 if(MPIEXEC_EXECUTABLE)
   execute_process(
     COMMAND "${MPIEXEC_EXECUTABLE}" --version
-    OUTPUT_VARIABLE _pc_mpiexec_version
-    ERROR_VARIABLE _pc_mpiexec_version
+    OUTPUT_VARIABLE _pc_mpiexec_out
+    ERROR_VARIABLE _pc_mpiexec_err
   )
-  if(_pc_mpiexec_version MATCHES "Open MPI")
-    set(_pc_mpiexec_extra "--oversubscribe")
-  endif()
+  string(CONCAT _pc_mpiexec_version "${_pc_mpiexec_out}" "${_pc_mpiexec_err}")
 endif()
+set(_pc_mpi_identity
+    "${_pc_mpiexec_version} ${MPIEXEC_EXECUTABLE} ${MPI_CXX_COMPILER_INCLUDE_DIRS} ${MPI_C_HEADER_DIR}"
+)
+if(_pc_mpi_identity MATCHES "Open MPI|[Oo]pen-?mpi")
+  set(_pc_mpiexec_extra "--oversubscribe")
+endif()
+message(STATUS "MPI launcher extra: '${_pc_mpiexec_extra}'")
 
 function(parallel_communicator_add_legacy_test source_file entrypoint)
   cmake_parse_arguments(ARG "MPI" "" "EXTRA_SOURCES;LINK;INCLUDES" ${ARGN})
