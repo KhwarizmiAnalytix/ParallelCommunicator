@@ -26,7 +26,7 @@ endif()
 message(STATUS "MPI launcher extra: '${_pc_mpiexec_extra}'")
 
 function(parallel_communicator_add_legacy_test source_file entrypoint)
-  cmake_parse_arguments(ARG "MPI" "" "EXTRA_SOURCES;LINK;INCLUDES" ${ARGN})
+  cmake_parse_arguments(ARG "MPI" "MODULE" "EXTRA_SOURCES;LINK;INCLUDES" ${ARGN})
   get_filename_component(_name "${source_file}" NAME_WE)
   set(_sources "${CMAKE_CURRENT_SOURCE_DIR}/${source_file}")
   set(_driver "${_pc_test_dir}/${_name}_main.cxx")
@@ -54,15 +54,20 @@ function(parallel_communicator_add_legacy_test source_file entrypoint)
   else()
     add_test(NAME ${_name} COMMAND ${_name})
   endif()
-  set_tests_properties(${_name} PROPERTIES TIMEOUT 120 LABELS "ParallelCommunicator")
+  set(_labels ParallelCommunicator)
+  if(ARG_MODULE)
+    list(APPEND _labels "${ARG_MODULE}")
+  endif()
+  set_tests_properties(${_name} PROPERTIES TIMEOUT 120 LABELS "${_labels}")
 endfunction()
 
 parallel_communicator_add_legacy_test(
-  TestDirectory.cxx TestDirectory LINK ParallelCommunicator::ParallelSystem
+  TestDirectory.cxx TestDirectory LINK ParallelCommunicator::ParallelSystem MODULE
+  ParallelSystem
 )
 parallel_communicator_add_legacy_test(
   TestUnsignedIntScalarTag.cxx TestUnsignedIntScalarTag LINK
-  ParallelCommunicator::ParallelCore
+  ParallelCommunicator::ParallelCore MODULE ParallelCore
 )
 if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
   parallel_communicator_add_legacy_test(
@@ -135,7 +140,7 @@ endif()
 set(_conformance "${CMAKE_CURRENT_SOURCE_DIR}/CommunicatorConformance.cxx")
 parallel_communicator_add_legacy_test(
   TestCommunicatorConformance.cxx TestCommunicatorConformance EXTRA_SOURCES
-  "${_conformance}" LINK ParallelCommunicator::ParallelApi
+  "${_conformance}" LINK ParallelCommunicator::ParallelApi MODULE ParallelApi
 )
 if(TARGET ParallelCommunicator::ParallelApiMPI)
   parallel_communicator_add_legacy_test(

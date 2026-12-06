@@ -1,0 +1,3 @@
+# Public MPI helpers. Callers live in tests and in programs that link
+# ParallelMPI. The cppcheck scan skips Testing/, so these look unused.
+unusedFunction:*mpi_utilities.cxx

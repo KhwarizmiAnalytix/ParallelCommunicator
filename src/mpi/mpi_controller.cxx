@@ -297,7 +297,7 @@ int mpi_controller::WaitSome(
     completed.push_back(count);
 
     // Downcast to MPI parallel_communicator
-    mpi_communicator* myMPICommunicator = (mpi_communicator*)parallel_communicator_;
+    mpi_communicator* myMPICommunicator = static_cast<mpi_communicator*>(parallel_communicator_);
 
     // Delegate to MPI parallel_communicator
     int N  = 0;
@@ -314,7 +314,7 @@ bool mpi_controller::TestAll(const int count, mpi_communicator::Request requests
     int flag = 0;
 
     // Downcast to MPI parallel_communicator
-    mpi_communicator* myMPICommunicator = (mpi_communicator*)parallel_communicator_;
+    mpi_communicator* myMPICommunicator = static_cast<mpi_communicator*>(parallel_communicator_);
 
     myMPICommunicator->TestAll(count, requests, flag);
     if (flag)
@@ -330,7 +330,7 @@ bool mpi_controller::TestAny(const int count, mpi_communicator::Request requests
     int flag = 0;
 
     // Downcast to MPI parallel_communicator
-    mpi_communicator* myMPICommunicator = (mpi_communicator*)parallel_communicator_;
+    mpi_communicator* myMPICommunicator = static_cast<mpi_communicator*>(parallel_communicator_);
 
     myMPICommunicator->TestAny(count, requests, idx, flag);
     if (flag)
@@ -351,7 +351,7 @@ bool mpi_controller::TestSome(
     completed.push_back(count);
 
     // Downcast to MPI parallel_communicator
-    mpi_communicator* myMPICommunicator = (mpi_communicator*)parallel_communicator_;
+    mpi_communicator* myMPICommunicator = static_cast<mpi_communicator*>(parallel_communicator_);
 
     int N = 0;
     myMPICommunicator->TestSome(count, requests, N, &completed[0]);

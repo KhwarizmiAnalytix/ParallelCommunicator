@@ -39,7 +39,7 @@ public:
 
 protected:
     system_client_socket();
-    ~system_client_socket();
+    ~system_client_socket() override;
 
     MACRO_CORE_SET(ConnectingSide, bool);
     bool ConnectingSide;

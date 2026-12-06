@@ -44,7 +44,7 @@ public:
 
 protected:
     system_server_socket();
-    ~system_server_socket();
+    ~system_server_socket() override;
 
 private:
     system_server_socket(const system_server_socket&) = delete;

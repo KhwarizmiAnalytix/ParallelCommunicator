@@ -15,6 +15,8 @@
 #ifndef parallel_sub_group_h
 #define parallel_sub_group_h
 
+#include <cstdint>
+
 #include "parallel_macros.h"
 
 namespace parallel_communicator
@@ -33,7 +35,7 @@ public:
     static parallel_sub_group* New();
 
     // The wrapper gets confused here and falls down.
-    enum
+    enum : std::uint8_t
     {
         MINOP = 1,
         MAXOP = 2,

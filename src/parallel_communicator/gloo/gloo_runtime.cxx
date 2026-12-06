@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
@@ -94,10 +95,10 @@ private:
     {
         std::vector<std::string> result;
         result.reserve(keys.size());
-        for (const std::string& key : keys)
-        {
-            result.push_back(prefix_ + key);
-        }
+        std::transform(keys.begin(),
+            keys.end(),
+            std::back_inserter(result),
+            [this](const std::string& key) { return prefix_ + key; });
         return result;
     }
 
@@ -1067,19 +1068,14 @@ private:
                 }
                 return left.rank < right.rank;
             });
-        int new_rank = -1;
-        for (std::size_t index = 0; index < group.size(); ++index)
-        {
-            if (group[index].rank == mesh_->rank)
-            {
-                new_rank = static_cast<int>(index);
-                break;
-            }
-        }
-        if (new_rank < 0)
+        const auto found = std::find_if(group.begin(),
+            group.end(),
+            [this](const member& item) { return item.rank == mesh_->rank; });
+        if (found == group.end())
         {
             return nullptr;
         }
+        const int new_rank = static_cast<int>(std::distance(group.begin(), found));
 
         auto child          = std::make_shared<session>();
         child->device       = mesh_->device;

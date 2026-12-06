@@ -24,7 +24,9 @@ void system_directory::CleanUpFilesAndPath()
 system_directory::~system_directory()
 {
     if (this->reference_count_ == 1)
+    {
         this->reference_count_ = 0;
+    }
 
     this->CleanUpFilesAndPath();
     delete this->Files;

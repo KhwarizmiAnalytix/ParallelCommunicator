@@ -61,7 +61,9 @@ void parallel_process_group::SetCommunicator(parallel_communicator* communicator
         std::copy(newProcessIds, newProcessIds + newNumberOfProcessIds, this->ProcessIds);
     }
     if (Communicator)
+    {
         delete[] this->ProcessIds;
+    }
     this->ProcessIds         = newProcessIds;
     this->NumberOfProcessIds = newNumberOfProcessIds;
 
@@ -87,7 +89,9 @@ int parallel_process_group::FindProcessId(int processId)
     for (int i = 0; i < this->NumberOfProcessIds; i++)
     {
         if (this->ProcessIds[i] == processId)
+        {
             return i;
+        }
     }
     return -1;
 }
@@ -110,7 +114,9 @@ int parallel_process_group::RemoveProcessId(int processId)
 {
     int loc = this->FindProcessId(processId);
     if (loc < 0)
+    {
         return 0;
+    }
 
     this->NumberOfProcessIds--;
     for (int i = loc; i < this->NumberOfProcessIds; i++)

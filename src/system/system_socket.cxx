@@ -107,10 +107,23 @@ system_socket::system_socket()
 //-----------------------------------------------------------------------------
 system_socket::~system_socket()
 {
-    if (this->SocketDescriptor != -1)
+    if (this->SocketDescriptor < 0)
     {
-        this->CloseSocket(this->SocketDescriptor);
-        this->SocketDescriptor = -1;
+        return;
+    }
+    const int descriptor   = this->SocketDescriptor;
+    this->SocketDescriptor = -1;
+    try
+    {
+        this->CloseSocket(descriptor);
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << "system_socket destructor: " << error.what() << '\n';
+    }
+    catch (...)
+    {
+        std::cerr << "system_socket destructor: close failed\n";
     }
 }
 
@@ -130,7 +143,7 @@ int system_socket::CreateSocket()
     int on = 1;
     int iErr;
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
-        setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, (char*)&on, sizeof(on)), iErr);
+        setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<char*>(&on), sizeof(on)), iErr);
     if (iErr == MACRO_SYSTEM_ERROR_RETURN)
     {
         MACRO_SYSTEM_SOCKET_ERROR(MACRO_SYSTEM_ERROR, "Socket error in call to setsockopt.");
@@ -162,12 +175,14 @@ int system_socket::BindSocket(int socketdescriptor, int port)
     // Allow the socket to be bound to an address that is already in use
     int opt  = 1;
     int iErr = ~MACRO_SYSTEM_ERROR_RETURN;
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SO_REUSEADDR)
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
-        setsockopt(socketdescriptor, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(int)), iErr);
-#elif defined(HAVE_SO_REUSEADDR)
-    MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
-        setsockopt(socketdescriptor, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(int)), iErr);
+        setsockopt(
+            socketdescriptor, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<char*>(&opt), sizeof(int)),
+        iErr);
+#else
+    // Cppcheck does not see SO_REUSEADDR, so this keeps `opt` live in that scan.
+    (void)opt;
 #endif
     if (iErr == MACRO_SYSTEM_ERROR_RETURN)
     {
@@ -389,22 +404,25 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
         return -1;
     }
 
-    struct hostent* hp;
-    hp = gethostbyname(hostName);
-    if (!hp)
-    {
-        unsigned long addr = inet_addr(hostName);
-        hp                 = gethostbyaddr((char*)&addr, sizeof(addr), AF_INET);
-    }
-    if (!hp)
+    struct addrinfo  hints = {};
+    struct addrinfo* info  = nullptr;
+    hints.ai_family        = AF_INET;
+    hints.ai_socktype      = SOCK_STREAM;
+    if (getaddrinfo(hostName, nullptr, &hints, &info) != 0 || info == nullptr)
     {
         MACRO_THROW("Unknown host: " << hostName);
         return -1;
     }
 
-    struct sockaddr_in name;
-    name.sin_family = AF_INET;
-    memcpy(&name.sin_addr, hp->h_addr, hp->h_length);
+    struct sockaddr_in name = {};
+    if (info->ai_addr == nullptr || info->ai_addrlen > sizeof(name))
+    {
+        freeaddrinfo(info);
+        MACRO_THROW("Unknown host: " << hostName);
+        return -1;
+    }
+    std::memcpy(&name, info->ai_addr, info->ai_addrlen);
+    freeaddrinfo(info);
     name.sin_port = htons(port);
 
     int iErr = connect(socketdescriptor, reinterpret_cast<sockaddr*>(&name), sizeof(name));
@@ -422,8 +440,11 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
             socklen_t pendingErrLen = sizeof(pendingErr);
 
             MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
-                getsockopt(
-                    socketdescriptor, SOL_SOCKET, SO_ERROR, (char*)&pendingErr, &pendingErrLen),
+                getsockopt(socketdescriptor,
+                    SOL_SOCKET,
+                    SO_ERROR,
+                    reinterpret_cast<char*>(&pendingErr),
+                    &pendingErrLen),
                 iErr);
             if (iErr == MACRO_SYSTEM_ERROR_RETURN)
             {

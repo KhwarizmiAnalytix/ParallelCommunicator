@@ -78,7 +78,8 @@ static void controller_break_rmi(
 {
     (void)remoteArg;
     (void)remoteArgLength;
-    parallel_multi_process_controller* controller = (parallel_multi_process_controller*)(localArg);
+    parallel_multi_process_controller* controller =
+        static_cast<parallel_multi_process_controller*>(localArg);
     controller->SetBreakFlag(1);
 }
 
@@ -264,13 +265,17 @@ parallel_multi_process_controller* parallel_multi_process_controller::PartitionC
     for (int i = 0; i < numProc; i++)
     {
         if (inPartition[i])
+        {
             continue;
+        }
         int            targetColor = allColors[i];
         std::list<int> partitionIds;  // Make sorted list, then put in group.
         for (int j = i; j < numProc; j++)
         {
             if (allColors[j] != targetColor)
+            {
                 continue;
+            }
             inPartition[j]                = true;
             std::list<int>::iterator iter = partitionIds.begin();
             while ((iter != partitionIds.end()) && (allKeys[*iter] <= allKeys[j]))
@@ -506,7 +511,7 @@ int parallel_multi_process_controller::ProcessRMIs(int reportErrors, int dont_lo
 #ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
 // gRPC's resolver does not use mDNS, so a name such as host.local is not
 // dialable. Publish an IPv4 address, preferring one that is not loopback.
-std::string dialable_rmi_host(std::string host)
+std::string dialable_rmi_host(const std::string& host)
 {
     in_addr parsed = {};
     if (!host.empty() && inet_pton(AF_INET, host.c_str(), &parsed) == 1)
@@ -680,7 +685,7 @@ int parallel_multi_process_controller::service_rmi(int report_errors, int dont_l
             this->TriggerRMIOnAllChildren(arg, arg_length, invocation.tag);
         }
         this->ProcessRMI(invocation.source_rank, arg, arg_length, invocation.tag);
-        guard.status = 0;
+        guard.status = 0; // cppcheck-suppress unreadVariable
 
         if (this->BreakFlag)
         {

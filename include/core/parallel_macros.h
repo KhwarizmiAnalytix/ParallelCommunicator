@@ -1,5 +1,5 @@
-#ifndef __parallel_macros_h__
-#define __parallel_macros_h__
+#ifndef parallel_macros_h
+#define parallel_macros_h
 
 #include "macros.h"
 #include "type_traits.h"
@@ -60,6 +60,9 @@ MACRO_CORE_TYPE_TRAITS(unsigned long long, uint64);
 }  // namespace parallel_communicator
 #endif
 //----------------------------------------------------------------------------
+// `name` is a member token and `type` is a type. Parentheses make this->(name)
+// and (type)* ill-formed.
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define MACRO_PARALLEL_SET_OBJECT_BODY(name, type, args) \
     {                                                    \
         if (this->name != args)                          \
@@ -89,6 +92,7 @@ MACRO_CORE_TYPE_TRAITS(unsigned long long, uint64);
     {                                         \
         return this->name;                    \
     }
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define MACRO_PARALLEL_SET_BOOLEAN(name, type) \
     virtual void name##On()                    \

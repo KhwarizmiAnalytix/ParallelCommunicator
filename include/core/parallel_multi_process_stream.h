@@ -141,7 +141,7 @@ private:
     class internals;
     internals* Internals;
     unsigned char    Endianness;
-    enum
+    enum : std::uint8_t
     {
         BigEndian,
         LittleEndian

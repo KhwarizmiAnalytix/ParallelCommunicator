@@ -1,5 +1,6 @@
 #include "local_store.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace parallel_communicator
@@ -45,14 +46,9 @@ std::int64_t local_store::add(const std::string& key, std::int64_t delta)
 bool local_store::check(const std::vector<std::string>& keys)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    for (const std::string& key : keys)
-    {
-        if (values_.find(key) == values_.end())
-        {
-            return false;
-        }
-    }
-    return true;
+    return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
+        return values_.find(key) != values_.end();
+    });
 }
 
 bool local_store::wait(const std::vector<std::string>& keys, std::chrono::milliseconds timeout)
@@ -62,14 +58,9 @@ bool local_store::wait(const std::vector<std::string>& keys, std::chrono::millis
         timeout,
         [&]
         {
-            for (const std::string& key : keys)
-            {
-                if (values_.find(key) == values_.end())
-                {
-                    return false;
-                }
-            }
-            return true;
+            return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
+                return values_.find(key) != values_.end();
+            });
         });
 }
 

@@ -18,7 +18,9 @@ namespace parallel_communicator
     void parallel_communicator##name##Func(const T* A, T* B, int64_t length)           \
     {                                                                                  \
         for (int64_t i = 0; i < length; i++)                                           \
+        {                                                                              \
             B[i] = (op);                                                               \
+        }                                                                              \
     }                                                                                  \
     class parallel_communicator##name##Class : public parallel_communicator::Operation \
     {                                                                                  \
@@ -31,6 +33,8 @@ namespace parallel_communicator
                     reinterpret_cast<const scalar_tag*>(A),                             \
                     reinterpret_cast<scalar_tag*>(B),                                   \
                     length));                                                          \
+            default:                                                                   \
+                break;                                                                 \
             }                                                                          \
         }                                                                              \
         int Commutative() override                                                     \
@@ -161,6 +165,8 @@ int parallel_communicator::GatherVoidArray(
         switch (type)
         {
             MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
+        default:
+            break;
         }
         // Copy local data first in case buffers are the same.
         memmove(dest + this->local_process_id_ * length * typeSize, sendBuffer, length * typeSize);
@@ -200,6 +206,8 @@ int parallel_communicator::GatherVVoidArray(
         switch (type)
         {
             MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
+        default:
+            break;
         }
         // Copy local data first in case buffers are the same.
         memmove(
@@ -232,6 +240,8 @@ int parallel_communicator::ScatterVoidArray(
         switch (type)
         {
             MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
+        default:
+            break;
         }
         // Send to everywhere.
         for (int i = 0; i < this->number_of_processes_; i++)
@@ -275,6 +285,8 @@ int parallel_communicator::ScatterVVoidArray(
         switch (type)
         {
             MACRO_PARALLEL_TEMPLATE(typeSize = sizeof(scalar_tag));
+        default:
+            break;
         }
         // Send to everywhere except myself.
         for (int i = 0; i < this->number_of_processes_; i++)
@@ -409,6 +421,8 @@ int parallel_communicator::ReduceVoidArray(
                     reinterpret_cast<const scalar_tag*>(sendBuffer),
                     reinterpret_cast<const scalar_tag*>(sendBuffer) + length,
                     reinterpret_cast<scalar_tag*>(recvBuffer)));
+            default:
+                break;
             }
         }
     }

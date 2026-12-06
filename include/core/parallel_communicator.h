@@ -19,6 +19,7 @@
 #ifndef parallel_communicator_h
 #define parallel_communicator_h
 
+#include <cstdint>
 #include <vector>  // needed for std::vector
 
 #include "type_traits.h"
@@ -62,7 +63,7 @@ public:
     auto GetLocalProcessId() { return local_process_id_; };
     //@}
 
-    enum Tags
+    enum Tags : std::uint8_t
     {
         BROADCAST_TAG = 10,
         GATHER_TAG    = 11,
@@ -73,7 +74,7 @@ public:
         BARRIER_TAG   = 16
     };
 
-    enum StandardOperations
+    enum StandardOperations : std::uint8_t
     {
         MAX_OP,
         MIN_OP,
@@ -112,7 +113,7 @@ public:
          */
         virtual int Commutative() = 0;
 
-        virtual ~Operation() {}
+        virtual ~Operation() = default;
     };
 
     /**

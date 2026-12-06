@@ -6,15 +6,12 @@ filter = "."
 source_folder = "."
 output_format = "html-and-json"
 coverage_report_dir = "coverage_report"
-# Without this, coverage-tool's discover_modules() treats every immediate
-# source subdirectory (include/) as its own "module", each
-# expected to have its own lib<module>.* + <module>CxxTests binary (a
-# per-module library convention). ParallelCommunicator builds one flat
-# libParallelCommunicator.* + ParallelCommunicatorCxxTests, so on the Clang/LLVM coverage path this
-# silently produced "Library not found for module X, skipping" for every
-# subdirectory and an empty report. The GCC/lcov backend ignores `modules`
-# entirely (whole-build-dir capture), which is why CI (gcc) never caught this.
-modules = ["ParallelCore", "ParallelSystem"]
+# coverage-tool's Clang path runs one CTest per module and looks up
+# lib<module>. The label on that test must equal the library name.
+# Testing/Cxx/CMakeLists.txt puts ParallelCore, ParallelSystem, and
+# ParallelApi on the test that exercises that library. Without this list,
+# discover_modules() treats include/ and src/ as modules and finds no library.
+modules = ["ParallelCore", "ParallelSystem", "ParallelApi"]
 
 [coverage.gcc]
 # coverage-tool's defaults plus "inconsistent": GCC 15 + lcov 2.x report

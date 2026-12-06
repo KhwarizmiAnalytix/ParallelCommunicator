@@ -82,6 +82,8 @@
 
 #define MACRO_UNUSED(parameter) parameter [[maybe_unused]]
 
+// `message` is a << chain. Parentheses would reject MACRO_THROW(text << value).
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define MACRO_THROW(message)                                                                       \
     do                                                                                             \
     {                                                                                              \
@@ -97,6 +99,7 @@
         warning_stream << message;                                                                 \
         std::cerr << warning_stream.str() << '\n';                                                 \
     } while (0)
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define MACRO_CHECK_DEBUG(message) MACRO_LOG_WARNING(message)
 #define MACRO_LOG(level, message)                                                                  \
@@ -173,7 +176,7 @@
     {                                                                                              \
         return std::strcmp(name, #this_class) == 0 || Superclass::IsA(name);                       \
     }                                                                                              \
-    static this_class* SafeDownCast(super_class* object)                                           \
+    static this_class* SafeDownCast(super_class* object) /* NOLINT(bugprone-macro-parentheses) */  \
     {                                                                                              \
         return object != nullptr && object->IsA(#this_class) ? static_cast<this_class*>(object)    \
                                                              : nullptr;                            \

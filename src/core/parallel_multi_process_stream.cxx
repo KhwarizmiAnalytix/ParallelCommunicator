@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <deque>
+#include <iterator>
 
 #include "byte_swap.h"  // Needed for byte swapping
 
@@ -25,7 +26,7 @@ public:
     typedef std::deque<unsigned char> DataType;
     DataType                          Data;
 
-    enum Types
+    enum Types : std::uint8_t
     {
         int32_value,
         uint32_value,
@@ -85,12 +86,17 @@ public:
                 break;
 
             case stream_value:
+            case string_value:
+                // The next word is an int length (string size, or stream byte count).
                 wordSize = sizeof(int);
                 break;
 
-            case string_value:
-                // We want to bitswap the string size which is an int
-                wordSize = sizeof(int);
+            case int64_value:
+            case uint64_value:
+            default:
+                // int64 and uint64 payloads are a 4-byte count plus raw elements.
+                // Swapping them as one word would cross that boundary.
+                wordSize = 1;
                 break;
             }
 
@@ -103,6 +109,8 @@ public:
                 break;
             case 8:
                 swap8(&(*iter));
+                break;
+            default:
                 break;
             }
 
@@ -119,11 +127,7 @@ public:
                 wordSize--;
             }
 
-            // Skip String chars
-            for (int cc = 0; cc < nbSkip; cc++)
-            {
-                ++iter;
-            }
+            std::advance(iter, nbSkip);
         }
     }
 };
@@ -159,8 +163,11 @@ parallel_multi_process_stream::parallel_multi_process_stream(
 parallel_multi_process_stream& parallel_multi_process_stream::operator=(
     const parallel_multi_process_stream& other)
 {
-    this->Internals->Data = other.Internals->Data;
-    this->Endianness      = other.Endianness;
+    if (this != &other)
+    {
+        this->Internals->Data = other.Internals->Data;
+        this->Endianness      = other.Endianness;
+    }
     return (*this);
 }
 

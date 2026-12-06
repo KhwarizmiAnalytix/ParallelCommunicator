@@ -3,6 +3,7 @@
 #include "parallel_sub_group.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <iostream>
 
 #include "parallel_multi_process_controller.h"
@@ -223,7 +224,9 @@ void parallel_sub_group::setGatherPattern(int root, int length)
             left = mid + 1;
         }
         if (left == right)
+        {
             break;
+        }
     }
 }
 
@@ -232,9 +235,10 @@ int parallel_sub_group::getLocalRank(int processId)
     int localRank = processId - this->members[0];
 
     if ((localRank < 0) || (localRank >= this->nmembers))
+    {
         return -1;
-    else
-        return localRank;
+    }
+    return localRank;
 }
 #define MINOP                \
     if (tempbuf[p] < buf[p]) \
@@ -248,6 +252,8 @@ int parallel_sub_group::getLocalRank(int processId)
     }
 #define SUMOP buf[p] += tempbuf[p];
 
+// Type is a type parameter. (Type)* and new (Type)[n] are ill-formed.
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define REDUCE(Type, name, op)                                                                \
     int parallel_sub_group::Reduce##name(Type* data, Type* to, int size, int root)            \
     {                                                                                         \
@@ -255,7 +261,9 @@ int parallel_sub_group::getLocalRank(int processId)
         if (this->nmembers == 1)                                                              \
         {                                                                                     \
             for (i = 0; i < size; i++)                                                        \
+            {                                                                                 \
                 to[i] = data[i];                                                              \
+            }                                                                                 \
             return 0;                                                                         \
         }                                                                                     \
         if ((root < 0) || (root >= this->nmembers))                                           \
@@ -356,7 +364,9 @@ BROADCAST(int64_t)
         if (this->nmembers == 1)                                                                 \
         {                                                                                        \
             for (i = 0; i < length; i++)                                                         \
+            {                                                                                    \
                 to[i] = data[i];                                                                 \
+            }                                                                                    \
             return 0;                                                                            \
         }                                                                                        \
         if ((root < 0) || (root >= this->nmembers))                                              \
@@ -366,7 +376,8 @@ BROADCAST(int64_t)
         this->setGatherPattern(root, length);                                                    \
         if (this->nSend > 0)                                                                     \
         {                                                                                        \
-            recvBuf = new Type[length * this->nmembers];                                         \
+            recvBuf = new Type[static_cast<std::size_t>(length) *                               \
+                static_cast<std::size_t>(this->nmembers)];                                      \
         }                                                                                        \
         else                                                                                     \
         {                                                                                        \
@@ -377,7 +388,11 @@ BROADCAST(int64_t)
             this->comm->Receive(                                                                 \
                 recvBuf + this->recvOffset[i], this->recvLength[i], this->recvId[i], this->tag); \
         }                                                                                        \
-        memcpy(recvBuf + (length * this->myLocalRank), data, length * sizeof(Type));             \
+        memcpy(recvBuf +                                                                       \
+                static_cast<std::ptrdiff_t>(static_cast<std::size_t>(length) *                  \
+                    static_cast<std::size_t>(this->myLocalRank)),                               \
+            data,                                                                               \
+            static_cast<std::size_t>(length) * sizeof(Type));                                   \
         if (this->nSend > 0)                                                                     \
         {                                                                                        \
             this->comm->Send(                                                                    \
@@ -386,6 +401,7 @@ BROADCAST(int64_t)
         }                                                                                        \
         return 0;                                                                                \
     }
+// NOLINTEND(bugprone-macro-parentheses)
 
 GATHER(int)
 GATHER(char)
@@ -396,7 +412,7 @@ GATHER(int64_t)
 
 int parallel_sub_group::AllReduceUniqueList(int* list, int len, int** newList)
 {
-    int transferLen, myListLen, lastListLen, nextListLen;
+    int transferLen, myListLen, lastListLen;
 
     int* myList = nullptr;
     myListLen   = parallel_sub_group::MakeSortedUnique(list, len, &myList);
@@ -418,8 +434,8 @@ int parallel_sub_group::AllReduceUniqueList(int* list, int len, int** newList)
 
         this->comm->Receive(buf, transferLen, this->members[this->fanInFrom[i]], this->tag + 1);
 
-        int* nextList = nullptr;
-        nextListLen   = parallel_sub_group::MergeSortedUnique(
+        int* nextList    = nullptr;
+        int  nextListLen = parallel_sub_group::MergeSortedUnique(
             lastList, lastListLen, buf, transferLen, &nextList);
 
         delete[] buf;
@@ -465,19 +481,15 @@ int parallel_sub_group::MergeSortedUnique(int* list1, int len1, int* list2, int 
 
     while ((i1 < len1) || (i2 < len2))
     {
-        if (i2 == len2)
+        const bool take_left =
+            i2 == len2 || (i1 < len1 && list1[i1] < list2[i2]);
+        const bool take_right =
+            i1 == len1 || (i2 < len2 && i1 < len1 && list1[i1] > list2[i2]);
+        if (take_left)
         {
             newl[newLen++] = list1[i1++];
         }
-        else if (i1 == len1)
-        {
-            newl[newLen++] = list2[i2++];
-        }
-        else if (list1[i1] < list2[i2])
-        {
-            newl[newLen++] = list1[i1++];
-        }
-        else if (list1[i1] > list2[i2])
+        else if (take_right)
         {
             newl[newLen++] = list2[i2++];
         }
@@ -534,51 +546,51 @@ int parallel_sub_group::Barrier()
 void parallel_sub_group::PrintSubGroup() const
 {
     int i;
-    std::cout << "(Fan In setup ) nFrom: " << this->nFrom << ", nTo: " << this->nTo << std::endl;
+    std::cout << "(Fan In setup ) nFrom: " << this->nFrom << ", nTo: " << this->nTo << '\n';
     if (this->nFrom > 0)
     {
         for (i = 0; i < nFrom; i++)
         {
-            std::cout << "fanInFrom[" << i << "] = " << this->fanInFrom[i] << std::endl;
+            std::cout << "fanInFrom[" << i << "] = " << this->fanInFrom[i] << '\n';
         }
     }
     if (this->nTo > 0)
     {
-        std::cout << "fanInTo = " << this->fanInTo << std::endl;
+        std::cout << "fanInTo = " << this->fanInTo << '\n';
     }
 
     std::cout << "(Gather setup ) nRecv: " << this->nRecv << ", nSend: " << this->nSend
-              << std::endl;
+              << '\n';
     if (this->nRecv > 0)
     {
         for (i = 0; i < nRecv; i++)
         {
             std::cout << "recvId[" << i << "] = " << this->recvId[i];
             std::cout << ", recvOffset[" << i << "] = " << this->recvOffset[i];
-            std::cout << ", recvLength[" << i << "] = " << this->recvLength[i] << std::endl;
+            std::cout << ", recvLength[" << i << "] = " << this->recvLength[i] << '\n';
         }
     }
     if (nSend > 0)
     {
         std::cout << "sendId = " << this->sendId;
         std::cout << ", sendOffset = " << this->sendOffset;
-        std::cout << ", sendLength = " << this->sendLength << std::endl;
+        std::cout << ", sendLength = " << this->sendLength << '\n';
     }
     std::cout << "gatherRoot " << this->gatherRoot;
-    std::cout << ", gatherLength " << this->gatherLength << std::endl;
+    std::cout << ", gatherLength " << this->gatherLength << '\n';
 
-    std::cout << "nmembers: " << this->nmembers << std::endl;
-    std::cout << "myLocalRank: " << this->myLocalRank << std::endl;
+    std::cout << "nmembers: " << this->nmembers << '\n';
+    std::cout << "myLocalRank: " << this->myLocalRank << '\n';
     for (i = 0; i < this->nmembers; i++)
     {
         std::cout << "  " << this->members[i];
         if (i && (i % 20 == 0))
         {
-            std::cout << std::endl;
+            std::cout << '\n';
         }
     }
-    std::cout << std::endl;
+    std::cout << '\n';
     std::cout << "comm: " << this->comm;
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 }  // namespace parallel_communicator

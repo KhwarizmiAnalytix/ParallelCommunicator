@@ -30,6 +30,7 @@
 #ifndef parallel_multi_process_controller_h
 #define parallel_multi_process_controller_h
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -140,7 +141,7 @@ public:
     /**
      * Tells you which process [0, NumProcess) you are in.
      */
-    int GetLocalProcessId();
+    virtual int GetLocalProcessId();
 
     /**
      * This convenience method returns the controller associated with the
@@ -347,20 +348,20 @@ public:
     static int GetRMITag() { return RMI_TAG; }
     static int GetRMIArgTag() { return RMI_ARG_TAG; }
 
-    enum Errors
+    enum Errors : std::uint8_t
     {
         RMI_NO_ERROR,
         RMI_TAG_ERROR,
         RMI_ARG_ERROR
     };
 
-    enum Consts
+    enum Consts : std::int8_t
     {
         ANY_SOURCE     = -1,
         INVALID_SOURCE = -2
     };
 
-    enum Tags
+    enum Tags : std::uint8_t
     {
         RMI_TAG              = 1,
         RMI_ARG_TAG          = 2,

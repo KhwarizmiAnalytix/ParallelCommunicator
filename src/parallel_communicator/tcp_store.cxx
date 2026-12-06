@@ -4,6 +4,7 @@
 #include "system_client_socket.h"
 #include "system_server_socket.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -11,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -479,11 +481,11 @@ std::int64_t tcp_store::add(const std::string& key, std::int64_t delta)
     request.insert(request.end(), key.begin(), key.end());
     put_i64(request, delta);
     std::vector<std::uint8_t> response = roundtrip(state_->host, state_->port, request);
-    std::int64_t              next     = 0;
-    for (std::size_t i = 1; i <= 8; ++i)
-    {
-        next = (next << 8) | static_cast<std::int64_t>(response[i]);
-    }
+    const std::int64_t next = std::accumulate(response.begin() + 1,
+        response.begin() + 9,
+        std::int64_t{0},
+        [](std::int64_t value, std::uint8_t byte)
+        { return (value << 8) | static_cast<std::int64_t>(byte); });
     return next;
 }
 
@@ -492,28 +494,18 @@ bool tcp_store::check(const std::vector<std::string>& keys)
     if (state_->is_server)
     {
         std::lock_guard<std::mutex> lock(state_->mutex);
-        for (const std::string& key : keys)
-        {
-            if (state_->values.find(key) == state_->values.end())
-            {
-                return false;
-            }
-        }
-        return true;
+        return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
+            return state_->values.find(key) != state_->values.end();
+        });
     }
-    for (const std::string& key : keys)
-    {
+    return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
         std::vector<std::uint8_t> request;
         request.push_back(kOpHas);
         put_u32(request, static_cast<std::uint32_t>(key.size()));
         request.insert(request.end(), key.begin(), key.end());
         std::vector<std::uint8_t> response = roundtrip_retry(state_->host, state_->port, request);
-        if (response.size() < 2 || response[1] == 0)
-        {
-            return false;
-        }
-    }
-    return true;
+        return response.size() >= 2 && response[1] != 0;
+    });
 }
 
 bool tcp_store::wait(const std::vector<std::string>& keys, std::chrono::milliseconds timeout)
@@ -525,14 +517,9 @@ bool tcp_store::wait(const std::vector<std::string>& keys, std::chrono::millisec
             timeout,
             [&]
             {
-                for (const std::string& key : keys)
-                {
-                    if (state_->values.find(key) == state_->values.end())
-                    {
-                        return false;
-                    }
-                }
-                return true;
+                return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
+                    return state_->values.find(key) != state_->values.end();
+                });
             });
     }
     const auto deadline = std::chrono::steady_clock::now() + timeout;
