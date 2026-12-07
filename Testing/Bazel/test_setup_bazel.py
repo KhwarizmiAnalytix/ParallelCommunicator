@@ -160,7 +160,7 @@ class BazelSetupTests(unittest.TestCase):
             coverage = root / "out/_coverage"
             coverage.mkdir(parents=True)
             combined = coverage / "_coverage_report.dat"
-            report = coverage / "logging.lcov"
+            report = coverage / "parallel_communicator.lcov"
             combined.write_text("stale combined report")
             report.write_text("stale exported report")
             b = self.build(["coverage", "--compiler", "clang"], root)
@@ -208,7 +208,7 @@ class BazelSetupTests(unittest.TestCase):
                         coverage = root / "_coverage"
                         coverage.mkdir()
                         combined = coverage / "_coverage_report.dat"
-                        report = coverage / "logging.lcov"
+                        report = coverage / "parallel_communicator.lcov"
                         stale = "SF:stale.cpp\nDA:1,1\nend_of_record\n"
                         combined.write_text(stale)
                         report.write_text(stale)
@@ -249,7 +249,7 @@ class BazelSetupTests(unittest.TestCase):
                 b.coverage()
             llvm_tool.assert_not_called()
             self.assertEqual(combined.read_text(), content)
-            self.assertFalse((root / "_coverage/logging.lcov").exists())
+            self.assertFalse((root / "_coverage/parallel_communicator.lcov").exists())
 
 
 if __name__ == "__main__":
