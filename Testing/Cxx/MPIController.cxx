@@ -165,6 +165,15 @@ int MPIController(int argc, char* argv[])
         controller->parallel_multi_process_controller::CreateSubController(group.get()),
         parallel_communicator::detail::release<
             parallel_communicator::parallel_multi_process_controller>);
+    // The dummy controller also hosts generic subgroup communicators. Every
+    // rank must retain its communicator's rank, rather than all acting as root.
+    int rank_matches    = genericController->GetLocalProcessId() == controller->GetLocalProcessId();
+    int all_ranks_match = 0;
+    MPI_Allreduce(&rank_matches, &all_ranks_match, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+    if (!all_ranks_match)
+    {
+        retval = 1;
+    }
     if (!retval)
     {
         retval = ExerciseMultiProcessController(genericController.get());

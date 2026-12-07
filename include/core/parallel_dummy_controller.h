@@ -36,11 +36,6 @@ public:
     void Finalize(int) override {}
 
     /**
-     * This method always returns 0.
-     */
-    int GetLocalProcessId() override { return 0; }
-
-    /**
      * Directly calls the single method.
      */
     void SingleMethodExecute() override;
