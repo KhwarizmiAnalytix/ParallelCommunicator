@@ -71,20 +71,23 @@ parallel_communicator_add_legacy_test(
 )
 if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
   parallel_communicator_add_legacy_test(
-    TestGrpcRmi.cxx TestGrpcRmi LINK ParallelCommunicator::ParallelCore
+    TestGrpcRmi.cxx TestGrpcRmi LINK ParallelCommunicator::ParallelCore MODULE
+    ParallelCore
   )
 endif()
 parallel_communicator_add_legacy_test(
-  TestStore.cxx TestStore LINK ParallelCommunicator::ParallelApi
+  TestStore.cxx TestStore LINK ParallelCommunicator::ParallelApi MODULE
+  ParallelApi
 )
 parallel_communicator_add_legacy_test(
   TestEuropeanCall.cxx TestEuropeanCall EXTRA_SOURCES
   "${CMAKE_SOURCE_DIR}/Examples/european_call_pricing.cxx" INCLUDES
-  "${CMAKE_SOURCE_DIR}/Examples" LINK ParallelCommunicator::ParallelApi
+  "${CMAKE_SOURCE_DIR}/Examples" LINK ParallelCommunicator::ParallelApi MODULE
+  ParallelApi
 )
 parallel_communicator_add_legacy_test(
   TestTracedCommunicator.cxx TestTracedCommunicator LINK
-  ParallelCommunicator::ParallelApi
+  ParallelCommunicator::ParallelApi MODULE ParallelApi
 )
 
 # Sibling-library adapters (phase 7), opt-in. Serialization is header-only
@@ -112,7 +115,7 @@ if(PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS)
   if(Memory_FOUND)
     parallel_communicator_add_legacy_test(
       TestMemoryAdapter.cxx TestMemoryAdapter LINK ParallelCommunicator::ParallelApi
-      Memory::Memory
+      Memory::Memory MODULE ParallelApi
     )
   endif()
   if(TARGET ParallelCommunicator::ParallelApiMPI)
