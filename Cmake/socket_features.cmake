@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # See if we need to link the socket library
 include(CheckLibraryExists)
 include(CheckSymbolExists)

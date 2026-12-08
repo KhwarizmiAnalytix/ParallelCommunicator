@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Installed-package consumer smoke test. Not part of the main build: after
 # `python3 Scripts/setup.py install --install-prefix <prefix>`, configure it
 # with `cmake -S Testing/Consumer -B <build> -DCMAKE_PREFIX_PATH=<prefix>`.

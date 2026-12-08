@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """One configuration and execution path for ParallelCommunicator's Bazel setup commands."""
 
 import argparse
@@ -42,7 +45,7 @@ def argument_parser():
         "--output-root",
         help="Bazel output/cache directory, also used for generated convenience links",
     )
-    parser.add_argument("--cxx-standard", choices=("17", "20", "23"))
+    parser.add_argument("--cxx-standard", choices=("20", "23"))
     parser.add_argument("--linkage", choices=("static", "shared"))
     parser.add_argument(
         "--lockfile-mode", choices=("error", "update", "off"), default="error"
@@ -81,7 +84,7 @@ def parse_arguments(arguments):
                 "relwithdebinfo": "opt",
             }[token]
             legacy["debug_symbols"] = token == "relwithdebinfo"
-        elif token in ("cxx17", "cxx20", "cxx23"):
+        elif token in ("cxx20", "cxx23"):
             legacy["standard"] = token[3:]
         elif token in ("shared", "static"):
             legacy["linkage"] = token

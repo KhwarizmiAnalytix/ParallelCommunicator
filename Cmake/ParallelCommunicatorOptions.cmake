@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Apply the Logging-style toolchain options to one ParallelCommunicator target.
 function(parallel_communicator_apply_target target_name)
   parallel_communicator_target_apply_lto("${target_name}" PARALLEL_COMMUNICATOR)

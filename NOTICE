@@ -11,6 +11,9 @@ terms in LICENSE.
 
     Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen.
 
+The controller tests derived from VTK's tests are under the same terms. The
+exact files left under VTK's terms are listed in .license.toml.
+
 Typed communication API (PyTorch c10d as design reference)
 ----------------------------------------------------------
 The typed communication API under include/parallel_communicator/ and
@@ -61,6 +64,7 @@ Sibling-library adapters
 The headers under include/parallel_communicator/adapters/ are original work
 authored for this project. They compile against the public headers of the
 sibling KhwarizmiAnalytix projects when the user opts in: Serialization
-(MIT license) and Memory (GPL-3.0-or-later OR Commercial). Those projects'
-licenses apply to their own code; using the adapters requires accepting the
-corresponding sibling license.
+(MIT license) and Memory (PolyForm-Noncommercial-1.0.0 OR
+LicenseRef-Commercial). Those projects' licenses apply to their own
+code; using the adapters requires accepting the corresponding sibling
+license.

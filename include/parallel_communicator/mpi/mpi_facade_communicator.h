@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 /**
  * @file   mpi_facade_communicator.h
  * @brief  Typed communicator facade over the legacy MPI communicator.

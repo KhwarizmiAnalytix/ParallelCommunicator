@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Ubuntu's libprotobuf-dev does not install a CMake package. gRPC's package
 # still asks for Protobuf via find_dependency(CONFIG), so this file supplies
 # the two targets this repository uses.

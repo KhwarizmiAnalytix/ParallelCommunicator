@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # =============================================================================
 # ParallelCommunicator System Validation and Checks Module
 # =============================================================================
@@ -15,15 +18,15 @@
 # -std=/-std:c++NN flag, let alone support the language — a compiler that only
 # clears an older floor fails later with a raw "unrecognized command line
 # option" instead of this clear FATAL_ERROR. This replaces the project's former
-# pair of conflicting, partially-cache-skipped checks (this file's old flat
-# "C++17" floors below, and compiler_checks.cmake's separate "modern" floors)
+# pair of conflicting, partially-cache-skipped checks and compiler_checks.cmake's
+# separate "modern" floors
 # with one unconditional, standard-aware table.
 if(DEFINED PARALLEL_COMMUNICATOR_CXX_STANDARD AND NOT PARALLEL_COMMUNICATOR_CXX_STANDARD STREQUAL "")
   set(_parallel_communicator_checks_min_standard "${PARALLEL_COMMUNICATOR_CXX_STANDARD}")
 elseif(DEFINED CMAKE_CXX_STANDARD AND NOT CMAKE_CXX_STANDARD STREQUAL "")
   set(_parallel_communicator_checks_min_standard "${CMAKE_CXX_STANDARD}")
 else()
-  set(_parallel_communicator_checks_min_standard 17)
+  set(_parallel_communicator_checks_min_standard 20)
 endif()
 
 if(_parallel_communicator_checks_min_standard STREQUAL "23")
@@ -38,7 +41,7 @@ if(_parallel_communicator_checks_min_standard STREQUAL "23")
   # recent toolsets.
   # https://learn.microsoft.com/en-us/cpp/build/reference/std-specify-language-standard-version
   set(_parallel_communicator_checks_min_msvc 19.34)
-elseif(_parallel_communicator_checks_min_standard STREQUAL "20")
+else()
   # -std=c++20 (previously only -std=c++2a).
   # https://gcc.gnu.org/gcc-10/changes.html
   set(_parallel_communicator_checks_min_gcc 10.0)
@@ -50,46 +53,6 @@ elseif(_parallel_communicator_checks_min_standard STREQUAL "20")
   set(_parallel_communicator_checks_min_appleclang 13.0)
   # https://devblogs.microsoft.com/cppblog/msvc-cpp20-and-the-std-cpp20-switch/
   set(_parallel_communicator_checks_min_msvc 19.29)
-elseif(_parallel_communicator_checks_min_standard STREQUAL "14")
-  # -std=c++14. https://gcc.gnu.org/gcc-5/changes.html
-  set(_parallel_communicator_checks_min_gcc 5.0)
-  # https://clang.llvm.org/cxx_status.html#cxx14
-  set(_parallel_communicator_checks_min_clang 3.4)
-  # Xcode 6.1 / AppleClang 6.0 completes C++14 support.
-  set(_parallel_communicator_checks_min_appleclang 6.0)
-  # VS 2015 (MSVC 19.0) is the first toolset advertising full C++14 support.
-  # https://devblogs.microsoft.com/cppblog/c111417-features-in-vs-2015-rtm/
-  set(_parallel_communicator_checks_min_msvc 19.0)
-elseif(_parallel_communicator_checks_min_standard STREQUAL "11")
-  # -std=c++11. https://gcc.gnu.org/projects/cxx-status.html#cxx11
-  set(_parallel_communicator_checks_min_gcc 4.8)
-  # https://clang.llvm.org/cxx_status.html#cxx11
-  set(_parallel_communicator_checks_min_clang 3.3)
-  # Xcode 5.0 / AppleClang 5.0 is the first Clang-based Xcode toolchain with
-  # full -std=c++11 support.
-  set(_parallel_communicator_checks_min_appleclang 5.0)
-  # VS 2013's C++11 support is partial; require VS 2015 (MSVC 19.0) for a
-  # complete implementation instead.
-  set(_parallel_communicator_checks_min_msvc 19.0)
-else()
-  # C++17 baseline. Floor is set by <filesystem> (used unconditionally by
-  # string_util.h), not just language support: GCC 7.1/Clang 5.0 only have
-  # <experimental/filesystem> and lack the <filesystem> header entirely ("fatal
-  # error: filesystem: No such file or directory"), and GCC < 9.1 / Clang(LLVM)
-  # < 9.0 need an extra -lstdc++fs/-lc++fs link flag this build does not add.
-  # https://gcc.gnu.org/gcc-9/changes.html
-  set(_parallel_communicator_checks_min_gcc 9.1)
-  # https://releases.llvm.org/9.0.0/projects/libcxx/docs/UsingLibcxx.html
-  set(_parallel_communicator_checks_min_clang 9.0)
-  # AppleClang 11 / Xcode 11 is the first to ship the non-experimental
-  # <filesystem> header; AppleClang 10 / Xcode 10 only has
-  # <experimental/filesystem>.
-  # https://en.cppreference.com/w/cpp/compiler_support/17
-  set(_parallel_communicator_checks_min_appleclang 11.0)
-  # MSVC 19.14 / VS 2017 15.7 also supports /Zc:__cplusplus, used by
-  # platform.cmake.
-  # https://learn.microsoft.com/en-us/cpp/overview/what-s-new-for-cpp-2017
-  set(_parallel_communicator_checks_min_msvc 19.14)
 endif()
 # Intel's version scheme doesn't track upstream C++-standard release cadence the
 # way GCC/Clang/MSVC do, so (unlike the floors above) this floor is fixed across
@@ -155,7 +118,7 @@ unset(_parallel_communicator_checks_min_clang)
 unset(_parallel_communicator_checks_min_appleclang)
 unset(_parallel_communicator_checks_min_msvc)
 unset(_parallel_communicator_checks_min_intel)
-# _parallel_communicator_checks_min_standard stays set: the C++17 feature probe below reuses
+# _parallel_communicator_checks_min_standard stays set: the feature probe below reuses
 # it.
 
 # Guard against multiple inclusions for performance
@@ -287,18 +250,15 @@ endif()
 
 include(CheckCXXSourceCompiles)
 
-# C++17 features validation (cached), probed against the project's selected
-# standard — PARALLEL_COMMUNICATOR_CXX_STANDARD also allows 11/14, where these features simply
-# aren't required, so skip the probe entirely below C++17 rather than warning
-# about features nothing asked for. check_cxx_source_compiles does not inherit
+# Required language and library features validation (cached), probed against
+# the project's selected standard. check_cxx_source_compiles does not inherit
 # CMAKE_CXX_STANDARD, so inject it explicitly — Clang's default language mode
 # accepts structured bindings and if constexpr as extensions, but the MSVC STL
-# hides std::optional until the TU is actually compiled as C++17.
-if(_parallel_communicator_checks_min_standard STREQUAL "17" OR _parallel_communicator_checks_min_standard
-                                                 STREQUAL "20"
+# hides std::optional until the TU is compiled with the selected standard.
+if(_parallel_communicator_checks_min_standard STREQUAL "20"
    OR _parallel_communicator_checks_min_standard STREQUAL "23"
 )
-  if(NOT DEFINED TEMP_CXX17_FEATURES_VALIDATED)
+  if(NOT DEFINED TEMP_CXX20_FEATURES_VALIDATED)
     set(_parallel_communicator_checks_saved_required_flags "${CMAKE_REQUIRED_FLAGS}")
     if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
                      AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
@@ -354,21 +314,30 @@ if(_parallel_communicator_checks_min_standard STREQUAL "17" OR _parallel_communi
       TEMP_HAS_STD_OPTIONAL
     )
 
+    check_cxx_source_compiles(
+      "
+          #include <concepts>
+          template <typename T>
+          concept integral_type = std::integral<T>;
+          static_assert(integral_type<int>);
+          int main() {}
+      "
+      TEMP_HAS_STD_CONCEPTS
+    )
+
     set(CMAKE_REQUIRED_FLAGS "${_parallel_communicator_checks_saved_required_flags}")
     unset(_parallel_communicator_checks_saved_required_flags)
 
     if(NOT TEMP_HAS_STRUCTURED_BINDINGS OR NOT TEMP_HAS_IF_CONSTEXPR
-       OR NOT TEMP_HAS_STD_OPTIONAL
+       OR NOT TEMP_HAS_STD_OPTIONAL OR NOT TEMP_HAS_STD_CONCEPTS
     )
-      message(
-        WARNING "ParallelCommunicator: Compiler does not support required C++17 features"
-      )
+      message(FATAL_ERROR "ParallelCommunicator requires C++20 compiler and standard library features")
     endif()
 
-    set(TEMP_CXX17_FEATURES_VALIDATED TRUE
-        CACHE INTERNAL "C++17 features validation completed"
+    set(TEMP_CXX20_FEATURES_VALIDATED TRUE
+        CACHE INTERNAL "C++20 features validation completed"
     )
-    message(STATUS "ParallelCommunicator: C++17 features validated")
+    message(STATUS "ParallelCommunicator: C++20 features validated")
   endif()
 endif()
 

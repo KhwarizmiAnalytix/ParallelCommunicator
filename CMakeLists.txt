@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # =============================================================================
 # ParallelCommunicator — CMakeLists.txt
 #
@@ -145,11 +148,11 @@ set_property(
 )
 mark_as_advanced(PARALLEL_COMMUNICATOR_CACHE_BACKEND)
 set(PARALLEL_COMMUNICATOR_CXX_STANDARD "20"
-    CACHE STRING "C++ standard. Options: 17 20 23"
+    CACHE STRING "C++ standard. Options: 20 23"
 )
-set_property(CACHE PARALLEL_COMMUNICATOR_CXX_STANDARD PROPERTY STRINGS 17 20 23)
-if(NOT PARALLEL_COMMUNICATOR_CXX_STANDARD MATCHES "^(17|20|23)$")
-  message(FATAL_ERROR "PARALLEL_COMMUNICATOR_CXX_STANDARD must be 17, 20, or 23")
+set_property(CACHE PARALLEL_COMMUNICATOR_CXX_STANDARD PROPERTY STRINGS 20 23)
+if(NOT PARALLEL_COMMUNICATOR_CXX_STANDARD MATCHES "^(20|23)$")
+  message(FATAL_ERROR "PARALLEL_COMMUNICATOR_CXX_STANDARD must be 20 or 23")
 endif()
 
 include(checks)
@@ -653,6 +656,9 @@ endif()
 
 add_library(ParallelCommunicator INTERFACE)
 add_library(ParallelCommunicator::ParallelCommunicator ALIAS ParallelCommunicator)
+target_compile_features(
+  ParallelCommunicator INTERFACE cxx_std_${PARALLEL_COMMUNICATOR_CXX_STANDARD}
+)
 target_link_libraries(
   ParallelCommunicator INTERFACE ParallelCommunicator::ParallelSystem
                                  ParallelCommunicator::ParallelCore

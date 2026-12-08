@@ -114,7 +114,7 @@ python3 Scripts/setup_bazel.py build.test
 
 | Cache variable | Default | Role |
 | --- | --- | --- |
-| `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `17`, `20`, or `23` |
+| `PARALLEL_COMMUNICATOR_CXX_STANDARD` | `20` | `20` or `23` |
 | `PARALLEL_COMMUNICATOR_ENABLE_TESTING` | `ON` | Register `Testing/Cxx` |
 | `PARALLEL_COMMUNICATOR_ENABLE_EXAMPLES` | `OFF` | Build `Examples/european_call` |
 | `PARALLEL_COMMUNICATOR_ENABLE_MPI` | `OFF` | Build `ParallelMPI` |
@@ -435,6 +435,15 @@ project: bind it to `Logging`'s logger when that library is linked.
 | `Testing/Python/TestParallelNumpy.py` | mpi4py bridge, currently commented out |
 
 ## License
+
+<!-- license:begin (managed by lint-tool license) -->
+Dual licensed:
+
+- **Free for noncommercial use**, including research, study and academic work, under [PolyForm-Noncommercial-1.0.0](LICENSE).
+- **Commercial use requires a commercial licence** from XSigma: <licensing@xsigma.co.uk>.
+
+Third-party material keeps its own licence.
+<!-- license:end -->
 
 VTK-derived sources in this tree are under the BSD-3-Clause terms in `LICENSE`. Keep that notice with any redistribution.
 

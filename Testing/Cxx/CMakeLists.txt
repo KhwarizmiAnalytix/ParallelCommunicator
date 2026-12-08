@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # MPI tests are registered only when ParallelMPI is built.
 
 set(_pc_test_dir "${CMAKE_CURRENT_BINARY_DIR}/drivers")

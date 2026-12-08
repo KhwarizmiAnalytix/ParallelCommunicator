@@ -2,6 +2,7 @@
 name = "parallel-communicator"
 version = "1.0.0"
 description = "Exchange values between separate processes"
+license = "PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial"
 
 [tool.ruff]
 line-length = 88

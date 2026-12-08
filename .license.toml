@@ -1,0 +1,20 @@
+# VTK-derived sources and tests keep VTK's BSD-3-Clause terms (see NOTICE).
+exclude = [
+    "include/common/*",
+    "include/core/*",
+    "include/diy/*",
+    "include/mpi/*",
+    "include/mpi4py/*",
+    "include/system/*",
+    "src/core/*",
+    "src/mpi/*",
+    "src/mpi4py/*",
+    "src/system/*",
+    "Testing/Cxx/ExerciseMultiProcessController.*",
+    "Testing/Cxx/MPIController.cxx",
+    "Testing/Cxx/TestDirectory.cxx",
+    "Testing/Cxx/TestNonBlockingCommunication.cxx",
+    "Testing/Cxx/TestProcess.cxx",
+    "Testing/Cxx/TestUnsignedIntScalarTag.cxx",
+]
+appendix = ["LICENSES/VTK-BSD-3-Clause.txt"]

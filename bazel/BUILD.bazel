@@ -1,21 +1,13 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 package(default_visibility = ["//visibility:public"])
 
 exports_files(["parallel_communicator.bzl"])
 
 config_setting(
-    name = "cxx17",
-    define_values = {"parallel_communicator_cxx_standard": "17"},
-)
-
-config_setting(
     name = "cxx23",
     define_values = {"parallel_communicator_cxx_standard": "23"},
-)
-
-config_setting(
-    name = "cxx17_windows",
-    constraint_values = ["@platforms//os:windows"],
-    define_values = {"parallel_communicator_cxx_standard": "17"},
 )
 
 config_setting(

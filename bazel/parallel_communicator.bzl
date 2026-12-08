@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """Shared compile and link settings for ParallelCommunicator Bazel targets."""
 
 def _platform_defines():
@@ -15,9 +18,7 @@ def _platform_defines():
 def parallel_communicator_copts():
     """Returns compiler options matching PARALLEL_COMMUNICATOR_CXX_STANDARD."""
     return select({
-        "//bazel:cxx17_windows": ["/std:c++17"],
         "//bazel:cxx23_windows": ["/std:c++latest"],
-        "//bazel:cxx17": ["-std=c++17"],
         "//bazel:cxx23": ["-std=c++23"],
         "@platforms//os:windows": ["/std:c++20"],
         "//conditions:default": ["-std=c++20"],

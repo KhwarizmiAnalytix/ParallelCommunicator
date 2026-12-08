@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Distributed matrix norm: LinearAlgebra computes the per-shard Frobenius
 // norm and the typed API reduces the shards, so the result matches the
 // norm of the full matrix without assembling it on one rank.

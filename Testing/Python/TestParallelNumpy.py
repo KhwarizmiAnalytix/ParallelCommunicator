@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # """ Test for various numpy_interface modules. Main goal is to test
 # parallel algorithms in parallel_communicator.numpy_interface.algorithms."""
 
