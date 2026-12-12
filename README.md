@@ -1,5 +1,12 @@
 # ParallelCommunicator
 
+[![CI](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml)
+[![License: noncommercial or commercial](https://img.shields.io/badge/license-noncommercial%20%2F%20commercial-blue.svg)](LICENSE)
+
+[Quick start](#how-to-use-it) · [Documentation](docs) · [Examples](Examples) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/issues)
+
 ParallelCommunicator is a C++ library for distributed computation. Processes exchange scalars and typed arrays through one `communicator` interface. Backends cover a single process, MPI, Gloo TCP, NCCL (CUDA), and RCCL (HIP). It is not a shared-memory thread pool, and it does not move images, meshes, or volumes.
 
 | Backend | Runtime | When to use it |
@@ -433,6 +440,10 @@ project: bind it to `Logging`'s logger when that library is linked.
 | `Testing/Cxx/TestNonBlockingCommunication.cxx` | Non-blocking MPI bridge |
 | `Testing/Cxx/TestProcess.cxx` | `parallel_process` |
 | `Testing/Python/TestParallelNumpy.py` | mpi4py bridge, currently commented out |
+
+## Related projects
+
+- [Parallel](https://github.com/KhwarizmiAnalytix/Parallel): map-reduce, task queues and thread pools
 
 ## License
 
