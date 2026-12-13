@@ -22,8 +22,8 @@
 #include <cstdint>
 #include <vector>  // needed for std::vector
 
-#include "type_traits.h"
 #include "parallel_macros.h"
+#include "type_traits.h"
 
 namespace parallel_communicator
 {
@@ -399,11 +399,10 @@ public:
     {
         return this->GatherVoidArray(sendBuffer, recvBuffer, length, SCALAR_SHORT, destProcessId);
     }
-    int Gather(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   destProcessId)
+    int Gather(const unsigned short* sendBuffer,
+        unsigned short*              recvBuffer,
+        int64_t                      length,
+        int                          destProcessId)
     {
         return this->GatherVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_SHORT, destProcessId);
@@ -412,20 +411,18 @@ public:
     {
         return this->GatherVoidArray(sendBuffer, recvBuffer, length, SCALAR_LONG, destProcessId);
     }
-    int Gather(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  destProcessId)
+    int Gather(const unsigned long* sendBuffer,
+        unsigned long*              recvBuffer,
+        int64_t                     length,
+        int                         destProcessId)
     {
         return this->GatherVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, destProcessId);
     }
-    int Gather(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  destProcessId)
+    int Gather(const unsigned char* sendBuffer,
+        unsigned char*              recvBuffer,
+        int64_t                     length,
+        int                         destProcessId)
     {
         return this->GatherVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, destProcessId);
@@ -454,11 +451,10 @@ public:
         return this->GatherVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, destProcessId);
     }
-    int Gather(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       destProcessId)
+    int Gather(const unsigned long long* sendBuffer,
+        unsigned long long*              recvBuffer,
+        int64_t                          length,
+        int                              destProcessId)
     {
         return this->GatherVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, destProcessId);
@@ -495,27 +491,24 @@ public:
      * \c recvLengths is an array containing the amount \c destProcessId
      * receives from each process, in rank order.
      */
-    int GatherV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t    sendLength,
-        int64_t*   recvLengths,
-        int64_t*   offsets,
-        int        destProcessId)
+    int GatherV(const int* sendBuffer,
+        int*               recvBuffer,
+        int64_t            sendLength,
+        int64_t*           recvLengths,
+        int64_t*           offsets,
+        int                destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_INT, destProcessId);
     }
-    int GatherV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
-        int64_t             sendLength,
-        int64_t*            recvLengths,
-        int64_t*            offsets,
-        int                 destProcessId)
+    int GatherV(const unsigned int* sendBuffer,
+        unsigned int*               recvBuffer,
+        int64_t                     sendLength,
+        int64_t*                    recvLengths,
+        int64_t*                    offsets,
+        int                         destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -523,27 +516,24 @@ public:
             SCALAR_UNSIGNED_INT,
             destProcessId);
     }
-    int GatherV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets,
-        int          destProcessId)
+    int GatherV(const short* sendBuffer,
+        short*               recvBuffer,
+        int64_t              sendLength,
+        int64_t*             recvLengths,
+        int64_t*             offsets,
+        int                  destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_SHORT, destProcessId);
     }
-    int GatherV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               sendLength,
-        int64_t*              recvLengths,
-        int64_t*              offsets,
-        int                   destProcessId)
+    int GatherV(const unsigned short* sendBuffer,
+        unsigned short*               recvBuffer,
+        int64_t                       sendLength,
+        int64_t*                      recvLengths,
+        int64_t*                      offsets,
+        int                           destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -551,27 +541,24 @@ public:
             SCALAR_UNSIGNED_SHORT,
             destProcessId);
     }
-    int GatherV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         destProcessId)
+    int GatherV(const long* sendBuffer,
+        long*               recvBuffer,
+        int64_t             sendLength,
+        int64_t*            recvLengths,
+        int64_t*            offsets,
+        int                 destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_LONG, destProcessId);
     }
-    int GatherV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets,
-        int                  destProcessId)
+    int GatherV(const unsigned long* sendBuffer,
+        unsigned long*               recvBuffer,
+        int64_t                      sendLength,
+        int64_t*                     recvLengths,
+        int64_t*                     offsets,
+        int                          destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -579,16 +566,14 @@ public:
             SCALAR_UNSIGNED_LONG,
             destProcessId);
     }
-    int GatherV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets,
-        int                  destProcessId)
+    int GatherV(const unsigned char* sendBuffer,
+        unsigned char*               recvBuffer,
+        int64_t                      sendLength,
+        int64_t*                     recvLengths,
+        int64_t*                     offsets,
+        int                          destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -596,27 +581,24 @@ public:
             SCALAR_UNSIGNED_CHAR,
             destProcessId);
     }
-    int GatherV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         destProcessId)
+    int GatherV(const char* sendBuffer,
+        char*               recvBuffer,
+        int64_t             sendLength,
+        int64_t*            recvLengths,
+        int64_t*            offsets,
+        int                 destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_CHAR, destProcessId);
     }
-    int GatherV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            sendLength,
-        int64_t*           recvLengths,
-        int64_t*           offsets,
-        int                destProcessId)
+    int GatherV(const signed char* sendBuffer,
+        signed char*               recvBuffer,
+        int64_t                    sendLength,
+        int64_t*                   recvLengths,
+        int64_t*                   offsets,
+        int                        destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -624,38 +606,34 @@ public:
             SCALAR_SIGNED_CHAR,
             destProcessId);
     }
-    int GatherV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets,
-        int          destProcessId)
+    int GatherV(const float* sendBuffer,
+        float*               recvBuffer,
+        int64_t              sendLength,
+        int64_t*             recvLengths,
+        int64_t*             offsets,
+        int                  destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_FLOAT, destProcessId);
     }
-    int GatherV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       sendLength,
-        int64_t*      recvLengths,
-        int64_t*      offsets,
-        int           destProcessId)
+    int GatherV(const double* sendBuffer,
+        double*               recvBuffer,
+        int64_t               sendLength,
+        int64_t*              recvLengths,
+        int64_t*              offsets,
+        int                   destProcessId)
     {
         return this->GatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_DOUBLE, destProcessId);
     }
-    int GatherV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          sendLength,
-        int64_t*         recvLengths,
-        int64_t*         offsets,
-        int              destProcessId)
+    int GatherV(const long long* sendBuffer,
+        long long*               recvBuffer,
+        int64_t                  sendLength,
+        int64_t*                 recvLengths,
+        int64_t*                 offsets,
+        int                      destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -663,16 +641,14 @@ public:
             SCALAR_LONG_LONG,
             destProcessId);
     }
-    int GatherV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   sendLength,
-        int64_t*                  recvLengths,
-        int64_t*                  offsets,
-        int                       destProcessId)
+    int GatherV(const unsigned long long* sendBuffer,
+        unsigned long long*               recvBuffer,
+        int64_t                           sendLength,
+        int64_t*                          recvLengths,
+        int64_t*                          offsets,
+        int                               destProcessId)
     {
-        return this->GatherVVoidArray(
-            sendBuffer,
+        return this->GatherVVoidArray(sendBuffer,
             recvBuffer,
             sendLength,
             recvLengths,
@@ -741,11 +717,10 @@ public:
     {
         return this->ScatterVoidArray(sendBuffer, recvBuffer, length, SCALAR_SHORT, srcProcessId);
     }
-    int Scatter(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   srcProcessId)
+    int Scatter(const unsigned short* sendBuffer,
+        unsigned short*               recvBuffer,
+        int64_t                       length,
+        int                           srcProcessId)
     {
         return this->ScatterVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_SHORT, srcProcessId);
@@ -754,20 +729,18 @@ public:
     {
         return this->ScatterVoidArray(sendBuffer, recvBuffer, length, SCALAR_INT, srcProcessId);
     }
-    int Scatter(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  srcProcessId)
+    int Scatter(const unsigned long* sendBuffer,
+        unsigned long*               recvBuffer,
+        int64_t                      length,
+        int                          srcProcessId)
     {
         return this->ScatterVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, srcProcessId);
     }
-    int Scatter(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  srcProcessId)
+    int Scatter(const unsigned char* sendBuffer,
+        unsigned char*               recvBuffer,
+        int64_t                      length,
+        int                          srcProcessId)
     {
         return this->ScatterVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, srcProcessId);
@@ -796,11 +769,10 @@ public:
         return this->ScatterVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, srcProcessId);
     }
-    int Scatter(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       srcProcessId)
+    int Scatter(const unsigned long long* sendBuffer,
+        unsigned long long*               recvBuffer,
+        int64_t                           length,
+        int                               srcProcessId)
     {
         return this->ScatterVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, srcProcessId);
@@ -816,27 +788,24 @@ public:
      * distributes it.  Each process (including the source) receives a portion of
      * the send buffer defined by the \c sendLengths and \c offsets arrays.
      */
-    int ScatterV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t*   sendLengths,
-        int64_t*   offsets,
-        int64_t    recvLength,
-        int        srcProcessId)
-    {
-        return this->ScatterVVoidArray(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_INT, srcProcessId);
-    }
-    int ScatterV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
+    int ScatterV(const int* sendBuffer,
+        int*                recvBuffer,
         int64_t*            sendLengths,
         int64_t*            offsets,
         int64_t             recvLength,
         int                 srcProcessId)
     {
         return this->ScatterVVoidArray(
-            sendBuffer,
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_INT, srcProcessId);
+    }
+    int ScatterV(const unsigned int* sendBuffer,
+        unsigned int*                recvBuffer,
+        int64_t*                     sendLengths,
+        int64_t*                     offsets,
+        int64_t                      recvLength,
+        int                          srcProcessId)
+    {
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -844,27 +813,24 @@ public:
             SCALAR_UNSIGNED_INT,
             srcProcessId);
     }
-    int ScatterV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t*     sendLengths,
-        int64_t*     offsets,
-        int64_t      recvLength,
-        int          srcProcessId)
-    {
-        return this->ScatterVVoidArray(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_SHORT, srcProcessId);
-    }
-    int ScatterV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
+    int ScatterV(const short* sendBuffer,
+        short*                recvBuffer,
         int64_t*              sendLengths,
         int64_t*              offsets,
         int64_t               recvLength,
         int                   srcProcessId)
     {
         return this->ScatterVVoidArray(
-            sendBuffer,
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_SHORT, srcProcessId);
+    }
+    int ScatterV(const unsigned short* sendBuffer,
+        unsigned short*                recvBuffer,
+        int64_t*                       sendLengths,
+        int64_t*                       offsets,
+        int64_t                        recvLength,
+        int                            srcProcessId)
+    {
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -872,27 +838,24 @@ public:
             SCALAR_UNSIGNED_SHORT,
             srcProcessId);
     }
-    int ScatterV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         srcProcessId)
-    {
-        return this->ScatterVVoidArray(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_LONG, srcProcessId);
-    }
-    int ScatterV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
+    int ScatterV(const long* sendBuffer,
+        long*                recvBuffer,
         int64_t*             sendLengths,
         int64_t*             offsets,
         int64_t              recvLength,
         int                  srcProcessId)
     {
         return this->ScatterVVoidArray(
-            sendBuffer,
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_LONG, srcProcessId);
+    }
+    int ScatterV(const unsigned long* sendBuffer,
+        unsigned long*                recvBuffer,
+        int64_t*                      sendLengths,
+        int64_t*                      offsets,
+        int64_t                       recvLength,
+        int                           srcProcessId)
+    {
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -900,16 +863,14 @@ public:
             SCALAR_UNSIGNED_LONG,
             srcProcessId);
     }
-    int ScatterV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t*             sendLengths,
-        int64_t*             offsets,
-        int64_t              recvLength,
-        int                  srcProcessId)
+    int ScatterV(const unsigned char* sendBuffer,
+        unsigned char*                recvBuffer,
+        int64_t*                      sendLengths,
+        int64_t*                      offsets,
+        int64_t                       recvLength,
+        int                           srcProcessId)
     {
-        return this->ScatterVVoidArray(
-            sendBuffer,
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -917,27 +878,24 @@ public:
             SCALAR_UNSIGNED_CHAR,
             srcProcessId);
     }
-    int ScatterV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         srcProcessId)
+    int ScatterV(const char* sendBuffer,
+        char*                recvBuffer,
+        int64_t*             sendLengths,
+        int64_t*             offsets,
+        int64_t              recvLength,
+        int                  srcProcessId)
     {
         return this->ScatterVVoidArray(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_CHAR, srcProcessId);
     }
-    int ScatterV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t*           sendLengths,
-        int64_t*           offsets,
-        int64_t            recvLength,
-        int                srcProcessId)
+    int ScatterV(const signed char* sendBuffer,
+        signed char*                recvBuffer,
+        int64_t*                    sendLengths,
+        int64_t*                    offsets,
+        int64_t                     recvLength,
+        int                         srcProcessId)
     {
-        return this->ScatterVVoidArray(
-            sendBuffer,
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -945,38 +903,34 @@ public:
             SCALAR_SIGNED_CHAR,
             srcProcessId);
     }
-    int ScatterV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t*     sendLengths,
-        int64_t*     offsets,
-        int64_t      recvLength,
-        int          srcProcessId)
+    int ScatterV(const float* sendBuffer,
+        float*                recvBuffer,
+        int64_t*              sendLengths,
+        int64_t*              offsets,
+        int64_t               recvLength,
+        int                   srcProcessId)
     {
         return this->ScatterVVoidArray(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_FLOAT, srcProcessId);
     }
-    int ScatterV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t*      sendLengths,
-        int64_t*      offsets,
-        int64_t       recvLength,
-        int           srcProcessId)
+    int ScatterV(const double* sendBuffer,
+        double*                recvBuffer,
+        int64_t*               sendLengths,
+        int64_t*               offsets,
+        int64_t                recvLength,
+        int                    srcProcessId)
     {
         return this->ScatterVVoidArray(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, SCALAR_DOUBLE, srcProcessId);
     }
-    int ScatterV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t*         sendLengths,
-        int64_t*         offsets,
-        int64_t          recvLength,
-        int              srcProcessId)
+    int ScatterV(const long long* sendBuffer,
+        long long*                recvBuffer,
+        int64_t*                  sendLengths,
+        int64_t*                  offsets,
+        int64_t                   recvLength,
+        int                       srcProcessId)
     {
-        return this->ScatterVVoidArray(
-            sendBuffer,
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -984,16 +938,14 @@ public:
             SCALAR_LONG_LONG,
             srcProcessId);
     }
-    int ScatterV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t*                  sendLengths,
-        int64_t*                  offsets,
-        int64_t                   recvLength,
-        int                       srcProcessId)
+    int ScatterV(const unsigned long long* sendBuffer,
+        unsigned long long*                recvBuffer,
+        int64_t*                           sendLengths,
+        int64_t*                           offsets,
+        int64_t                            recvLength,
+        int                                srcProcessId)
     {
-        return this->ScatterVVoidArray(
-            sendBuffer,
+        return this->ScatterVVoidArray(sendBuffer,
             recvBuffer,
             sendLengths,
             offsets,
@@ -1067,132 +1019,119 @@ public:
     /**
      * Same as GatherV except that the result is placed in all processes.
      */
-    int AllGatherV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t    sendLength,
-        int64_t*   recvLengths,
-        int64_t*   offsets)
-    {
-        return this->AllGatherVVoidArray(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_INT);
-    }
-    int AllGatherV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
-        int64_t             sendLength,
-        int64_t*            recvLengths,
-        int64_t*            offsets)
-    {
-        return this->AllGatherVVoidArray(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_INT);
-    }
-    int AllGatherV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets)
-    {
-        return this->AllGatherVVoidArray(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_SHORT);
-    }
-    int AllGatherV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
+    int AllGatherV(const int* sendBuffer,
+        int*                  recvBuffer,
         int64_t               sendLength,
         int64_t*              recvLengths,
         int64_t*              offsets)
     {
         return this->AllGatherVVoidArray(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_INT);
+    }
+    int AllGatherV(const unsigned int* sendBuffer,
+        unsigned int*                  recvBuffer,
+        int64_t                        sendLength,
+        int64_t*                       recvLengths,
+        int64_t*                       offsets)
+    {
+        return this->AllGatherVVoidArray(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_INT);
+    }
+    int AllGatherV(const short* sendBuffer,
+        short*                  recvBuffer,
+        int64_t                 sendLength,
+        int64_t*                recvLengths,
+        int64_t*                offsets)
+    {
+        return this->AllGatherVVoidArray(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_SHORT);
+    }
+    int AllGatherV(const unsigned short* sendBuffer,
+        unsigned short*                  recvBuffer,
+        int64_t                          sendLength,
+        int64_t*                         recvLengths,
+        int64_t*                         offsets)
+    {
+        return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_SHORT);
     }
-    int AllGatherV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets)
+    int AllGatherV(const long* sendBuffer,
+        long*                  recvBuffer,
+        int64_t                sendLength,
+        int64_t*               recvLengths,
+        int64_t*               offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_LONG);
     }
-    int AllGatherV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets)
+    int AllGatherV(const unsigned long* sendBuffer,
+        unsigned long*                  recvBuffer,
+        int64_t                         sendLength,
+        int64_t*                        recvLengths,
+        int64_t*                        offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_LONG);
     }
-    int AllGatherV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets)
+    int AllGatherV(const unsigned char* sendBuffer,
+        unsigned char*                  recvBuffer,
+        int64_t                         sendLength,
+        int64_t*                        recvLengths,
+        int64_t*                        offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_CHAR);
     }
-    int AllGatherV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets)
+    int AllGatherV(const char* sendBuffer,
+        char*                  recvBuffer,
+        int64_t                sendLength,
+        int64_t*               recvLengths,
+        int64_t*               offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_CHAR);
     }
-    int AllGatherV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            sendLength,
-        int64_t*           recvLengths,
-        int64_t*           offsets)
+    int AllGatherV(const signed char* sendBuffer,
+        signed char*                  recvBuffer,
+        int64_t                       sendLength,
+        int64_t*                      recvLengths,
+        int64_t*                      offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_CHAR);
     }
-    int AllGatherV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets)
+    int AllGatherV(const float* sendBuffer,
+        float*                  recvBuffer,
+        int64_t                 sendLength,
+        int64_t*                recvLengths,
+        int64_t*                offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_FLOAT);
     }
-    int AllGatherV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       sendLength,
-        int64_t*      recvLengths,
-        int64_t*      offsets)
+    int AllGatherV(const double* sendBuffer,
+        double*                  recvBuffer,
+        int64_t                  sendLength,
+        int64_t*                 recvLengths,
+        int64_t*                 offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_DOUBLE);
     }
-    int AllGatherV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          sendLength,
-        int64_t*         recvLengths,
-        int64_t*         offsets)
+    int AllGatherV(const long long* sendBuffer,
+        long long*                  recvBuffer,
+        int64_t                     sendLength,
+        int64_t*                    recvLengths,
+        int64_t*                    offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_LONG_LONG);
     }
-    int AllGatherV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   sendLength,
-        int64_t*                  recvLengths,
-        int64_t*                  offsets)
+    int AllGatherV(const unsigned long long* sendBuffer,
+        unsigned long long*                  recvBuffer,
+        int64_t                              sendLength,
+        int64_t*                             recvLengths,
+        int64_t*                             offsets)
     {
         return this->AllGatherVVoidArray(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, SCALAR_UNSIGNED_LONG_LONG);
@@ -1217,32 +1156,29 @@ public:
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_INT, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
+    int Reduce(const unsigned int* sendBuffer,
+        unsigned int*              recvBuffer,
+        int64_t                    length,
+        int                        operation,
+        int                        destProcessId)
+    {
+        return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_INT, operation, destProcessId);
+    }
+    int Reduce(const short* sendBuffer,
+        short*              recvBuffer,
         int64_t             length,
         int                 operation,
         int                 destProcessId)
     {
         return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_INT, operation, destProcessId);
-    }
-    int Reduce(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      length,
-        int          operation,
-        int          destProcessId)
-    {
-        return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_SHORT, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   operation,
-        int                   destProcessId)
+    int Reduce(const unsigned short* sendBuffer,
+        unsigned short*              recvBuffer,
+        int64_t                      length,
+        int                          operation,
+        int                          destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_SHORT, operation, destProcessId);
@@ -1253,22 +1189,20 @@ public:
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  operation,
-        int                  destProcessId)
+    int Reduce(const unsigned long* sendBuffer,
+        unsigned long*              recvBuffer,
+        int64_t                     length,
+        int                         operation,
+        int                         destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  operation,
-        int                  destProcessId)
+    int Reduce(const unsigned char* sendBuffer,
+        unsigned char*              recvBuffer,
+        int64_t                     length,
+        int                         operation,
+        int                         destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, operation, destProcessId);
@@ -1279,52 +1213,47 @@ public:
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_CHAR, operation, destProcessId);
     }
-    int Reduce(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            length,
-        int                operation,
-        int                destProcessId)
+    int Reduce(const signed char* sendBuffer,
+        signed char*              recvBuffer,
+        int64_t                   length,
+        int                       operation,
+        int                       destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_SIGNED_CHAR, operation, destProcessId);
     }
-    int Reduce(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      length,
-        int          operation,
-        int          destProcessId)
+    int Reduce(const float* sendBuffer,
+        float*              recvBuffer,
+        int64_t             length,
+        int                 operation,
+        int                 destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_FLOAT, operation, destProcessId);
     }
-    int Reduce(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       length,
-        int           operation,
-        int           destProcessId)
+    int Reduce(const double* sendBuffer,
+        double*              recvBuffer,
+        int64_t              length,
+        int                  operation,
+        int                  destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_DOUBLE, operation, destProcessId);
     }
-    int Reduce(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          length,
-        int              operation,
-        int              destProcessId)
+    int Reduce(const long long* sendBuffer,
+        long long*              recvBuffer,
+        int64_t                 length,
+        int                     operation,
+        int                     destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       operation,
-        int                       destProcessId)
+    int Reduce(const unsigned long long* sendBuffer,
+        unsigned long long*              recvBuffer,
+        int64_t                          length,
+        int                              operation,
+        int                              destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, operation, destProcessId);
@@ -1338,132 +1267,119 @@ public:
      * Reduce an array to the given destination process.  This version of Reduce
      * takes a custom operation as a subclass of parallel_communicator::Operation.
      */
-    int Reduce(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t    length,
-        Operation* operation,
-        int        destProcessId)
+    int Reduce(const int* sendBuffer,
+        int*              recvBuffer,
+        int64_t           length,
+        Operation*        operation,
+        int               destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_INT, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
+    int Reduce(const unsigned int* sendBuffer,
+        unsigned int*              recvBuffer,
+        int64_t                    length,
+        Operation*                 operation,
+        int                        destProcessId)
+    {
+        return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_INT, operation, destProcessId);
+    }
+    int Reduce(const short* sendBuffer,
+        short*              recvBuffer,
         int64_t             length,
         Operation*          operation,
         int                 destProcessId)
     {
         return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_INT, operation, destProcessId);
-    }
-    int Reduce(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      length,
-        Operation*   operation,
-        int          destProcessId)
-    {
-        return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_SHORT, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        Operation*            operation,
-        int                   destProcessId)
+    int Reduce(const unsigned short* sendBuffer,
+        unsigned short*              recvBuffer,
+        int64_t                      length,
+        Operation*                   operation,
+        int                          destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_SHORT, operation, destProcessId);
     }
-    int Reduce(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t     length,
-        Operation*  operation,
-        int         destProcessId)
-    {
-        return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_LONG, operation, destProcessId);
-    }
-    int Reduce(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        Operation*           operation,
-        int                  destProcessId)
-    {
-        return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, operation, destProcessId);
-    }
-    int Reduce(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        Operation*           operation,
-        int                  destProcessId)
-    {
-        return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, operation, destProcessId);
-    }
-    int Reduce(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t     length,
-        Operation*  operation,
-        int         destProcessId)
-    {
-        return this->ReduceVoidArray(
-            sendBuffer, recvBuffer, length, SCALAR_CHAR, operation, destProcessId);
-    }
-    int Reduce(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
+    int Reduce(const long* sendBuffer,
+        long*              recvBuffer,
         int64_t            length,
         Operation*         operation,
         int                destProcessId)
     {
         return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_LONG, operation, destProcessId);
+    }
+    int Reduce(const unsigned long* sendBuffer,
+        unsigned long*              recvBuffer,
+        int64_t                     length,
+        Operation*                  operation,
+        int                         destProcessId)
+    {
+        return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, operation, destProcessId);
+    }
+    int Reduce(const unsigned char* sendBuffer,
+        unsigned char*              recvBuffer,
+        int64_t                     length,
+        Operation*                  operation,
+        int                         destProcessId)
+    {
+        return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, operation, destProcessId);
+    }
+    int Reduce(const char* sendBuffer,
+        char*              recvBuffer,
+        int64_t            length,
+        Operation*         operation,
+        int                destProcessId)
+    {
+        return this->ReduceVoidArray(
+            sendBuffer, recvBuffer, length, SCALAR_CHAR, operation, destProcessId);
+    }
+    int Reduce(const signed char* sendBuffer,
+        signed char*              recvBuffer,
+        int64_t                   length,
+        Operation*                operation,
+        int                       destProcessId)
+    {
+        return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_SIGNED_CHAR, operation, destProcessId);
     }
-    int Reduce(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      length,
-        Operation*   operation,
-        int          destProcessId)
+    int Reduce(const float* sendBuffer,
+        float*              recvBuffer,
+        int64_t             length,
+        Operation*          operation,
+        int                 destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_FLOAT, operation, destProcessId);
     }
-    int Reduce(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       length,
-        Operation*    operation,
-        int           destProcessId)
+    int Reduce(const double* sendBuffer,
+        double*              recvBuffer,
+        int64_t              length,
+        Operation*           operation,
+        int                  destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_DOUBLE, operation, destProcessId);
     }
-    int Reduce(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          length,
-        Operation*       operation,
-        int              destProcessId)
+    int Reduce(const long long* sendBuffer,
+        long long*              recvBuffer,
+        int64_t                 length,
+        Operation*              operation,
+        int                     destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        Operation*                operation,
-        int                       destProcessId)
+    int Reduce(const unsigned long long* sendBuffer,
+        unsigned long long*              recvBuffer,
+        int64_t                          length,
+        Operation*                       operation,
+        int                              destProcessId)
     {
         return this->ReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, operation, destProcessId);
@@ -1538,11 +1454,10 @@ public:
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, operation);
     }
-    int AllReduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       operation)
+    int AllReduce(const unsigned long long* sendBuffer,
+        unsigned long long*                 recvBuffer,
+        int64_t                             length,
+        int                                 operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, operation);
@@ -1552,11 +1467,10 @@ public:
     {
         return this->AllReduceVoidArray(sendBuffer, recvBuffer, length, SCALAR_INT, operation);
     }
-    int AllReduce(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
-        int64_t             length,
-        Operation*          operation)
+    int AllReduce(const unsigned int* sendBuffer,
+        unsigned int*                 recvBuffer,
+        int64_t                       length,
+        Operation*                    operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_INT, operation);
@@ -1565,11 +1479,10 @@ public:
     {
         return this->AllReduceVoidArray(sendBuffer, recvBuffer, length, SCALAR_SHORT, operation);
     }
-    int AllReduce(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        Operation*            operation)
+    int AllReduce(const unsigned short* sendBuffer,
+        unsigned short*                 recvBuffer,
+        int64_t                         length,
+        Operation*                      operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_SHORT, operation);
@@ -1578,20 +1491,18 @@ public:
     {
         return this->AllReduceVoidArray(sendBuffer, recvBuffer, length, SCALAR_LONG, operation);
     }
-    int AllReduce(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        Operation*           operation)
+    int AllReduce(const unsigned long* sendBuffer,
+        unsigned long*                 recvBuffer,
+        int64_t                        length,
+        Operation*                     operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG, operation);
     }
-    int AllReduce(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        Operation*           operation)
+    int AllReduce(const unsigned char* sendBuffer,
+        unsigned char*                 recvBuffer,
+        int64_t                        length,
+        Operation*                     operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_CHAR, operation);
@@ -1600,11 +1511,10 @@ public:
     {
         return this->AllReduceVoidArray(sendBuffer, recvBuffer, length, SCALAR_CHAR, operation);
     }
-    int AllReduce(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            length,
-        Operation*         operation)
+    int AllReduce(const signed char* sendBuffer,
+        signed char*                 recvBuffer,
+        int64_t                      length,
+        Operation*                   operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_SIGNED_CHAR, operation);
@@ -1624,11 +1534,10 @@ public:
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_LONG_LONG, operation);
     }
-    int AllReduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        Operation*                operation)
+    int AllReduce(const unsigned long long* sendBuffer,
+        unsigned long long*                 recvBuffer,
+        int64_t                             length,
+        Operation*                          operation)
     {
         return this->AllReduceVoidArray(
             sendBuffer, recvBuffer, length, SCALAR_UNSIGNED_LONG_LONG, operation);
@@ -1644,47 +1553,42 @@ public:
     virtual int BroadcastVoidArray(void* data, int64_t length, int type, int srcProcessId);
     virtual int GatherVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type, int destProcessId);
-    virtual int GatherVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         type,
-        int         destProcessId);
+    virtual int GatherVVoidArray(const void* sendBuffer,
+        void*                                recvBuffer,
+        int64_t                              sendLength,
+        int64_t*                             recvLengths,
+        int64_t*                             offsets,
+        int                                  type,
+        int                                  destProcessId);
     virtual int ScatterVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type, int srcProcessId);
-    virtual int ScatterVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         type,
-        int         srcProcessId);
+    virtual int ScatterVVoidArray(const void* sendBuffer,
+        void*                                 recvBuffer,
+        int64_t*                              sendLengths,
+        int64_t*                              offsets,
+        int64_t                               recvLength,
+        int                                   type,
+        int                                   srcProcessId);
     virtual int AllGatherVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type);
-    virtual int AllGatherVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         type);
-    virtual int ReduceVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        int         operation,
-        int         destProcessId);
-    virtual int ReduceVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        Operation*  operation,
-        int         destProcessId);
+    virtual int AllGatherVVoidArray(const void* sendBuffer,
+        void*                                   recvBuffer,
+        int64_t                                 sendLength,
+        int64_t*                                recvLengths,
+        int64_t*                                offsets,
+        int                                     type);
+    virtual int ReduceVoidArray(const void* sendBuffer,
+        void*                               recvBuffer,
+        int64_t                             length,
+        int                                 type,
+        int                                 operation,
+        int                                 destProcessId);
+    virtual int ReduceVoidArray(const void* sendBuffer,
+        void*                               recvBuffer,
+        int64_t                             length,
+        int                                 type,
+        Operation*                          operation,
+        int                                 destProcessId);
     virtual int AllReduceVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type, int operation);
     virtual int AllReduceVoidArray(

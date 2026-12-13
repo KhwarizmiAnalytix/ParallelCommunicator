@@ -18,11 +18,15 @@
 # -std=/-std:c++NN flag, let alone support the language — a compiler that only
 # clears an older floor fails later with a raw "unrecognized command line
 # option" instead of this clear FATAL_ERROR. This replaces the project's former
-# pair of conflicting, partially-cache-skipped checks and compiler_checks.cmake's
-# separate "modern" floors
-# with one unconditional, standard-aware table.
-if(DEFINED PARALLEL_COMMUNICATOR_CXX_STANDARD AND NOT PARALLEL_COMMUNICATOR_CXX_STANDARD STREQUAL "")
-  set(_parallel_communicator_checks_min_standard "${PARALLEL_COMMUNICATOR_CXX_STANDARD}")
+# pair of conflicting, partially-cache-skipped checks and
+# compiler_checks.cmake's separate "modern" floors with one unconditional,
+# standard-aware table.
+if(DEFINED PARALLEL_COMMUNICATOR_CXX_STANDARD
+   AND NOT PARALLEL_COMMUNICATOR_CXX_STANDARD STREQUAL ""
+)
+  set(_parallel_communicator_checks_min_standard
+      "${PARALLEL_COMMUNICATOR_CXX_STANDARD}"
+  )
 elseif(DEFINED CMAKE_CXX_STANDARD AND NOT CMAKE_CXX_STANDARD STREQUAL "")
   set(_parallel_communicator_checks_min_standard "${CMAKE_CXX_STANDARD}")
 else()
@@ -61,7 +65,8 @@ endif()
 set(_parallel_communicator_checks_min_intel 19.0)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _parallel_communicator_checks_min_gcc
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS
+       _parallel_communicator_checks_min_gcc
 )
   message(
     FATAL_ERROR
@@ -72,7 +77,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _parallel_communicator_checks_min_clang
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS
+       _parallel_communicator_checks_min_clang
 )
   message(
     FATAL_ERROR
@@ -83,7 +89,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _parallel_communicator_checks_min_appleclang
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS
+       _parallel_communicator_checks_min_appleclang
 )
   message(
     FATAL_ERROR
@@ -94,7 +101,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _parallel_communicator_checks_min_msvc
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS
+       _parallel_communicator_checks_min_msvc
 )
   message(
     FATAL_ERROR
@@ -105,11 +113,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Intel"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _parallel_communicator_checks_min_intel
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS
+       _parallel_communicator_checks_min_intel
 )
   message(
-    FATAL_ERROR "Intel C++ ${_parallel_communicator_checks_min_intel} or later is required. "
-                "Found: ${CMAKE_CXX_COMPILER_VERSION}"
+    FATAL_ERROR
+      "Intel C++ ${_parallel_communicator_checks_min_intel} or later is required. "
+      "Found: ${CMAKE_CXX_COMPILER_VERSION}"
   )
 endif()
 
@@ -118,8 +128,8 @@ unset(_parallel_communicator_checks_min_clang)
 unset(_parallel_communicator_checks_min_appleclang)
 unset(_parallel_communicator_checks_min_msvc)
 unset(_parallel_communicator_checks_min_intel)
-# _parallel_communicator_checks_min_standard stays set: the feature probe below reuses
-# it.
+# _parallel_communicator_checks_min_standard stays set: the feature probe below
+# reuses it.
 
 # Guard against multiple inclusions for performance
 if(TEMP_CHECKS_CONFIGURED)
@@ -172,13 +182,17 @@ mark_as_advanced(TEMP_COMPILER_ID)
 # GCC
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set(TEMP_COMPILER_GCC TRUE CACHE INTERNAL "GCC compiler detected")
-  message(STATUS "ParallelCommunicator: GCC ${CMAKE_CXX_COMPILER_VERSION} validated")
+  message(
+    STATUS "ParallelCommunicator: GCC ${CMAKE_CXX_COMPILER_VERSION} validated"
+  )
   set(TEMP_COMPILER_ID "gcc" CACHE INTERNAL "Compiler ID")
 
   # Clang
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
   set(TEMP_COMPILER_CLANG TRUE CACHE INTERNAL "Clang compiler detected")
-  message(STATUS "ParallelCommunicator: Clang ${CMAKE_CXX_COMPILER_VERSION} validated")
+  message(
+    STATUS "ParallelCommunicator: Clang ${CMAKE_CXX_COMPILER_VERSION} validated"
+  )
   set(TEMP_COMPILER_ID "clang" CACHE INTERNAL "Compiler ID")
 
   # Apple Clang
@@ -186,19 +200,27 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
   set(TEMP_COMPILER_APPLE_CLANG TRUE CACHE INTERNAL
                                            "Apple Clang compiler detected"
   )
-  message(STATUS "ParallelCommunicator: Apple Clang ${CMAKE_CXX_COMPILER_VERSION} validated")
+  message(
+    STATUS
+      "ParallelCommunicator: Apple Clang ${CMAKE_CXX_COMPILER_VERSION} validated"
+  )
   set(TEMP_COMPILER_ID "clang" CACHE INTERNAL "Compiler ID")
 
   # MSVC
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
   set(TEMP_COMPILER_MSVC TRUE CACHE INTERNAL "MSVC compiler detected")
-  message(STATUS "ParallelCommunicator: MSVC ${CMAKE_CXX_COMPILER_VERSION} validated")
+  message(
+    STATUS "ParallelCommunicator: MSVC ${CMAKE_CXX_COMPILER_VERSION} validated"
+  )
   set(TEMP_COMPILER_ID "msvc" CACHE INTERNAL "Compiler ID")
 
   # Intel C++
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Intel")
   set(TEMP_COMPILER_INTEL TRUE CACHE INTERNAL "Intel compiler detected")
-  message(STATUS "ParallelCommunicator: Intel C++ ${CMAKE_CXX_COMPILER_VERSION} validated")
+  message(
+    STATUS
+      "ParallelCommunicator: Intel C++ ${CMAKE_CXX_COMPILER_VERSION} validated"
+  )
   set(TEMP_COMPILER_ID "intel" CACHE INTERNAL "Compiler ID")
 
 else()
@@ -221,7 +243,10 @@ include(CheckSymbolExists)
 if(NOT DEFINED TEMP_THREADING_VALIDATED)
   find_package(Threads REQUIRED)
   if(NOT Threads_FOUND)
-    message(FATAL_ERROR "ParallelCommunicator: Threading support is required but not found")
+    message(
+      FATAL_ERROR
+        "ParallelCommunicator: Threading support is required but not found"
+    )
   endif()
   set(TEMP_THREADING_VALIDATED TRUE CACHE INTERNAL
                                           "Threading validation completed"
@@ -235,7 +260,8 @@ if(NOT DEFINED TEMP_MATH_LIB_VALIDATED)
     check_library_exists(m sin "" HAVE_LIBM)
     if(NOT HAVE_LIBM)
       message(
-        FATAL_ERROR "ParallelCommunicator: Math library (libm) is required but not found"
+        FATAL_ERROR
+          "ParallelCommunicator: Math library (libm) is required but not found"
       )
     endif()
   endif()
@@ -250,8 +276,8 @@ endif()
 
 include(CheckCXXSourceCompiles)
 
-# Required language and library features validation (cached), probed against
-# the project's selected standard. check_cxx_source_compiles does not inherit
+# Required language and library features validation (cached), probed against the
+# project's selected standard. check_cxx_source_compiles does not inherit
 # CMAKE_CXX_STANDARD, so inject it explicitly — Clang's default language mode
 # accepts structured bindings and if constexpr as extensions, but the MSVC STL
 # hides std::optional until the TU is compiled with the selected standard.
@@ -259,12 +285,15 @@ if(_parallel_communicator_checks_min_standard STREQUAL "20"
    OR _parallel_communicator_checks_min_standard STREQUAL "23"
 )
   if(NOT DEFINED TEMP_CXX20_FEATURES_VALIDATED)
-    set(_parallel_communicator_checks_saved_required_flags "${CMAKE_REQUIRED_FLAGS}")
+    set(_parallel_communicator_checks_saved_required_flags
+        "${CMAKE_REQUIRED_FLAGS}"
+    )
     if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
                      AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
     )
-      string(APPEND CMAKE_REQUIRED_FLAGS
-             " /Zc:__cplusplus /std:c++${_parallel_communicator_checks_min_standard}"
+      string(
+        APPEND CMAKE_REQUIRED_FLAGS
+        " /Zc:__cplusplus /std:c++${_parallel_communicator_checks_min_standard}"
       )
     else()
       string(APPEND CMAKE_REQUIRED_FLAGS
@@ -325,13 +354,20 @@ if(_parallel_communicator_checks_min_standard STREQUAL "20"
       TEMP_HAS_STD_CONCEPTS
     )
 
-    set(CMAKE_REQUIRED_FLAGS "${_parallel_communicator_checks_saved_required_flags}")
+    set(CMAKE_REQUIRED_FLAGS
+        "${_parallel_communicator_checks_saved_required_flags}"
+    )
     unset(_parallel_communicator_checks_saved_required_flags)
 
-    if(NOT TEMP_HAS_STRUCTURED_BINDINGS OR NOT TEMP_HAS_IF_CONSTEXPR
-       OR NOT TEMP_HAS_STD_OPTIONAL OR NOT TEMP_HAS_STD_CONCEPTS
+    if(NOT TEMP_HAS_STRUCTURED_BINDINGS
+       OR NOT TEMP_HAS_IF_CONSTEXPR
+       OR NOT TEMP_HAS_STD_OPTIONAL
+       OR NOT TEMP_HAS_STD_CONCEPTS
     )
-      message(FATAL_ERROR "ParallelCommunicator requires C++20 compiler and standard library features")
+      message(
+        FATAL_ERROR
+          "ParallelCommunicator requires C++20 compiler and standard library features"
+      )
     endif()
 
     set(TEMP_CXX20_FEATURES_VALIDATED TRUE
@@ -362,8 +398,9 @@ if(NOT DEFINED TEMP_EXCEPTION_HANDLING_VALIDATED)
 
   if(NOT TEMP_HAS_EXCEPTION_HANDLING)
     message(
-      WARNING "ParallelCommunicator: Exception handling not available - some features may be "
-              "limited"
+      WARNING
+        "ParallelCommunicator: Exception handling not available - some features may be "
+        "limited"
     )
   endif()
 
@@ -382,13 +419,16 @@ if(TEMP_PLATFORM_WINDOWS)
     check_include_file("windows.h" HAVE_WINDOWS_H)
     if(NOT HAVE_WINDOWS_H)
       message(
-        FATAL_ERROR "ParallelCommunicator: Windows.h header not found on Windows platform"
+        FATAL_ERROR
+          "ParallelCommunicator: Windows.h header not found on Windows platform"
       )
     endif()
     set(TEMP_WINDOWS_VALIDATED TRUE CACHE INTERNAL
                                           "Windows validation completed"
     )
-    message(STATUS "ParallelCommunicator: Windows platform validation completed")
+    message(
+      STATUS "ParallelCommunicator: Windows platform validation completed"
+    )
   endif()
 endif()
 
@@ -398,7 +438,9 @@ if(TEMP_PLATFORM_LINUX OR TEMP_PLATFORM_MACOS)
     check_include_file("unistd.h" HAVE_UNISTD_H)
     check_include_file("pthread.h" HAVE_PTHREAD_H)
     if(NOT HAVE_UNISTD_H OR NOT HAVE_PTHREAD_H)
-      message(FATAL_ERROR "ParallelCommunicator: Required Unix headers not found")
+      message(
+        FATAL_ERROR "ParallelCommunicator: Required Unix headers not found"
+      )
     endif()
     set(TEMP_UNIX_VALIDATED TRUE CACHE INTERNAL "Unix validation completed")
     message(STATUS "ParallelCommunicator: Unix platform validation completed")

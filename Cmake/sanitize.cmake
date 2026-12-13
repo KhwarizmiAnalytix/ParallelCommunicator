@@ -15,7 +15,8 @@
 # option(XXX_ENABLE_SANITIZER "..." OFF) set(XXX_SANITIZER_TYPE "address" CACHE
 # STRING "...") set_property(CACHE XXX_SANITIZER_TYPE PROPERTY STRINGS address
 # undefined thread memory leak) mark_as_advanced(XXX_ENABLE_SANITIZER
-# XXX_SANITIZER_TYPE) ... include(sanitize) parallel_communicator_configure_sanitizer(XXX)
+# XXX_SANITIZER_TYPE) ... include(sanitize)
+# parallel_communicator_configure_sanitizer(XXX)
 
 include_guard(GLOBAL)
 

@@ -49,9 +49,9 @@ std::int64_t local_store::add(const std::string& key, std::int64_t delta)
 bool local_store::check(const std::vector<std::string>& keys)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
-        return values_.find(key) != values_.end();
-    });
+    return std::all_of(keys.begin(),
+        keys.end(),
+        [&](const std::string& key) { return values_.find(key) != values_.end(); });
 }
 
 bool local_store::wait(const std::vector<std::string>& keys, std::chrono::milliseconds timeout)
@@ -61,9 +61,9 @@ bool local_store::wait(const std::vector<std::string>& keys, std::chrono::millis
         timeout,
         [&]
         {
-            return std::all_of(keys.begin(), keys.end(), [&](const std::string& key) {
-                return values_.find(key) != values_.end();
-            });
+            return std::all_of(keys.begin(),
+                keys.end(),
+                [&](const std::string& key) { return values_.find(key) != values_.end(); });
         });
 }
 

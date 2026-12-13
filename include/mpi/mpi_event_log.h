@@ -94,8 +94,8 @@ protected:
     int        EndId;
 
 private:
-    mpi_event_log(const mpi_event_log&) = delete;
-    void operator=(const mpi_event_log&)    = delete;
+    mpi_event_log(const mpi_event_log&)  = delete;
+    void operator=(const mpi_event_log&) = delete;
 };
 
 }  // namespace parallel_communicator

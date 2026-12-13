@@ -41,8 +41,8 @@ int TestCommunicatorConformanceGloo(int, char*[])
 {
     int failures = 0;
     {
-        auto store   = std::make_shared<parallel_communicator::local_store>();
-        failures    += Check(RunRank(store, 0, 1) == 0, "one-rank Gloo conformance must pass");
+        auto store = std::make_shared<parallel_communicator::local_store>();
+        failures += Check(RunRank(store, 0, 1) == 0, "one-rank Gloo conformance must pass");
     }
 
 #if !defined(__unix__) && !defined(__APPLE__)
@@ -55,7 +55,7 @@ int TestCommunicatorConformanceGloo(int, char*[])
     {
         return 1;
     }
-    const int port = server->port();
+    const int port        = server->port();
     pid_t     children[2] = {-1, -1};
     for (int index = 0; index < 2; ++index)
     {

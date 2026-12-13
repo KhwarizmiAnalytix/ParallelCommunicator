@@ -121,71 +121,55 @@ public:
      * Note: These methods delegate to the parallel_communicator
      */
     int NoBlockSend(
-        const int*                      data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+        const int* data, int length, int remoteProcessId, int tag, mpi_communicator::Request& req)
+    {
+        return ((mpi_communicator*)parallel_communicator_)
+            ->NoBlockSend(data, length, remoteProcessId, tag, req);
+    }
+    int NoBlockSend(const unsigned long* data,
+        int                              length,
+        int                              remoteProcessId,
+        int                              tag,
+        mpi_communicator::Request&       req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockSend(data, length, remoteProcessId, tag, req);
     }
     int NoBlockSend(
-        const unsigned long*            data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+        const char* data, int length, int remoteProcessId, int tag, mpi_communicator::Request& req)
+    {
+        return ((mpi_communicator*)parallel_communicator_)
+            ->NoBlockSend(data, length, remoteProcessId, tag, req);
+    }
+    int NoBlockSend(const unsigned char* data,
+        int                              length,
+        int                              remoteProcessId,
+        int                              tag,
+        mpi_communicator::Request&       req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockSend(data, length, remoteProcessId, tag, req);
     }
     int NoBlockSend(
-        const char*                     data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+        const float* data, int length, int remoteProcessId, int tag, mpi_communicator::Request& req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockSend(data, length, remoteProcessId, tag, req);
     }
-    int NoBlockSend(
-        const unsigned char*            data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
-    {
-        return ((mpi_communicator*)parallel_communicator_)
-            ->NoBlockSend(data, length, remoteProcessId, tag, req);
-    }
-    int NoBlockSend(
-        const float*                    data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
-    {
-        return ((mpi_communicator*)parallel_communicator_)
-            ->NoBlockSend(data, length, remoteProcessId, tag, req);
-    }
-    int NoBlockSend(
-        const double*                   data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
+    int NoBlockSend(const double*  data,
+        int                        length,
+        int                        remoteProcessId,
+        int                        tag,
         mpi_communicator::Request& req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockSend(data, length, remoteProcessId, tag, req);
     }
 #ifdef USE_64BIT_IDS
-    int NoBlockSend(
-        const int64_t*                  data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
+    int NoBlockSend(const int64_t* data,
+        int                        length,
+        int                        remoteProcessId,
+        int                        tag,
         mpi_communicator::Request& req)
     {
         return ((mpi_communicator*)parallel_communicator_)
@@ -207,12 +191,11 @@ public:
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
     }
-    int NoBlockReceive(
-        unsigned long*                  data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+    int NoBlockReceive(unsigned long* data,
+        int                           length,
+        int                           remoteProcessId,
+        int                           tag,
+        mpi_communicator::Request&    req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
@@ -223,12 +206,11 @@ public:
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
     }
-    int NoBlockReceive(
-        unsigned char*                  data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+    int NoBlockReceive(unsigned char* data,
+        int                           length,
+        int                           remoteProcessId,
+        int                           tag,
+        mpi_communicator::Request&    req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
@@ -247,11 +229,7 @@ public:
     }
 #ifdef USE_64BIT_IDS
     int NoBlockReceive(
-        int64_t*                        data,
-        int                             length,
-        int                             remoteProcessId,
-        int                             tag,
-        mpi_communicator::Request& req)
+        int64_t* data, int length, int remoteProcessId, int tag, mpi_communicator::Request& req)
     {
         return ((mpi_communicator*)parallel_communicator_)
             ->NoBlockReceive(data, length, remoteProcessId, tag, req);
@@ -270,8 +248,7 @@ public:
      */
     int Iprobe(int source, int tag, int* flag, int* actualSource)
     {
-        return ((mpi_communicator*)parallel_communicator_)
-            ->Iprobe(source, tag, flag, actualSource);
+        return ((mpi_communicator*)parallel_communicator_)->Iprobe(source, tag, flag, actualSource);
     }
     int Iprobe(int source, int tag, int* flag, int* actualSource, int* type, int* size)
     {
@@ -326,8 +303,7 @@ public:
      * request array completes. Upon return, the list of handles that have
      * completed is stored in the completed int_array.
      */
-    int WaitSome(
-        const int count, mpi_communicator::Request requests[], std::vector<int>& completed)
+    int WaitSome(const int count, mpi_communicator::Request requests[], std::vector<int>& completed)
         MACRO_SIZEHINT(requests, count);
 
     /**
@@ -397,7 +373,7 @@ protected:
 
 private:
     mpi_controller(const mpi_controller&) = delete;
-    void operator=(const mpi_controller&)      = delete;
+    void operator=(const mpi_controller&) = delete;
 };
 }  // namespace parallel_communicator
 #endif

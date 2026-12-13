@@ -24,10 +24,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     STATUS
       "Emscripten: enabling WebAssembly exception handling (-fwasm-exceptions)"
   )
-  # Enable exceptions because ParallelCommunicator and third party code rely on C++
-  # exceptions. Allow C++ to catch exceptions. Emscripten disables it by default
-  # due to high overhead. Generate helper functions to get stack traces for
-  # uncaught exceptions
+  # Enable exceptions because ParallelCommunicator and third party code rely on
+  # C++ exceptions. Allow C++ to catch exceptions. Emscripten disables it by
+  # default due to high overhead. Generate helper functions to get stack traces
+  # for uncaught exceptions
   string(APPEND CMAKE_CXX_FLAGS " -fwasm-exceptions")
   string(APPEND CMAKE_C_FLAGS " -fwasm-exceptions")
   string(APPEND CMAKE_EXE_LINKER_FLAGS
@@ -214,8 +214,9 @@ if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
   # invocations, even with /FS. Embed debug info in each object instead.
   # Normalize legacy CMake defaults as well as CMP0141's target default.
   set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
-  set(_parallel_communicator_debug_configs Debug Release RelWithDebInfo MinSizeRel
-                             ${CMAKE_CONFIGURATION_TYPES} ${CMAKE_BUILD_TYPE}
+  set(_parallel_communicator_debug_configs
+      Debug Release RelWithDebInfo MinSizeRel ${CMAKE_CONFIGURATION_TYPES}
+      ${CMAKE_BUILD_TYPE}
   )
   list(REMOVE_DUPLICATES _parallel_communicator_debug_configs)
   foreach(_language C CXX)
@@ -289,11 +290,14 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 endif()
 
 # The C++ runtime is the top-level project's choice. add_link_options() is
-# inherited by every subdirectory added later, so a nested ParallelCommunicator must not
-# pick one: mixing two libc++ copies in one process breaks cross-library
-# catch (const std::exception &). Only upstream/Homebrew LLVM ("Clang") ships
-# its own libc++; AppleClang uses the SDK headers and the system libc++.
-if(APPLE AND PARALLEL_COMMUNICATOR_STANDALONE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+# inherited by every subdirectory added later, so a nested ParallelCommunicator
+# must not pick one: mixing two libc++ copies in one process breaks
+# cross-library catch (const std::exception &). Only upstream/Homebrew LLVM
+# ("Clang") ships its own libc++; AppleClang uses the SDK headers and the system
+# libc++.
+if(APPLE AND PARALLEL_COMMUNICATOR_STANDALONE AND CMAKE_CXX_COMPILER_ID
+                                                  STREQUAL "Clang"
+)
   message(STATUS "Applying macOS LLVM linker options")
 
   if(DEFINED PROJECT_LLVM_INSTALL_PREFIX AND PROJECT_LLVM_INSTALL_PREFIX)
@@ -307,7 +311,8 @@ if(APPLE AND PARALLEL_COMMUNICATOR_STANDALONE AND CMAKE_CXX_COMPILER_ID STREQUAL
   endif()
 
   set(LLVM_LINK_FLAGS
-      -L${_parallel_communicator_llvm_prefix}/lib/c++ -L${_parallel_communicator_llvm_prefix}/lib
+      -L${_parallel_communicator_llvm_prefix}/lib/c++
+      -L${_parallel_communicator_llvm_prefix}/lib
       -Wl,-rpath,${_parallel_communicator_llvm_prefix}/lib/c++
       -Wl,-rpath,${_parallel_communicator_llvm_prefix}/lib
   )

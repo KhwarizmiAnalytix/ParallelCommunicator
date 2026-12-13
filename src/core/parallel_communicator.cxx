@@ -1,9 +1,9 @@
 
 #include "parallel_communicator.h"
 
-#include "type_traits.h"
 #include "parallel_multi_process_controller.h"
 #include "parallel_multi_process_stream.h"
+#include "type_traits.h"
 
 #include <algorithm>
 #include <limits>
@@ -13,44 +13,43 @@ namespace parallel_communicator
 {
 //=============================================================================
 // Functions and classes that perform the default reduction operations.
-#define STANDARD_OPERATION_DEFINITION(name, op)                                        \
-    template <class T>                                                                 \
-    void parallel_communicator##name##Func(const T* A, T* B, int64_t length)           \
-    {                                                                                  \
-        for (int64_t i = 0; i < length; i++)                                           \
-        {                                                                              \
-            B[i] = (op);                                                               \
-        }                                                                              \
-    }                                                                                  \
-    class parallel_communicator##name##Class : public parallel_communicator::Operation \
-    {                                                                                  \
-    public:                                                                            \
-        void Function(const void* A, void* B, int64_t length, int datatype) override   \
-        {                                                                              \
-            switch (datatype)                                                          \
-            {                                                                          \
-                MACRO_PARALLEL_TEMPLATE(parallel_communicator##name##Func(             \
-                    reinterpret_cast<const scalar_tag*>(A),                             \
-                    reinterpret_cast<scalar_tag*>(B),                                   \
-                    length));                                                          \
-            default:                                                                   \
-                break;                                                                 \
-            }                                                                          \
-        }                                                                              \
-        int Commutative() override                                                     \
-        {                                                                              \
-            return 1;                                                                  \
-        }                                                                              \
+#define STANDARD_OPERATION_DEFINITION(name, op)                                                    \
+    template <class T> void parallel_communicator##name##Func(const T* A, T* B, int64_t length)    \
+    {                                                                                              \
+        for (int64_t i = 0; i < length; i++)                                                       \
+        {                                                                                          \
+            B[i] = (op);                                                                           \
+        }                                                                                          \
+    }                                                                                              \
+    class parallel_communicator##name##Class : public parallel_communicator::Operation             \
+    {                                                                                              \
+    public:                                                                                        \
+        void Function(const void* A, void* B, int64_t length, int datatype) override               \
+        {                                                                                          \
+            switch (datatype)                                                                      \
+            {                                                                                      \
+                MACRO_PARALLEL_TEMPLATE(                                                           \
+                    parallel_communicator##name##Func(reinterpret_cast<const scalar_tag*>(A),      \
+                        reinterpret_cast<scalar_tag*>(B),                                          \
+                        length));                                                                  \
+            default:                                                                               \
+                break;                                                                             \
+            }                                                                                      \
+        }                                                                                          \
+        int Commutative() override                                                                 \
+        {                                                                                          \
+            return 1;                                                                              \
+        }                                                                                          \
     };
 
-#define STANDARD_OPERATION_FLOAT_OVERRIDE(name)                                    \
-    static void parallel_communicator##name##Func(const double*, double*, int64_t) \
-    {                                                                              \
-        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");  \
-    }                                                                              \
-    static void parallel_communicator##name##Func(const float*, float*, int64_t)   \
-    {                                                                              \
-        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");  \
+#define STANDARD_OPERATION_FLOAT_OVERRIDE(name)                                                    \
+    static void parallel_communicator##name##Func(const double*, double*, int64_t)                 \
+    {                                                                                              \
+        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");                   \
+    }                                                                                              \
+    static void parallel_communicator##name##Func(const float*, float*, int64_t)                   \
+    {                                                                                              \
+        MACRO_LOG_WARNING(#name << " not supported for floating point numbers");                   \
     }
 
 STANDARD_OPERATION_DEFINITION(Max, (A[i] < B[i] ? B[i] : A[i]));
@@ -96,9 +95,8 @@ void parallel_communicator::SetNumberOfProcesses(int num)
 
     if (num < 1 || num > this->max_number_of_processes_)
     {
-        MACRO_THROW(
-            num << " is an invalid number of processes try a number from 1 to "
-                << this->number_of_processes_);
+        MACRO_THROW(num << " is an invalid number of processes try a number from 1 to "
+                        << this->number_of_processes_);
         return;
     }
 
@@ -187,16 +185,14 @@ int parallel_communicator::GatherVoidArray(
     }
 }
 
-
 //-----------------------------------------------------------------------------
-int parallel_communicator::GatherVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     sendLength,
-    int64_t*    recvLengths,
-    int64_t*    offsets,
-    int         type,
-    int         destProcessId)
+int parallel_communicator::GatherVVoidArray(const void* sendBuffer,
+    void*                                               recvBuffer,
+    int64_t                                             sendLength,
+    int64_t*                                            recvLengths,
+    int64_t*                                            offsets,
+    int                                                 type,
+    int                                                 destProcessId)
 {
     if (this->local_process_id_ == destProcessId)
     {
@@ -248,8 +244,7 @@ int parallel_communicator::ScatterVoidArray(
         {
             if (this->local_process_id_ == i)
             {
-                memmove(
-                    recvBuffer,
+                memmove(recvBuffer,
                     src + this->local_process_id_ * length * typeSize,
                     length * typeSize);
             }
@@ -268,14 +263,13 @@ int parallel_communicator::ScatterVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::ScatterVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t*    sendLengths,
-    int64_t*    offsets,
-    int64_t     recvLength,
-    int         type,
-    int         srcProcessId)
+int parallel_communicator::ScatterVVoidArray(const void* sendBuffer,
+    void*                                                recvBuffer,
+    int64_t*                                             sendLengths,
+    int64_t*                                             offsets,
+    int64_t                                              recvLength,
+    int                                                  type,
+    int                                                  srcProcessId)
 {
     if (this->local_process_id_ == srcProcessId)
     {
@@ -318,13 +312,12 @@ int parallel_communicator::AllGatherVoidArray(
     return result;
 }
 //-----------------------------------------------------------------------------
-int parallel_communicator::AllGatherVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     sendLength,
-    int64_t*    recvLengths,
-    int64_t*    offsets,
-    int         type)
+int parallel_communicator::AllGatherVVoidArray(const void* sendBuffer,
+    void*                                                  recvBuffer,
+    int64_t                                                sendLength,
+    int64_t*                                               recvLengths,
+    int64_t*                                               offsets,
+    int                                                    type)
 {
     int result = 1;
     result &=
@@ -341,17 +334,16 @@ int parallel_communicator::AllGatherVVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::ReduceVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    int         operation,
-    int         destProcessId)
+int parallel_communicator::ReduceVoidArray(const void* sendBuffer,
+    void*                                              recvBuffer,
+    int64_t                                            length,
+    int                                                type,
+    int                                                operation,
+    int                                                destProcessId)
 {
-#define OP_CASE(id, opclass)                                 \
-    case id:                                                 \
-        opClass = new parallel_communicator##opclass##Class; \
+#define OP_CASE(id, opclass)                                                                       \
+    case id:                                                                                       \
+        opClass = new parallel_communicator##opclass##Class;                                       \
         break;
 
     parallel_communicator::Operation* opClass = nullptr;
@@ -383,13 +375,12 @@ int parallel_communicator::ReduceVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int parallel_communicator::ReduceVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    Operation*  operation,
-    int         destProcessId)
+int parallel_communicator::ReduceVoidArray(const void* sendBuffer,
+    void*                                              recvBuffer,
+    int64_t                                            length,
+    int                                                type,
+    Operation*                                         operation,
+    int                                                destProcessId)
 {
     if (this->local_process_id_ < this->number_of_processes_ - 1)
     {
@@ -417,8 +408,7 @@ int parallel_communicator::ReduceVoidArray(
             // Special case: just one process.  Copy src to destination.
             switch (type)
             {
-                MACRO_PARALLEL_TEMPLATE(std::copy(
-                    reinterpret_cast<const scalar_tag*>(sendBuffer),
+                MACRO_PARALLEL_TEMPLATE(std::copy(reinterpret_cast<const scalar_tag*>(sendBuffer),
                     reinterpret_cast<const scalar_tag*>(sendBuffer) + length,
                     reinterpret_cast<scalar_tag*>(recvBuffer)));
             default:
@@ -428,7 +418,6 @@ int parallel_communicator::ReduceVoidArray(
     }
     return 1;
 }
-
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::AllReduceVoidArray(
@@ -451,7 +440,6 @@ int parallel_communicator::AllReduceVoidArray(
     }
     return 0;
 }
-
 
 //-----------------------------------------------------------------------------
 int parallel_communicator::Broadcast(parallel_multi_process_stream& stream, int srcProcessId)

@@ -264,9 +264,8 @@ void parallel_multi_process_stream::Push(uint64_t array[], unsigned int size)
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(double*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be double" &&
-        this->Internals->Data.front() == internals::double_value);
+    assert("pre: stream data must be double" &&
+           this->Internals->Data.front() == internals::double_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -294,9 +293,8 @@ void parallel_multi_process_stream::Pop(double*& array, unsigned int& size)
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(float*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be float" &&
-        this->Internals->Data.front() == internals::float_value);
+    assert("pre: stream data must be float" &&
+           this->Internals->Data.front() == internals::float_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -325,8 +323,7 @@ void parallel_multi_process_stream::Pop(float*& array, unsigned int& size)
 void parallel_multi_process_stream::Pop(int*& array, unsigned int& size)
 {
     assert(
-        "pre: stream data must be int" &&
-        this->Internals->Data.front() == internals::int32_value);
+        "pre: stream data must be int" && this->Internals->Data.front() == internals::int32_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -354,9 +351,8 @@ void parallel_multi_process_stream::Pop(int*& array, unsigned int& size)
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(char*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be of type char" &&
-        this->Internals->Data.front() == internals::char_value);
+    assert("pre: stream data must be of type char" &&
+           this->Internals->Data.front() == internals::char_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -384,9 +380,8 @@ void parallel_multi_process_stream::Pop(char*& array, unsigned int& size)
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(unsigned int*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be of type unsigned int" &&
-        this->Internals->Data.front() == internals::uint32_value);
+    assert("pre: stream data must be of type unsigned int" &&
+           this->Internals->Data.front() == internals::uint32_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -414,9 +409,8 @@ void parallel_multi_process_stream::Pop(unsigned int*& array, unsigned int& size
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(unsigned char*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be of type unsigned char" &&
-        this->Internals->Data.front() == internals::uchar_value);
+    assert("pre: stream data must be of type unsigned char" &&
+           this->Internals->Data.front() == internals::uchar_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -444,9 +438,8 @@ void parallel_multi_process_stream::Pop(unsigned char*& array, unsigned int& siz
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(int64_t*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be of type int64_t" &&
-        this->Internals->Data.front() == internals::int64_value);
+    assert("pre: stream data must be of type int64_t" &&
+           this->Internals->Data.front() == internals::int64_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -474,9 +467,8 @@ void parallel_multi_process_stream::Pop(int64_t*& array, unsigned int& size)
 //----------------------------------------------------------------------------
 void parallel_multi_process_stream::Pop(uint64_t*& array, unsigned int& size)
 {
-    assert(
-        "pre: stream data must be of type uint64_t" &&
-        this->Internals->Data.front() == internals::uint64_value);
+    assert("pre: stream data must be of type uint64_t" &&
+           this->Internals->Data.front() == internals::uint64_value);
     this->Internals->Data.pop_front();
 
     if (array == nullptr)
@@ -767,7 +759,7 @@ void parallel_multi_process_stream::GetRawData(std::vector<unsigned char>& data)
     data.push_back(this->Endianness);
     data.resize(1 + this->Internals->Data.size());
     internals::DataType::iterator iter;
-    int                                 cc = 1;
+    int                           cc = 1;
     for (iter = this->Internals->Data.begin(); iter != this->Internals->Data.end(); ++iter, ++cc)
     {
         data[cc] = (*iter);
@@ -802,7 +794,7 @@ void parallel_multi_process_stream::GetRawData(unsigned char*& data, unsigned in
     data = new unsigned char[size + 1];
     assert("pre: cannot allocate raw data buffer" && (data != nullptr));
 
-    data[0]                                  = this->Endianness;
+    data[0]                            = this->Endianness;
     internals::DataType::iterator iter = this->Internals->Data.begin();
     for (int idx = 1; iter != this->Internals->Data.end(); ++iter, ++idx)
     {

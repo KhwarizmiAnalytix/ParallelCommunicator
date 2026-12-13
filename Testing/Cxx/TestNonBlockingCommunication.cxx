@@ -29,7 +29,8 @@ void FillArray(const int rank, const int size, double array[])
 //------------------------------------------------------------------------------
 int TestNonBlockingCommunication(int argc, char* argv[])
 {
-    parallel_communicator::mpi_controller* myController = parallel_communicator::mpi_controller::New();
+    parallel_communicator::mpi_controller* myController =
+        parallel_communicator::mpi_controller::New();
     myController->Initialize(&argc, &argv, 0);
 
     double sndarray[10];

@@ -173,7 +173,9 @@ def print_help() -> None:
     print("  python Scripts/setup.py cmake -S source -B build")
     print("  python Scripts/setup.py ctest --test-dir build")
     print("  python Scripts/setup.py config.build -- -DCMAKE_PREFIX_PATH=...")
-    print("  python Scripts/setup.py verify-cache --build-dir build --target ParallelCommunicator")
+    print(
+        "  python Scripts/setup.py verify-cache --build-dir build --target ParallelCommunicator"
+    )
     print(
         "  python Scripts/setup.py verify-toolchain --build-dir build --compiler clang"
     )
@@ -227,7 +229,7 @@ def parse_options(arguments: list[str], bazel: bool = False):
     return options, remaining
 
 
-def validate_legacy(tokens, flags_factory, parser):
+def validate_legacy(tokens, flags_factory, parser) -> None:
     """Reject misspelled actions rather than silently ignoring them."""
     flags = flags_factory([])
     allowed = set(

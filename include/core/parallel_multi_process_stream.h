@@ -139,8 +139,8 @@ public:
 
 private:
     class internals;
-    internals* Internals;
-    unsigned char    Endianness;
+    internals*    Internals;
+    unsigned char Endianness;
     enum : std::uint8_t
     {
         BigEndian,
@@ -149,4 +149,3 @@ private:
 };
 }  // namespace parallel_communicator
 #endif
-

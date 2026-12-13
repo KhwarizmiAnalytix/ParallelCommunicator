@@ -47,10 +47,10 @@ public:
         Request();
         Request(const Request&);
         ~Request();
-        Request&                            operator=(const Request&);
-        int                                 Test();
-        void                                Cancel();
-        void                                Wait();
+        Request&                         operator=(const Request&);
+        int                              Test();
+        void                             Cancel();
+        void                             Wait();
         mpi_communicator_opaque_request* Req;
     };
 
@@ -141,65 +141,57 @@ public:
      */
     virtual void Barrier() override;
     virtual int BroadcastVoidArray(void* data, int64_t length, int type, int srcProcessId) override;
-    virtual int GatherVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        int         destProcessId) override;
-    virtual int GatherVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         type,
-        int         destProcessId) override;
-    virtual int ScatterVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        int         srcProcessId) override;
-    virtual int ScatterVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         type,
-        int         srcProcessId) override;
+    virtual int GatherVoidArray(const void* sendBuffer,
+        void*                               recvBuffer,
+        int64_t                             length,
+        int                                 type,
+        int                                 destProcessId) override;
+    virtual int GatherVVoidArray(const void* sendBuffer,
+        void*                                recvBuffer,
+        int64_t                              sendLength,
+        int64_t*                             recvLengths,
+        int64_t*                             offsets,
+        int                                  type,
+        int                                  destProcessId) override;
+    virtual int ScatterVoidArray(const void* sendBuffer,
+        void*                                recvBuffer,
+        int64_t                              length,
+        int                                  type,
+        int                                  srcProcessId) override;
+    virtual int ScatterVVoidArray(const void* sendBuffer,
+        void*                                 recvBuffer,
+        int64_t*                              sendLengths,
+        int64_t*                              offsets,
+        int64_t                               recvLength,
+        int                                   type,
+        int                                   srcProcessId) override;
     virtual int AllGatherVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type) override;
-    virtual int AllGatherVVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         type) override;
-    virtual int ReduceVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        int         operation,
-        int         destProcessId) override;
-    virtual int ReduceVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        Operation*  operation,
-        int         destProcessId) override;
+    virtual int AllGatherVVoidArray(const void* sendBuffer,
+        void*                                   recvBuffer,
+        int64_t                                 sendLength,
+        int64_t*                                recvLengths,
+        int64_t*                                offsets,
+        int                                     type) override;
+    virtual int ReduceVoidArray(const void* sendBuffer,
+        void*                               recvBuffer,
+        int64_t                             length,
+        int                                 type,
+        int                                 operation,
+        int                                 destProcessId) override;
+    virtual int ReduceVoidArray(const void* sendBuffer,
+        void*                               recvBuffer,
+        int64_t                             length,
+        int                                 type,
+        Operation*                          operation,
+        int                                 destProcessId) override;
     virtual int AllReduceVoidArray(
         const void* sendBuffer, void* recvBuffer, int64_t length, int type, int operation) override;
-    virtual int AllReduceVoidArray(
-        const void* sendBuffer,
-        void*       recvBuffer,
-        int64_t     length,
-        int         type,
-        Operation*  operation) override;
+    virtual int AllReduceVoidArray(const void* sendBuffer,
+        void*                                  recvBuffer,
+        int64_t                                length,
+        int                                    type,
+        Operation*                             operation) override;
     //@}
 
     //@{
@@ -332,15 +324,14 @@ protected:
     /**
      * Implementation for receive data.
      */
-    virtual int ReceiveDataInternal(
-        char*                                 data,
-        int                                   length,
-        int                                   sizeoftype,
-        int                                   remoteProcessId,
-        int                                   tag,
+    virtual int ReceiveDataInternal(char*   data,
+        int                                 length,
+        int                                 sizeoftype,
+        int                                 remoteProcessId,
+        int                                 tag,
         mpi_communicator_receive_data_info* info,
-        int                                   useCopy,
-        int&                                  senderId);
+        int                                 useCopy,
+        int&                                senderId);
 
     mpi_communicator_opaque_comm* MPIComm;
 
@@ -353,7 +344,7 @@ protected:
 
 private:
     mpi_communicator(const mpi_communicator&) = delete;
-    void operator=(const mpi_communicator&)        = delete;
+    void operator=(const mpi_communicator&)   = delete;
 };
 }  // namespace parallel_communicator
 #endif

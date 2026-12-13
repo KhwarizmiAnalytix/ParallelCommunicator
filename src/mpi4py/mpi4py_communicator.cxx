@@ -4,8 +4,8 @@
 #include <mpi4py/mpi4py.h>
 
 #include "macros.h"
-#include "mpi_handles.h"
 #include "mpi_communicator.h"
+#include "mpi_handles.h"
 
 namespace parallel_communicator
 {
@@ -51,8 +51,8 @@ mpi_communicator* mpi4py_communicator::convert_from_python(PyObject* comm)
         return nullptr;
     }
 
-    MPI_Comm*                       mpiComm    = PyMPIComm_Get(comm);
-    mpi_communicator*          communicator = mpi_communicator::New();
+    MPI_Comm*                    mpiComm      = PyMPIComm_Get(comm);
+    mpi_communicator*            communicator = mpi_communicator::New();
     mpi_communicator_opaque_comm opaqueComm(mpiComm);
     if (!communicator->InitializeExternal(&opaqueComm))
     {

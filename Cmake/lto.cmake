@@ -11,11 +11,12 @@
 # Modes: off | thin | full | ipo | auto Linker: default | lld | mold | gold |
 # lld-link
 #
-# Usage: include(lto) → parallel_communicator_lto_compute_default → cache *_LTO_MODE →
-# add_library → parallel_communicator_target_apply_lto → parallel_communicator_find_linker
+# Usage: include(lto) → parallel_communicator_lto_compute_default → cache
+# *_LTO_MODE → add_library → parallel_communicator_target_apply_lto →
+# parallel_communicator_find_linker
 #
-# parallel_communicator_print_lto_linker_summary(<PREFIX>) Prints LTO mode and linker choice
-# (and auto→thin/ipo hint) for module summaries.
+# parallel_communicator_print_lto_linker_summary(<PREFIX>) Prints LTO mode and
+# linker choice (and auto→thin/ipo hint) for module summaries.
 # =============================================================================
 include_guard(GLOBAL)
 include(CheckIPOSupported)

@@ -1,8 +1,8 @@
 #include "mpi_communicator.h"
 
-#include "parallel_process_group.h"
-#include "mpi_handles.h"
 #include "mpi_controller.h"
+#include "mpi_handles.h"
+#include "parallel_process_group.h"
 
 #include <limits>
 
@@ -44,11 +44,11 @@ extern "C" void mpi_communicator_mpi_error_handler(MPI_Comm* comm, int* errorcod
     char ErrorMessage[MPI_MAX_ERROR_STRING];
     int  len;
     MPI_Error_string(*errorcode, ErrorMessage, &len);
-    MACRO_LOG_WARNING(
-        "MPI had an error" << std::endl
-                           << "------------------------------------------------" << std::endl
-                           << ErrorMessage << std::endl
-                           << "------------------------------------------------");
+    MACRO_LOG_WARNING("MPI had an error" << std::endl
+                                         << "------------------------------------------------"
+                                         << std::endl
+                                         << ErrorMessage << std::endl
+                                         << "------------------------------------------------");
     MPI_Abort(*comm, *errorcode);
 }
 
@@ -184,9 +184,8 @@ inline int mpi_communicator_check_size(int64_t length)
 {
     if (length > std::numeric_limits<int>::max())
     {
-        MACRO_LOG_WARNING(
-            "This operation not yet supported for more than " << std::numeric_limits<int>::max()
-                                                              << " objects");
+        MACRO_LOG_WARNING("This operation not yet supported for more than "
+                          << std::numeric_limits<int>::max() << " objects");
         return 0;
     }
     else
@@ -197,16 +196,15 @@ inline int mpi_communicator_check_size(int64_t length)
 
 //----------------------------------------------------------------------------
 template <class T>
-int mpi_communicator_send_data(
-    const T*     data,
-    int          length,
-    int          sizeoftype,
-    int          remoteProcessId,
-    int          tag,
-    MPI_Datatype datatype,
-    MPI_Comm*    Handle,
-    int          useCopy,
-    int          useSsend)
+int mpi_communicator_send_data(const T* data,
+    int                                 length,
+    int                                 sizeoftype,
+    int                                 remoteProcessId,
+    int                                 tag,
+    MPI_Datatype                        datatype,
+    MPI_Comm*                           Handle,
+    int                                 useCopy,
+    int                                 useSsend)
 {
     if (useCopy)
     {
@@ -240,15 +238,14 @@ int mpi_communicator_send_data(
     }
 }
 //----------------------------------------------------------------------------
-int mpi_communicator::ReceiveDataInternal(
-    char*                                 data,
-    int                                   length,
-    int                                   sizeoftype,
-    int                                   remoteProcessId,
-    int                                   tag,
-    mpi_communicator_receive_data_info* info,
-    int                                   useCopy,
-    int&                                  senderId)
+int mpi_communicator::ReceiveDataInternal(char* data,
+    int                                         length,
+    int                                         sizeoftype,
+    int                                         remoteProcessId,
+    int                                         tag,
+    mpi_communicator_receive_data_info*         info,
+    int                                         useCopy,
+    int&                                        senderId)
 {
     if (remoteProcessId == parallel_multi_process_controller::ANY_SOURCE)
     {
@@ -260,8 +257,7 @@ int mpi_communicator::ReceiveDataInternal(
     if (useCopy)
     {
         char* tmpData = mpi_communicator::Allocate(length * sizeoftype);
-        retVal        = MPI_Recv(
-            tmpData,
+        retVal        = MPI_Recv(tmpData,
             length,
             info->DataType,
             remoteProcessId,
@@ -286,28 +282,26 @@ int mpi_communicator::ReceiveDataInternal(
 
 //----------------------------------------------------------------------------
 template <class T>
-int mpi_communicator_no_block_send_data(
-    const T*                        data,
-    int                             length,
-    int                             remoteProcessId,
-    int                             tag,
-    MPI_Datatype                    datatype,
-    mpi_communicator::Request& req,
-    MPI_Comm*                       Handle)
+int mpi_communicator_no_block_send_data(const T* data,
+    int                                          length,
+    int                                          remoteProcessId,
+    int                                          tag,
+    MPI_Datatype                                 datatype,
+    mpi_communicator::Request&                   req,
+    MPI_Comm*                                    Handle)
 {
     return MPI_Isend(
         const_cast<T*>(data), length, datatype, remoteProcessId, tag, *(Handle), &req.Req->Handle);
 }
 //----------------------------------------------------------------------------
 template <class T>
-int mpi_communicator_no_block_receive_data(
-    T*                              data,
-    int                             length,
-    int                             remoteProcessId,
-    int                             tag,
-    MPI_Datatype                    datatype,
-    mpi_communicator::Request& req,
-    MPI_Comm*                       Handle)
+int mpi_communicator_no_block_receive_data(T* data,
+    int                                       length,
+    int                                       remoteProcessId,
+    int                                       tag,
+    MPI_Datatype                              datatype,
+    mpi_communicator::Request&                req,
+    MPI_Comm*                                 Handle)
 {
     if (remoteProcessId == parallel_multi_process_controller::ANY_SOURCE)
     {
@@ -317,20 +311,18 @@ int mpi_communicator_no_block_receive_data(
     return MPI_Irecv(data, length, datatype, remoteProcessId, tag, *(Handle), &req.Req->Handle);
 }
 //----------------------------------------------------------------------------
-int mpi_communicator_reduce_data(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    MPI_Op      operation,
-    int         destProcessId,
-    MPI_Comm*   comm)
+int mpi_communicator_reduce_data(const void* sendBuffer,
+    void*                                    recvBuffer,
+    int64_t                                  length,
+    int                                      type,
+    MPI_Op                                   operation,
+    int                                      destProcessId,
+    MPI_Comm*                                comm)
 {
     if (!mpi_communicator_check_size(length))
         return 0;
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
-    return MPI_Reduce(
-        const_cast<void*>(sendBuffer),
+    return MPI_Reduce(const_cast<void*>(sendBuffer),
         recvBuffer,
         length,
         mpiType,
@@ -339,13 +331,12 @@ int mpi_communicator_reduce_data(
         *comm);
 }
 //----------------------------------------------------------------------------
-int mpi_communicator_all_reduce_data(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    MPI_Op      operation,
-    MPI_Comm*   comm)
+int mpi_communicator_all_reduce_data(const void* sendBuffer,
+    void*                                        recvBuffer,
+    int64_t                                      length,
+    int                                          type,
+    MPI_Op                                       operation,
+    MPI_Comm*                                    comm)
 {
     if (!mpi_communicator_check_size(length))
         return 0;
@@ -355,14 +346,13 @@ int mpi_communicator_all_reduce_data(
 }
 
 //----------------------------------------------------------------------------
-int mpi_communicator_iprobe(
-    int          source,
-    int          tag,
-    int*         flag,
-    int*         actualSource,
-    MPI_Datatype datatype,
-    int*         size,
-    MPI_Comm*    handle)
+int mpi_communicator_iprobe(int source,
+    int                         tag,
+    int*                        flag,
+    int*                        actualSource,
+    MPI_Datatype                datatype,
+    int*                        size,
+    MPI_Comm*                   handle)
 {
     if (source == parallel_multi_process_controller::ANY_SOURCE)
     {
@@ -391,8 +381,8 @@ int mpi_communicator_iprobe(
 // with the __stdcall decoration.
 static parallel_communicator::Operation* CurrentOperation;
 #ifdef MPIAPI
-extern "C" void MPIAPI
-mpi_communicator_user_function(void* invec, void* inoutvec, int* len, MPI_Datatype* datatype)
+extern "C" void MPIAPI mpi_communicator_user_function(
+    void* invec, void* inoutvec, int* len, MPI_Datatype* datatype)
 #else
 extern "C" void mpi_communicator_user_function(
     void* invec, void* inoutvec, int* len, MPI_Datatype* datatype)
@@ -422,9 +412,9 @@ mpi_communicator* mpi_communicator::GetWorldCommunicator()
 #endif
         MPI_Errhandler_free(&errhandler);
 
-        mpi_communicator* comm = mpi_communicator::New();
-        comm->MPIComm->Handle       = new MPI_Comm;
-        *(comm->MPIComm->Handle)    = MPI_COMM_WORLD;
+        mpi_communicator* comm   = mpi_communicator::New();
+        comm->MPIComm->Handle    = new MPI_Comm;
+        *(comm->MPIComm->Handle) = MPI_COMM_WORLD;
         if ((err = MPI_Comm_size(MPI_COMM_WORLD, &size)) != MPI_SUCCESS)
         {
             char* msg = mpi_controller::ErrorString(err);
@@ -788,8 +778,7 @@ int mpi_communicator::SendVoidArray(
     int maxSend = std::numeric_limits<int>::max();
     while (length >= maxSend)
     {
-        if (CheckForMPIError(mpi_communicator_send_data(
-                byteData,
+        if (CheckForMPIError(mpi_communicator_send_data(byteData,
                 maxSend,
                 sizeOfType,
                 remoteProcessId,
@@ -805,8 +794,7 @@ int mpi_communicator::SendVoidArray(
         byteData += maxSend * sizeOfType;
         length -= maxSend;
     }
-    return CheckForMPIError(mpi_communicator_send_data(
-        byteData,
+    return CheckForMPIError(mpi_communicator_send_data(byteData,
         length,
         sizeOfType,
         remoteProcessId,
@@ -845,12 +833,11 @@ int mpi_communicator::ReceiveVoidArray(
     // splits it into multiple packets of at most maxReceive size each.  (Note
     // that when the sending exactly maxReceive length message, it is split into 2
     // packets of sizes maxReceive and 0 respectively).
-    int                                  maxReceive = std::numeric_limits<int>::max();
+    int                                maxReceive = std::numeric_limits<int>::max();
     mpi_communicator_receive_data_info info;
     info.Handle   = this->MPIComm->Handle;
     info.DataType = mpiType;
-    while (CheckForMPIError(this->ReceiveDataInternal(
-               byteData,
+    while (CheckForMPIError(this->ReceiveDataInternal(byteData,
                mpi_communicator_min(maxlength, maxReceive),
                sizeOfType,
                remoteProcessId,
@@ -929,8 +916,7 @@ int mpi_communicator::NoBlockSend(
 int mpi_communicator::NoBlockSend(
     const int64_t* data, int length, int remoteProcessId, int tag, Request& req)
 {
-    return CheckForMPIError(mpi_communicator_no_block_send_data(
-        data,
+    return CheckForMPIError(mpi_communicator_no_block_send_data(data,
         length,
         remoteProcessId,
         tag,
@@ -987,8 +973,7 @@ int mpi_communicator::NoBlockReceive(
 int mpi_communicator::NoBlockReceive(
     int64_t* data, int length, int remoteProcessId, int tag, Request& req)
 {
-    return CheckForMPIError(mpi_communicator_no_block_receive_data(
-        data,
+    return CheckForMPIError(mpi_communicator_no_block_receive_data(data,
         length,
         remoteProcessId,
         tag,
@@ -1099,8 +1084,8 @@ int mpi_communicator::BroadcastVoidArray(void* data, int64_t length, int type, i
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(length))
         return 0;
-    return CheckForMPIError(MPI_Bcast(
-        data, length, mpi_communicator_get_mpi_type(type), root, *this->MPIComm->Handle));
+    return CheckForMPIError(
+        MPI_Bcast(data, length, mpi_communicator_get_mpi_type(type), root, *this->MPIComm->Handle));
 }
 
 //-----------------------------------------------------------------------------
@@ -1113,8 +1098,7 @@ int mpi_communicator::GatherVoidArray(
     if (!mpi_communicator_check_size(length * numProc))
         return 0;
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
-    return CheckForMPIError(MPI_Gather(
-        const_cast<void*>(sendBuffer),
+    return CheckForMPIError(MPI_Gather(const_cast<void*>(sendBuffer),
         length,
         mpiType,
         recvBuffer,
@@ -1125,14 +1109,13 @@ int mpi_communicator::GatherVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::GatherVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     sendLength,
-    int64_t*    recvLengths,
-    int64_t*    offsets,
-    int         type,
-    int         destProcessId)
+int mpi_communicator::GatherVVoidArray(const void* sendBuffer,
+    void*                                          recvBuffer,
+    int64_t                                        sendLength,
+    int64_t*                                       recvLengths,
+    int64_t*                                       offsets,
+    int                                            type,
+    int                                            destProcessId)
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(sendLength))
@@ -1154,8 +1137,7 @@ int mpi_communicator::GatherVVoidArray(
         {
             switch (type)
             {
-                MACRO_CORE_TEMPLATE(std::copy(
-                    reinterpret_cast<const scalar_tag*>(sendBuffer),
+                MACRO_CORE_TEMPLATE(std::copy(reinterpret_cast<const scalar_tag*>(sendBuffer),
                     reinterpret_cast<const scalar_tag*>(sendBuffer) + sendLength,
                     reinterpret_cast<scalar_tag*>(recvBuffer) + offsets[0]));
             }
@@ -1174,8 +1156,7 @@ int mpi_communicator::GatherVVoidArray(
             mpiRecvLengths[i] = recvLengths[i];
             mpiOffsets[i]     = offsets[i];
         }
-        return CheckForMPIError(MPI_Gatherv(
-            const_cast<void*>(sendBuffer),
+        return CheckForMPIError(MPI_Gatherv(const_cast<void*>(sendBuffer),
             sendLength,
             mpiType,
             recvBuffer,
@@ -1187,8 +1168,7 @@ int mpi_communicator::GatherVVoidArray(
     }
     else
     {
-        return CheckForMPIError(MPI_Gatherv(
-            const_cast<void*>(sendBuffer),
+        return CheckForMPIError(MPI_Gatherv(const_cast<void*>(sendBuffer),
             sendLength,
             mpiType,
             NULL,
@@ -1208,8 +1188,7 @@ int mpi_communicator::ScatterVoidArray(
     if (!mpi_communicator_check_size(length))
         return 0;
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
-    return CheckForMPIError(MPI_Scatter(
-        const_cast<void*>(sendBuffer),
+    return CheckForMPIError(MPI_Scatter(const_cast<void*>(sendBuffer),
         length,
         mpiType,
         recvBuffer,
@@ -1220,14 +1199,13 @@ int mpi_communicator::ScatterVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::ScatterVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t*    sendLengths,
-    int64_t*    offsets,
-    int64_t     recvLength,
-    int         type,
-    int         srcProcessId)
+int mpi_communicator::ScatterVVoidArray(const void* sendBuffer,
+    void*                                           recvBuffer,
+    int64_t*                                        sendLengths,
+    int64_t*                                        offsets,
+    int64_t                                         recvLength,
+    int                                             type,
+    int                                             srcProcessId)
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(recvLength))
@@ -1269,8 +1247,7 @@ int mpi_communicator::ScatterVVoidArray(
             mpiSendLengths[i] = sendLengths[i];
             mpiOffsets[i]     = offsets[i];
         }
-        return CheckForMPIError(MPI_Scatterv(
-            const_cast<void*>(sendBuffer),
+        return CheckForMPIError(MPI_Scatterv(const_cast<void*>(sendBuffer),
             &mpiSendLengths[0],
             &mpiOffsets[0],
             mpiType,
@@ -1282,8 +1259,7 @@ int mpi_communicator::ScatterVVoidArray(
     }
     else
     {
-        return CheckForMPIError(MPI_Scatterv(
-            NULL,
+        return CheckForMPIError(MPI_Scatterv(NULL,
             NULL,
             NULL,
             mpiType,
@@ -1305,8 +1281,7 @@ int mpi_communicator::AllGatherVoidArray(
     if (!mpi_communicator_check_size(length * numProc))
         return 0;
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
-    return CheckForMPIError(MPI_Allgather(
-        const_cast<void*>(sendBuffer),
+    return CheckForMPIError(MPI_Allgather(const_cast<void*>(sendBuffer),
         length,
         mpiType,
         recvBuffer,
@@ -1316,13 +1291,12 @@ int mpi_communicator::AllGatherVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::AllGatherVVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     sendLength,
-    int64_t*    recvLengths,
-    int64_t*    offsets,
-    int         type)
+int mpi_communicator::AllGatherVVoidArray(const void* sendBuffer,
+    void*                                             recvBuffer,
+    int64_t                                           sendLength,
+    int64_t*                                          recvLengths,
+    int64_t*                                          offsets,
+    int                                               type)
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(sendLength))
@@ -1340,8 +1314,7 @@ int mpi_communicator::AllGatherVVoidArray(
     {
         switch (type)
         {
-            MACRO_CORE_TEMPLATE(std::copy(
-                reinterpret_cast<const scalar_tag*>(sendBuffer),
+            MACRO_CORE_TEMPLATE(std::copy(reinterpret_cast<const scalar_tag*>(sendBuffer),
                 reinterpret_cast<const scalar_tag*>(sendBuffer) + sendLength,
                 reinterpret_cast<scalar_tag*>(recvBuffer) + offsets[0]));
         }
@@ -1375,8 +1348,7 @@ int mpi_communicator::AllGatherVVoidArray(
         mpiRecvLengths[i] = recvLengths[i];
         mpiOffsets[i]     = offsets[i];
     }
-    return CheckForMPIError(MPI_Allgatherv(
-        const_cast<void*>(sendBuffer),
+    return CheckForMPIError(MPI_Allgatherv(const_cast<void*>(sendBuffer),
         sendLength,
         mpiType,
         recvBuffer,
@@ -1387,13 +1359,12 @@ int mpi_communicator::AllGatherVVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::ReduceVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    int         operation,
-    int         destProcessId)
+int mpi_communicator::ReduceVoidArray(const void* sendBuffer,
+    void*                                         recvBuffer,
+    int64_t                                       length,
+    int                                           type,
+    int                                           operation,
+    int                                           destProcessId)
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     MPI_Op mpiOp;
@@ -1438,13 +1409,12 @@ int mpi_communicator::ReduceVoidArray(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::ReduceVoidArray(
-    const void* sendBuffer,
-    void*       recvBuffer,
-    int64_t     length,
-    int         type,
-    Operation*  operation,
-    int         destProcessId)
+int mpi_communicator::ReduceVoidArray(const void* sendBuffer,
+    void*                                         recvBuffer,
+    int64_t                                       length,
+    int                                           type,
+    Operation*                                    operation,
+    int                                           destProcessId)
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     MPI_Op mpiOp;
@@ -1568,8 +1538,7 @@ int mpi_communicator::WaitAny(const int count, Request requests[], int& idx)
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::WaitSome(
-    const int count, Request requests[], int& NCompleted, int* completed)
+int mpi_communicator::WaitSome(const int count, Request requests[], int& NCompleted, int* completed)
 {
     if (count < 1)
     {
@@ -1588,8 +1557,7 @@ int mpi_communicator::WaitSome(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::TestAll(
-    const int count, mpi_communicator::Request requests[], int& flag)
+int mpi_communicator::TestAll(const int count, mpi_communicator::Request requests[], int& flag)
 {
     if (count < 1)
     {
@@ -1630,8 +1598,7 @@ int mpi_communicator::TestAny(
 }
 
 //-----------------------------------------------------------------------------
-int mpi_communicator::TestSome(
-    const int count, Request requests[], int& NCompleted, int* completed)
+int mpi_communicator::TestSome(const int count, Request requests[], int& NCompleted, int* completed)
 {
     if (count < 1)
     {
@@ -1667,12 +1634,7 @@ int mpi_communicator::Iprobe(
 
 //-----------------------------------------------------------------------------
 int mpi_communicator::Iprobe(
-    int            source,
-    int            tag,
-    int*           flag,
-    int*           actualSource,
-    unsigned long* MACRO_UNUSED(type),
-    int*           size)
+    int source, int tag, int* flag, int* actualSource, unsigned long* MACRO_UNUSED(type), int* size)
 {
     return CheckForMPIError(mpi_communicator_iprobe(
         source, tag, flag, actualSource, MPI_UNSIGNED_LONG, size, this->MPIComm->Handle));

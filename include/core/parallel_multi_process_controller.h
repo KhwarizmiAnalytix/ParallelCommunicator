@@ -557,11 +557,10 @@ public:
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
-    int Gather(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   destProcessId)
+    int Gather(const unsigned short* sendBuffer,
+        unsigned short*              recvBuffer,
+        int64_t                      length,
+        int                          destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
@@ -569,19 +568,17 @@ public:
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
-    int Gather(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  destProcessId)
+    int Gather(const unsigned long* sendBuffer,
+        unsigned long*              recvBuffer,
+        int64_t                     length,
+        int                         destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
-    int Gather(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  destProcessId)
+    int Gather(const unsigned char* sendBuffer,
+        unsigned char*              recvBuffer,
+        int64_t                     length,
+        int                         destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
@@ -607,11 +604,10 @@ public:
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
-    int Gather(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       destProcessId)
+    int Gather(const unsigned long long* sendBuffer,
+        unsigned long long*              recvBuffer,
+        int64_t                          length,
+        int                              destProcessId)
     {
         return parallel_communicator_->Gather(sendBuffer, recvBuffer, length, destProcessId);
     }
@@ -654,97 +650,8 @@ public:
      * \c recvLengths is an array containing the amount \c destProcessId
      * receives from each process, in rank order.
      */
-    int GatherV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t    sendLength,
-        int64_t*   recvLengths,
-        int64_t*   offsets,
-        int        destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
-        int64_t             sendLength,
-        int64_t*            recvLengths,
-        int64_t*            offsets,
-        int                 destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets,
-        int          destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               sendLength,
-        int64_t*              recvLengths,
-        int64_t*              offsets,
-        int                   destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets,
-        int                  destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets,
-        int                  destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets,
-        int         destProcessId)
-    {
-        return parallel_communicator_->GatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
-    }
-    int GatherV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
+    int GatherV(const int* sendBuffer,
+        int*               recvBuffer,
         int64_t            sendLength,
         int64_t*           recvLengths,
         int64_t*           offsets,
@@ -753,46 +660,122 @@ public:
         return parallel_communicator_->GatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
     }
-    int GatherV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets,
-        int          destProcessId)
+    int GatherV(const unsigned int* sendBuffer,
+        unsigned int*               recvBuffer,
+        int64_t                     sendLength,
+        int64_t*                    recvLengths,
+        int64_t*                    offsets,
+        int                         destProcessId)
     {
         return parallel_communicator_->GatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
     }
-    int GatherV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       sendLength,
-        int64_t*      recvLengths,
-        int64_t*      offsets,
-        int           destProcessId)
+    int GatherV(const short* sendBuffer,
+        short*               recvBuffer,
+        int64_t              sendLength,
+        int64_t*             recvLengths,
+        int64_t*             offsets,
+        int                  destProcessId)
     {
         return parallel_communicator_->GatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
     }
-    int GatherV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          sendLength,
-        int64_t*         recvLengths,
-        int64_t*         offsets,
-        int              destProcessId)
+    int GatherV(const unsigned short* sendBuffer,
+        unsigned short*               recvBuffer,
+        int64_t                       sendLength,
+        int64_t*                      recvLengths,
+        int64_t*                      offsets,
+        int                           destProcessId)
     {
         return parallel_communicator_->GatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
     }
-    int GatherV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   sendLength,
-        int64_t*                  recvLengths,
-        int64_t*                  offsets,
-        int                       destProcessId)
+    int GatherV(const long* sendBuffer,
+        long*               recvBuffer,
+        int64_t             sendLength,
+        int64_t*            recvLengths,
+        int64_t*            offsets,
+        int                 destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const unsigned long* sendBuffer,
+        unsigned long*               recvBuffer,
+        int64_t                      sendLength,
+        int64_t*                     recvLengths,
+        int64_t*                     offsets,
+        int                          destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const unsigned char* sendBuffer,
+        unsigned char*               recvBuffer,
+        int64_t                      sendLength,
+        int64_t*                     recvLengths,
+        int64_t*                     offsets,
+        int                          destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const char* sendBuffer,
+        char*               recvBuffer,
+        int64_t             sendLength,
+        int64_t*            recvLengths,
+        int64_t*            offsets,
+        int                 destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const signed char* sendBuffer,
+        signed char*               recvBuffer,
+        int64_t                    sendLength,
+        int64_t*                   recvLengths,
+        int64_t*                   offsets,
+        int                        destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const float* sendBuffer,
+        float*               recvBuffer,
+        int64_t              sendLength,
+        int64_t*             recvLengths,
+        int64_t*             offsets,
+        int                  destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const double* sendBuffer,
+        double*               recvBuffer,
+        int64_t               sendLength,
+        int64_t*              recvLengths,
+        int64_t*              offsets,
+        int                   destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const long long* sendBuffer,
+        long long*               recvBuffer,
+        int64_t                  sendLength,
+        int64_t*                 recvLengths,
+        int64_t*                 offsets,
+        int                      destProcessId)
+    {
+        return parallel_communicator_->GatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
+    }
+    int GatherV(const unsigned long long* sendBuffer,
+        unsigned long long*               recvBuffer,
+        int64_t                           sendLength,
+        int64_t*                          recvLengths,
+        int64_t*                          offsets,
+        int                               destProcessId)
     {
         return parallel_communicator_->GatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets, destProcessId);
@@ -859,11 +842,10 @@ public:
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
-    int Scatter(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   srcProcessId)
+    int Scatter(const unsigned short* sendBuffer,
+        unsigned short*               recvBuffer,
+        int64_t                       length,
+        int                           srcProcessId)
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
@@ -871,19 +853,17 @@ public:
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
-    int Scatter(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  srcProcessId)
+    int Scatter(const unsigned long* sendBuffer,
+        unsigned long*               recvBuffer,
+        int64_t                      length,
+        int                          srcProcessId)
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
-    int Scatter(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  srcProcessId)
+    int Scatter(const unsigned char* sendBuffer,
+        unsigned char*               recvBuffer,
+        int64_t                      length,
+        int                          srcProcessId)
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
@@ -909,11 +889,10 @@ public:
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
-    int Scatter(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       srcProcessId)
+    int Scatter(const unsigned long long* sendBuffer,
+        unsigned long long*               recvBuffer,
+        int64_t                           length,
+        int                               srcProcessId)
     {
         return parallel_communicator_->Scatter(sendBuffer, recvBuffer, length, srcProcessId);
     }
@@ -931,20 +910,8 @@ public:
      * distributes it.  Each process (including the source) receives a portion of
      * the send buffer defined by the \c sendLengths and \c offsets arrays.
      */
-    int ScatterV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t*   sendLengths,
-        int64_t*   offsets,
-        int64_t    recvLength,
-        int        srcProcessId)
-    {
-        return parallel_communicator_->ScatterV(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
-    }
-    int ScatterV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
+    int ScatterV(const int* sendBuffer,
+        int*                recvBuffer,
         int64_t*            sendLengths,
         int64_t*            offsets,
         int64_t             recvLength,
@@ -953,20 +920,18 @@ public:
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t*     sendLengths,
-        int64_t*     offsets,
-        int64_t      recvLength,
-        int          srcProcessId)
+    int ScatterV(const unsigned int* sendBuffer,
+        unsigned int*                recvBuffer,
+        int64_t*                     sendLengths,
+        int64_t*                     offsets,
+        int64_t                      recvLength,
+        int                          srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
+    int ScatterV(const short* sendBuffer,
+        short*                recvBuffer,
         int64_t*              sendLengths,
         int64_t*              offsets,
         int64_t               recvLength,
@@ -975,20 +940,18 @@ public:
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         srcProcessId)
+    int ScatterV(const unsigned short* sendBuffer,
+        unsigned short*                recvBuffer,
+        int64_t*                       sendLengths,
+        int64_t*                       offsets,
+        int64_t                        recvLength,
+        int                            srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
+    int ScatterV(const long* sendBuffer,
+        long*                recvBuffer,
         int64_t*             sendLengths,
         int64_t*             offsets,
         int64_t              recvLength,
@@ -997,9 +960,28 @@ public:
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
+    int ScatterV(const unsigned long* sendBuffer,
+        unsigned long*                recvBuffer,
+        int64_t*                      sendLengths,
+        int64_t*                      offsets,
+        int64_t                       recvLength,
+        int                           srcProcessId)
+    {
+        return parallel_communicator_->ScatterV(
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
+    }
+    int ScatterV(const unsigned char* sendBuffer,
+        unsigned char*                recvBuffer,
+        int64_t*                      sendLengths,
+        int64_t*                      offsets,
+        int64_t                       recvLength,
+        int                           srcProcessId)
+    {
+        return parallel_communicator_->ScatterV(
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
+    }
+    int ScatterV(const char* sendBuffer,
+        char*                recvBuffer,
         int64_t*             sendLengths,
         int64_t*             offsets,
         int64_t              recvLength,
@@ -1008,68 +990,52 @@ public:
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t*    sendLengths,
-        int64_t*    offsets,
-        int64_t     recvLength,
-        int         srcProcessId)
+    int ScatterV(const signed char* sendBuffer,
+        signed char*                recvBuffer,
+        int64_t*                    sendLengths,
+        int64_t*                    offsets,
+        int64_t                     recvLength,
+        int                         srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t*           sendLengths,
-        int64_t*           offsets,
-        int64_t            recvLength,
-        int                srcProcessId)
+    int ScatterV(const float* sendBuffer,
+        float*                recvBuffer,
+        int64_t*              sendLengths,
+        int64_t*              offsets,
+        int64_t               recvLength,
+        int                   srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t*     sendLengths,
-        int64_t*     offsets,
-        int64_t      recvLength,
-        int          srcProcessId)
+    int ScatterV(const double* sendBuffer,
+        double*                recvBuffer,
+        int64_t*               sendLengths,
+        int64_t*               offsets,
+        int64_t                recvLength,
+        int                    srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
     }
-    int ScatterV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t*      sendLengths,
-        int64_t*      offsets,
-        int64_t       recvLength,
-        int           srcProcessId)
-    {
-        return parallel_communicator_->ScatterV(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
-    }
-    int ScatterV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t*         sendLengths,
-        int64_t*         offsets,
-        int64_t          recvLength,
-        int              srcProcessId)
-    {
-        return parallel_communicator_->ScatterV(
-            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
-    }
-    int ScatterV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
+    int ScatterV(const long long* sendBuffer,
+        long long*                recvBuffer,
         int64_t*                  sendLengths,
         int64_t*                  offsets,
         int64_t                   recvLength,
         int                       srcProcessId)
+    {
+        return parallel_communicator_->ScatterV(
+            sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
+    }
+    int ScatterV(const unsigned long long* sendBuffer,
+        unsigned long long*                recvBuffer,
+        int64_t*                           sendLengths,
+        int64_t*                           offsets,
+        int64_t                            recvLength,
+        int                                srcProcessId)
     {
         return parallel_communicator_->ScatterV(
             sendBuffer, recvBuffer, sendLengths, offsets, recvLength, srcProcessId);
@@ -1143,39 +1109,8 @@ public:
     /**
      * Same as GatherV except that the result is placed in all processes.
      */
-    int AllGatherV(
-        const int* sendBuffer,
-        int*       recvBuffer,
-        int64_t    sendLength,
-        int64_t*   recvLengths,
-        int64_t*   offsets)
-    {
-        return parallel_communicator_->AllGatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
-    }
-    int AllGatherV(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
-        int64_t             sendLength,
-        int64_t*            recvLengths,
-        int64_t*            offsets)
-    {
-        return parallel_communicator_->AllGatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
-    }
-    int AllGatherV(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets)
-    {
-        return parallel_communicator_->AllGatherV(
-            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
-    }
-    int AllGatherV(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
+    int AllGatherV(const int* sendBuffer,
+        int*                  recvBuffer,
         int64_t               sendLength,
         int64_t*              recvLengths,
         int64_t*              offsets)
@@ -1183,92 +1118,110 @@ public:
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const long* sendBuffer,
-        long*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets)
+    int AllGatherV(const unsigned int* sendBuffer,
+        unsigned int*                  recvBuffer,
+        int64_t                        sendLength,
+        int64_t*                       recvLengths,
+        int64_t*                       offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets)
+    int AllGatherV(const short* sendBuffer,
+        short*                  recvBuffer,
+        int64_t                 sendLength,
+        int64_t*                recvLengths,
+        int64_t*                offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              sendLength,
-        int64_t*             recvLengths,
-        int64_t*             offsets)
+    int AllGatherV(const unsigned short* sendBuffer,
+        unsigned short*                  recvBuffer,
+        int64_t                          sendLength,
+        int64_t*                         recvLengths,
+        int64_t*                         offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const char* sendBuffer,
-        char*       recvBuffer,
-        int64_t     sendLength,
-        int64_t*    recvLengths,
-        int64_t*    offsets)
+    int AllGatherV(const long* sendBuffer,
+        long*                  recvBuffer,
+        int64_t                sendLength,
+        int64_t*               recvLengths,
+        int64_t*               offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            sendLength,
-        int64_t*           recvLengths,
-        int64_t*           offsets)
+    int AllGatherV(const unsigned long* sendBuffer,
+        unsigned long*                  recvBuffer,
+        int64_t                         sendLength,
+        int64_t*                        recvLengths,
+        int64_t*                        offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      sendLength,
-        int64_t*     recvLengths,
-        int64_t*     offsets)
+    int AllGatherV(const unsigned char* sendBuffer,
+        unsigned char*                  recvBuffer,
+        int64_t                         sendLength,
+        int64_t*                        recvLengths,
+        int64_t*                        offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       sendLength,
-        int64_t*      recvLengths,
-        int64_t*      offsets)
+    int AllGatherV(const char* sendBuffer,
+        char*                  recvBuffer,
+        int64_t                sendLength,
+        int64_t*               recvLengths,
+        int64_t*               offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          sendLength,
-        int64_t*         recvLengths,
-        int64_t*         offsets)
+    int AllGatherV(const signed char* sendBuffer,
+        signed char*                  recvBuffer,
+        int64_t                       sendLength,
+        int64_t*                      recvLengths,
+        int64_t*                      offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
     }
-    int AllGatherV(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   sendLength,
-        int64_t*                  recvLengths,
-        int64_t*                  offsets)
+    int AllGatherV(const float* sendBuffer,
+        float*                  recvBuffer,
+        int64_t                 sendLength,
+        int64_t*                recvLengths,
+        int64_t*                offsets)
+    {
+        return parallel_communicator_->AllGatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
+    }
+    int AllGatherV(const double* sendBuffer,
+        double*                  recvBuffer,
+        int64_t                  sendLength,
+        int64_t*                 recvLengths,
+        int64_t*                 offsets)
+    {
+        return parallel_communicator_->AllGatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
+    }
+    int AllGatherV(const long long* sendBuffer,
+        long long*                  recvBuffer,
+        int64_t                     sendLength,
+        int64_t*                    recvLengths,
+        int64_t*                    offsets)
+    {
+        return parallel_communicator_->AllGatherV(
+            sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
+    }
+    int AllGatherV(const unsigned long long* sendBuffer,
+        unsigned long long*                  recvBuffer,
+        int64_t                              sendLength,
+        int64_t*                             recvLengths,
+        int64_t*                             offsets)
     {
         return parallel_communicator_->AllGatherV(
             sendBuffer, recvBuffer, sendLength, recvLengths, offsets);
@@ -1306,9 +1259,17 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned int* sendBuffer,
-        unsigned int*       recvBuffer,
+    int Reduce(const unsigned int* sendBuffer,
+        unsigned int*              recvBuffer,
+        int64_t                    length,
+        int                        operation,
+        int                        destProcessId)
+    {
+        return parallel_communicator_->Reduce(
+            sendBuffer, recvBuffer, length, operation, destProcessId);
+    }
+    int Reduce(const short* sendBuffer,
+        short*              recvBuffer,
         int64_t             length,
         int                 operation,
         int                 destProcessId)
@@ -1316,22 +1277,11 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const short* sendBuffer,
-        short*       recvBuffer,
-        int64_t      length,
-        int          operation,
-        int          destProcessId)
-    {
-        return parallel_communicator_->Reduce(
-            sendBuffer, recvBuffer, length, operation, destProcessId);
-    }
-    int Reduce(
-        const unsigned short* sendBuffer,
-        unsigned short*       recvBuffer,
-        int64_t               length,
-        int                   operation,
-        int                   destProcessId)
+    int Reduce(const unsigned short* sendBuffer,
+        unsigned short*              recvBuffer,
+        int64_t                      length,
+        int                          operation,
+        int                          destProcessId)
     {
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
@@ -1342,22 +1292,20 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long* sendBuffer,
-        unsigned long*       recvBuffer,
-        int64_t              length,
-        int                  operation,
-        int                  destProcessId)
+    int Reduce(const unsigned long* sendBuffer,
+        unsigned long*              recvBuffer,
+        int64_t                     length,
+        int                         operation,
+        int                         destProcessId)
     {
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned char* sendBuffer,
-        unsigned char*       recvBuffer,
-        int64_t              length,
-        int                  operation,
-        int                  destProcessId)
+    int Reduce(const unsigned char* sendBuffer,
+        unsigned char*              recvBuffer,
+        int64_t                     length,
+        int                         operation,
+        int                         destProcessId)
     {
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
@@ -1368,52 +1316,47 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const signed char* sendBuffer,
-        signed char*       recvBuffer,
-        int64_t            length,
-        int                operation,
-        int                destProcessId)
-    {
-        return parallel_communicator_->Reduce(
-            sendBuffer, recvBuffer, length, operation, destProcessId);
-    }
-    int Reduce(
-        const float* sendBuffer,
-        float*       recvBuffer,
-        int64_t      length,
-        int          operation,
-        int          destProcessId)
-    {
-        return parallel_communicator_->Reduce(
-            sendBuffer, recvBuffer, length, operation, destProcessId);
-    }
-    int Reduce(
-        const double* sendBuffer,
-        double*       recvBuffer,
-        int64_t       length,
-        int           operation,
-        int           destProcessId)
-    {
-        return parallel_communicator_->Reduce(
-            sendBuffer, recvBuffer, length, operation, destProcessId);
-    }
-    int Reduce(
-        const long long* sendBuffer,
-        long long*       recvBuffer,
-        int64_t          length,
-        int              operation,
-        int              destProcessId)
-    {
-        return parallel_communicator_->Reduce(
-            sendBuffer, recvBuffer, length, operation, destProcessId);
-    }
-    int Reduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
+    int Reduce(const signed char* sendBuffer,
+        signed char*              recvBuffer,
         int64_t                   length,
         int                       operation,
         int                       destProcessId)
+    {
+        return parallel_communicator_->Reduce(
+            sendBuffer, recvBuffer, length, operation, destProcessId);
+    }
+    int Reduce(const float* sendBuffer,
+        float*              recvBuffer,
+        int64_t             length,
+        int                 operation,
+        int                 destProcessId)
+    {
+        return parallel_communicator_->Reduce(
+            sendBuffer, recvBuffer, length, operation, destProcessId);
+    }
+    int Reduce(const double* sendBuffer,
+        double*              recvBuffer,
+        int64_t              length,
+        int                  operation,
+        int                  destProcessId)
+    {
+        return parallel_communicator_->Reduce(
+            sendBuffer, recvBuffer, length, operation, destProcessId);
+    }
+    int Reduce(const long long* sendBuffer,
+        long long*              recvBuffer,
+        int64_t                 length,
+        int                     operation,
+        int                     destProcessId)
+    {
+        return parallel_communicator_->Reduce(
+            sendBuffer, recvBuffer, length, operation, destProcessId);
+    }
+    int Reduce(const unsigned long long* sendBuffer,
+        unsigned long long*              recvBuffer,
+        int64_t                          length,
+        int                              operation,
+        int                              destProcessId)
     {
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
@@ -1430,8 +1373,7 @@ public:
      * Reduce an array to the given destination process.  This version of Reduce
      * takes a custom operation as a subclass of parallel_communicator::Operation.
      */
-    int Reduce(
-        const int*                        sendBuffer,
+    int Reduce(const int*                 sendBuffer,
         int*                              recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1440,8 +1382,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned int*               sendBuffer,
+    int Reduce(const unsigned int*        sendBuffer,
         unsigned int*                     recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1450,8 +1391,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const short*                      sendBuffer,
+    int Reduce(const short*               sendBuffer,
         short*                            recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1460,8 +1400,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned short*             sendBuffer,
+    int Reduce(const unsigned short*      sendBuffer,
         unsigned short*                   recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1470,8 +1409,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const long*                       sendBuffer,
+    int Reduce(const long*                sendBuffer,
         long*                             recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1480,8 +1418,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long*              sendBuffer,
+    int Reduce(const unsigned long*       sendBuffer,
         unsigned long*                    recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1490,8 +1427,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned char*              sendBuffer,
+    int Reduce(const unsigned char*       sendBuffer,
         unsigned char*                    recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1500,8 +1436,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const char*                       sendBuffer,
+    int Reduce(const char*                sendBuffer,
         char*                             recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1510,8 +1445,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const signed char*                sendBuffer,
+    int Reduce(const signed char*         sendBuffer,
         signed char*                      recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1520,8 +1454,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const float*                      sendBuffer,
+    int Reduce(const float*               sendBuffer,
         float*                            recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1530,8 +1463,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const double*                     sendBuffer,
+    int Reduce(const double*              sendBuffer,
         double*                           recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1540,8 +1472,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const long long*                  sendBuffer,
+    int Reduce(const long long*           sendBuffer,
         long long*                        recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1550,8 +1481,7 @@ public:
         return parallel_communicator_->Reduce(
             sendBuffer, recvBuffer, length, operation, destProcessId);
     }
-    int Reduce(
-        const unsigned long long*         sendBuffer,
+    int Reduce(const unsigned long long*  sendBuffer,
         unsigned long long*               recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation,
@@ -1627,11 +1557,10 @@ public:
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned long long* sendBuffer,
-        unsigned long long*       recvBuffer,
-        int64_t                   length,
-        int                       operation)
+    int AllReduce(const unsigned long long* sendBuffer,
+        unsigned long long*                 recvBuffer,
+        int64_t                             length,
+        int                                 operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
@@ -1642,107 +1571,94 @@ public:
     }*/
     //@}
 
-    int AllReduce(
-        const int*                        sendBuffer,
+    int AllReduce(const int*              sendBuffer,
         int*                              recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned int*               sendBuffer,
+    int AllReduce(const unsigned int*     sendBuffer,
         unsigned int*                     recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const short*                      sendBuffer,
+    int AllReduce(const short*            sendBuffer,
         short*                            recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned short*             sendBuffer,
+    int AllReduce(const unsigned short*   sendBuffer,
         unsigned short*                   recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const long*                       sendBuffer,
+    int AllReduce(const long*             sendBuffer,
         long*                             recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned long*              sendBuffer,
+    int AllReduce(const unsigned long*    sendBuffer,
         unsigned long*                    recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned char*              sendBuffer,
+    int AllReduce(const unsigned char*    sendBuffer,
         unsigned char*                    recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const char*                       sendBuffer,
+    int AllReduce(const char*             sendBuffer,
         char*                             recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const signed char*                sendBuffer,
+    int AllReduce(const signed char*      sendBuffer,
         signed char*                      recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const float*                      sendBuffer,
+    int AllReduce(const float*            sendBuffer,
         float*                            recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const double*                     sendBuffer,
+    int AllReduce(const double*           sendBuffer,
         double*                           recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const long long*                  sendBuffer,
+    int AllReduce(const long long*        sendBuffer,
         long long*                        recvBuffer,
         int64_t                           length,
         parallel_communicator::Operation* operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }
-    int AllReduce(
-        const unsigned long long*         sendBuffer,
-        unsigned long long*               recvBuffer,
-        int64_t                           length,
-        parallel_communicator::Operation* operation)
+    int AllReduce(const unsigned long long* sendBuffer,
+        unsigned long long*                 recvBuffer,
+        int64_t                             length,
+        parallel_communicator::Operation*   operation)
     {
         return parallel_communicator_->AllReduce(sendBuffer, recvBuffer, length, operation);
     }

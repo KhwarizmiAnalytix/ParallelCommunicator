@@ -29,8 +29,7 @@ struct release_controller
 using controller_ptr =
     std::unique_ptr<parallel_communicator::parallel_dummy_controller, release_controller>;
 
-template <typename Fn>
-bool throws_runtime_error(Fn&& fn)
+template <typename Fn> bool throws_runtime_error(Fn&& fn)
 {
     try
     {
@@ -186,7 +185,7 @@ int TestGrpcRmi(int, char*[])
         {
             sender->TriggerRMI(1, parallel_multi_process_controller::GetBreakRMITag());
         }
-        catch (...) // NOLINT(bugprone-empty-catch) -- the receiver thread still has to stop
+        catch (...)  // NOLINT(bugprone-empty-catch) -- the receiver thread still has to stop
         {
         }
         loop.join();

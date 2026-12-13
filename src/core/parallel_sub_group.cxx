@@ -158,7 +158,9 @@ void parallel_sub_group::setGatherPattern(int root, int length)
     this->gatherLength = length;
 
     int clogn;  // ceiling(log2(this->nmembers))
-    for (clogn = 0; 1 << clogn < this->nmembers; clogn++) {}
+    for (clogn = 0; 1 << clogn < this->nmembers; clogn++)
+    {
+    }
 
     int left  = 0;
     int right = this->nmembers - 1;
@@ -240,73 +242,73 @@ int parallel_sub_group::getLocalRank(int processId)
     }
     return localRank;
 }
-#define MINOP                \
-    if (tempbuf[p] < buf[p]) \
-    {                        \
-        buf[p] = tempbuf[p]; \
+#define MINOP                                                                                      \
+    if (tempbuf[p] < buf[p])                                                                       \
+    {                                                                                              \
+        buf[p] = tempbuf[p];                                                                       \
     }
-#define MAXOP                \
-    if (tempbuf[p] > buf[p]) \
-    {                        \
-        buf[p] = tempbuf[p]; \
+#define MAXOP                                                                                      \
+    if (tempbuf[p] > buf[p])                                                                       \
+    {                                                                                              \
+        buf[p] = tempbuf[p];                                                                       \
     }
 #define SUMOP buf[p] += tempbuf[p];
 
 // Type is a type parameter. (Type)* and new (Type)[n] are ill-formed.
 // NOLINTBEGIN(bugprone-macro-parentheses)
-#define REDUCE(Type, name, op)                                                                \
-    int parallel_sub_group::Reduce##name(Type* data, Type* to, int size, int root)            \
-    {                                                                                         \
-        int i, p;                                                                             \
-        if (this->nmembers == 1)                                                              \
-        {                                                                                     \
-            for (i = 0; i < size; i++)                                                        \
-            {                                                                                 \
-                to[i] = data[i];                                                              \
-            }                                                                                 \
-            return 0;                                                                         \
-        }                                                                                     \
-        if ((root < 0) || (root >= this->nmembers))                                           \
-        {                                                                                     \
-            return 1;                                                                         \
-        }                                                                                     \
-        if (root != 0)                                                                        \
-        {                                                                                     \
-            this->setUpRoot(root);                                                            \
-        }                                                                                     \
-        Type *buf, *tempbuf;                                                                  \
-        tempbuf = new Type[size];                                                             \
-        if (this->nTo > 0)                                                                    \
-        {                                                                                     \
-            buf = new Type[size];                                                             \
-        }                                                                                     \
-        else                                                                                  \
-        {                                                                                     \
-            buf = to;                                                                         \
-        }                                                                                     \
-        if (buf != data)                                                                      \
-        {                                                                                     \
-            memcpy(buf, data, size * sizeof(Type));                                           \
-        }                                                                                     \
-        for (i = 0; i < this->nFrom; i++)                                                     \
-        {                                                                                     \
-            this->comm->Receive(tempbuf, size, this->members[this->fanInFrom[i]], this->tag); \
-            for (p = 0; p < size; p++)                                                        \
-            {                                                                                 \
-                op                                                                            \
-            }                                                                                 \
-        }                                                                                     \
-        delete[] tempbuf;                                                                     \
-        if (this->nTo > 0)                                                                    \
-        {                                                                                     \
-            this->comm->Send(buf, size, this->members[this->fanInTo], this->tag);             \
-            delete[] buf;                                                                     \
-        }                                                                                     \
-        if (root != 0)                                                                        \
-        {                                                                                     \
-            this->restoreRoot(root);                                                          \
-        }                                                                                     \
-        return 0;                                                                             \
+#define REDUCE(Type, name, op)                                                                     \
+    int parallel_sub_group::Reduce##name(Type* data, Type* to, int size, int root)                 \
+    {                                                                                              \
+        int i, p;                                                                                  \
+        if (this->nmembers == 1)                                                                   \
+        {                                                                                          \
+            for (i = 0; i < size; i++)                                                             \
+            {                                                                                      \
+                to[i] = data[i];                                                                   \
+            }                                                                                      \
+            return 0;                                                                              \
+        }                                                                                          \
+        if ((root < 0) || (root >= this->nmembers))                                                \
+        {                                                                                          \
+            return 1;                                                                              \
+        }                                                                                          \
+        if (root != 0)                                                                             \
+        {                                                                                          \
+            this->setUpRoot(root);                                                                 \
+        }                                                                                          \
+        Type *buf, *tempbuf;                                                                       \
+        tempbuf = new Type[size];                                                                  \
+        if (this->nTo > 0)                                                                         \
+        {                                                                                          \
+            buf = new Type[size];                                                                  \
+        }                                                                                          \
+        else                                                                                       \
+        {                                                                                          \
+            buf = to;                                                                              \
+        }                                                                                          \
+        if (buf != data)                                                                           \
+        {                                                                                          \
+            memcpy(buf, data, size * sizeof(Type));                                                \
+        }                                                                                          \
+        for (i = 0; i < this->nFrom; i++)                                                          \
+        {                                                                                          \
+            this->comm->Receive(tempbuf, size, this->members[this->fanInFrom[i]], this->tag);      \
+            for (p = 0; p < size; p++)                                                             \
+            {                                                                                      \
+                op                                                                                 \
+            }                                                                                      \
+        }                                                                                          \
+        delete[] tempbuf;                                                                          \
+        if (this->nTo > 0)                                                                         \
+        {                                                                                          \
+            this->comm->Send(buf, size, this->members[this->fanInTo], this->tag);                  \
+            delete[] buf;                                                                          \
+        }                                                                                          \
+        if (root != 0)                                                                             \
+        {                                                                                          \
+            this->restoreRoot(root);                                                               \
+        }                                                                                          \
+        return 0;                                                                                  \
     }
 
 REDUCE(int, Min, MINOP)
@@ -317,35 +319,35 @@ REDUCE(float, Max, MAXOP)
 REDUCE(double, Max, MAXOP)
 REDUCE(int, Sum, SUMOP)
 
-#define BROADCAST(Type)                                                                   \
-    int parallel_sub_group::Broadcast(Type* data, int length, int root)                   \
-    {                                                                                     \
-        int i;                                                                            \
-        if (this->nmembers == 1)                                                          \
-        {                                                                                 \
-            return 0;                                                                     \
-        }                                                                                 \
-        if ((root < 0) || (root >= this->nmembers))                                       \
-        {                                                                                 \
-            return 1;                                                                     \
-        }                                                                                 \
-        if (root != 0)                                                                    \
-        {                                                                                 \
-            this->setUpRoot(root);                                                        \
-        }                                                                                 \
-        if (this->nTo > 0)                                                                \
-        {                                                                                 \
-            this->comm->Receive(data, length, this->members[this->fanInTo], this->tag);   \
-        }                                                                                 \
-        for (i = this->nFrom - 1; i >= 0; i--)                                            \
-        {                                                                                 \
-            this->comm->Send(data, length, this->members[this->fanInFrom[i]], this->tag); \
-        }                                                                                 \
-        if (root != 0)                                                                    \
-        {                                                                                 \
-            this->restoreRoot(root);                                                      \
-        }                                                                                 \
-        return 0;                                                                         \
+#define BROADCAST(Type)                                                                            \
+    int parallel_sub_group::Broadcast(Type* data, int length, int root)                            \
+    {                                                                                              \
+        int i;                                                                                     \
+        if (this->nmembers == 1)                                                                   \
+        {                                                                                          \
+            return 0;                                                                              \
+        }                                                                                          \
+        if ((root < 0) || (root >= this->nmembers))                                                \
+        {                                                                                          \
+            return 1;                                                                              \
+        }                                                                                          \
+        if (root != 0)                                                                             \
+        {                                                                                          \
+            this->setUpRoot(root);                                                                 \
+        }                                                                                          \
+        if (this->nTo > 0)                                                                         \
+        {                                                                                          \
+            this->comm->Receive(data, length, this->members[this->fanInTo], this->tag);            \
+        }                                                                                          \
+        for (i = this->nFrom - 1; i >= 0; i--)                                                     \
+        {                                                                                          \
+            this->comm->Send(data, length, this->members[this->fanInFrom[i]], this->tag);          \
+        }                                                                                          \
+        if (root != 0)                                                                             \
+        {                                                                                          \
+            this->restoreRoot(root);                                                               \
+        }                                                                                          \
+        return 0;                                                                                  \
     }
 
 BROADCAST(char)
@@ -356,50 +358,49 @@ BROADCAST(double)
 BROADCAST(int64_t)
 #endif
 
-#define GATHER(Type)                                                                             \
-    int parallel_sub_group::Gather(Type* data, Type* to, int length, int root)                   \
-    {                                                                                            \
-        int   i;                                                                                 \
-        Type* recvBuf;                                                                           \
-        if (this->nmembers == 1)                                                                 \
-        {                                                                                        \
-            for (i = 0; i < length; i++)                                                         \
-            {                                                                                    \
-                to[i] = data[i];                                                                 \
-            }                                                                                    \
-            return 0;                                                                            \
-        }                                                                                        \
-        if ((root < 0) || (root >= this->nmembers))                                              \
-        {                                                                                        \
-            return 1;                                                                            \
-        }                                                                                        \
-        this->setGatherPattern(root, length);                                                    \
-        if (this->nSend > 0)                                                                     \
-        {                                                                                        \
-            recvBuf = new Type[static_cast<std::size_t>(length) *                               \
-                static_cast<std::size_t>(this->nmembers)];                                      \
-        }                                                                                        \
-        else                                                                                     \
-        {                                                                                        \
-            recvBuf = to;                                                                        \
-        }                                                                                        \
-        for (i = 0; i < this->nRecv; i++)                                                        \
-        {                                                                                        \
-            this->comm->Receive(                                                                 \
-                recvBuf + this->recvOffset[i], this->recvLength[i], this->recvId[i], this->tag); \
-        }                                                                                        \
-        memcpy(recvBuf +                                                                       \
-                static_cast<std::ptrdiff_t>(static_cast<std::size_t>(length) *                  \
-                    static_cast<std::size_t>(this->myLocalRank)),                               \
-            data,                                                                               \
-            static_cast<std::size_t>(length) * sizeof(Type));                                   \
-        if (this->nSend > 0)                                                                     \
-        {                                                                                        \
-            this->comm->Send(                                                                    \
-                recvBuf + this->sendOffset, this->sendLength, this->sendId, this->tag);          \
-            delete[] recvBuf;                                                                    \
-        }                                                                                        \
-        return 0;                                                                                \
+#define GATHER(Type)                                                                               \
+    int parallel_sub_group::Gather(Type* data, Type* to, int length, int root)                     \
+    {                                                                                              \
+        int   i;                                                                                   \
+        Type* recvBuf;                                                                             \
+        if (this->nmembers == 1)                                                                   \
+        {                                                                                          \
+            for (i = 0; i < length; i++)                                                           \
+            {                                                                                      \
+                to[i] = data[i];                                                                   \
+            }                                                                                      \
+            return 0;                                                                              \
+        }                                                                                          \
+        if ((root < 0) || (root >= this->nmembers))                                                \
+        {                                                                                          \
+            return 1;                                                                              \
+        }                                                                                          \
+        this->setGatherPattern(root, length);                                                      \
+        if (this->nSend > 0)                                                                       \
+        {                                                                                          \
+            recvBuf = new Type[static_cast<std::size_t>(length) *                                  \
+                               static_cast<std::size_t>(this->nmembers)];                          \
+        }                                                                                          \
+        else                                                                                       \
+        {                                                                                          \
+            recvBuf = to;                                                                          \
+        }                                                                                          \
+        for (i = 0; i < this->nRecv; i++)                                                          \
+        {                                                                                          \
+            this->comm->Receive(                                                                   \
+                recvBuf + this->recvOffset[i], this->recvLength[i], this->recvId[i], this->tag);   \
+        }                                                                                          \
+        memcpy(recvBuf + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(length) *            \
+                                                     static_cast<std::size_t>(this->myLocalRank)), \
+            data,                                                                                  \
+            static_cast<std::size_t>(length) * sizeof(Type));                                      \
+        if (this->nSend > 0)                                                                       \
+        {                                                                                          \
+            this->comm->Send(                                                                      \
+                recvBuf + this->sendOffset, this->sendLength, this->sendId, this->tag);            \
+            delete[] recvBuf;                                                                      \
+        }                                                                                          \
+        return 0;                                                                                  \
     }
 // NOLINTEND(bugprone-macro-parentheses)
 
@@ -481,10 +482,8 @@ int parallel_sub_group::MergeSortedUnique(int* list1, int len1, int* list2, int 
 
     while ((i1 < len1) || (i2 < len2))
     {
-        const bool take_left =
-            i2 == len2 || (i1 < len1 && list1[i1] < list2[i2]);
-        const bool take_right =
-            i1 == len1 || (i2 < len2 && i1 < len1 && list1[i1] > list2[i2]);
+        const bool take_left  = i2 == len2 || (i1 < len1 && list1[i1] < list2[i2]);
+        const bool take_right = i1 == len1 || (i2 < len2 && i1 < len1 && list1[i1] > list2[i2]);
         if (take_left)
         {
             newl[newLen++] = list1[i1++];
@@ -559,8 +558,7 @@ void parallel_sub_group::PrintSubGroup() const
         std::cout << "fanInTo = " << this->fanInTo << '\n';
     }
 
-    std::cout << "(Gather setup ) nRecv: " << this->nRecv << ", nSend: " << this->nSend
-              << '\n';
+    std::cout << "(Gather setup ) nRecv: " << this->nRecv << ", nSend: " << this->nSend << '\n';
     if (this->nRecv > 0)
     {
         for (i = 0; i < nRecv; i++)

@@ -4,10 +4,11 @@
 # =============================================================================
 # ParallelCommunicator Compiler-Cache Configuration Module
 #
-# Provides parallel_communicator_target_apply_cache() — a per-target compiler-cache setter.
-# Each Library module declares its own XXX_ENABLE_CACHE / XXX_CACHE_BACKEND and
-# calls this function after add_library() so that compiler caches are scoped to
-# individual targets rather than globally overriding CMAKE_*_COMPILER_LAUNCHER.
+# Provides parallel_communicator_target_apply_cache() — a per-target
+# compiler-cache setter. Each Library module declares its own XXX_ENABLE_CACHE /
+# XXX_CACHE_BACKEND and calls this function after add_library() so that compiler
+# caches are scoped to individual targets rather than globally overriding
+# CMAKE_*_COMPILER_LAUNCHER.
 #
 # Supported backends: none | ccache | sccache | buildcache
 #
@@ -16,11 +17,14 @@
 # =============================================================================
 # include_guard(GLOBAL)
 
-# parallel_communicator_target_apply_cache(<target> <enable_var> <backend_var>) enable_var  –
-# boolean CACHE variable controlling whether caching is active (e.g.
-# PARALLEL_COMMUNICATOR_ENABLE_CACHE) backend_var – string CACHE variable selecting the cache
-# program (e.g. PARALLEL_COMMUNICATOR_CACHE_BACKEND: none|ccache|sccache|buildcache)
-function(parallel_communicator_target_apply_cache target_name enable_var backend_var)
+# parallel_communicator_target_apply_cache(<target> <enable_var> <backend_var>)
+# enable_var  – boolean CACHE variable controlling whether caching is active
+# (e.g. PARALLEL_COMMUNICATOR_ENABLE_CACHE) backend_var – string CACHE variable
+# selecting the cache program (e.g. PARALLEL_COMMUNICATOR_CACHE_BACKEND:
+# none|ccache|sccache|buildcache)
+function(parallel_communicator_target_apply_cache target_name enable_var
+         backend_var
+)
   if(NOT ${enable_var})
     message(STATUS "  -cache: ${target_name}: DISABLED")
     return()

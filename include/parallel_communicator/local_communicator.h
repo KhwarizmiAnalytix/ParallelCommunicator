@@ -55,11 +55,11 @@ private:
     std::unique_ptr<request> ibroadcast_impl(
         void* data, std::size_t count, scalar_type type, int root) override;
     status                   reduce_impl(const void* input,
-        void*                      output,
-        std::size_t                count,
-        scalar_type                type,
-        reduction                  op,
-        int                        root) override;
+                          void*                      output,
+                          std::size_t                count,
+                          scalar_type                type,
+                          reduction                  op,
+                          int                        root) override;
     std::unique_ptr<request> ireduce_impl(const void* input,
         void*                                         output,
         std::size_t                                   count,
@@ -67,7 +67,7 @@ private:
         reduction                                     op,
         int                                           root) override;
     status                   gather_impl(
-        const void* input, void* output, std::size_t count, scalar_type type, int root) override;
+                          const void* input, void* output, std::size_t count, scalar_type type, int root) override;
     std::unique_ptr<request> igather_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override;
     status all_gather_impl(
@@ -79,27 +79,27 @@ private:
     std::unique_ptr<request> iscatter_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override;
     status                   all_reduce_impl(const void* input,
-        void*                          output,
-        std::size_t                    count,
-        scalar_type                    type,
-        reduction                      op) override;
+                          void*                          output,
+                          std::size_t                    count,
+                          scalar_type                    type,
+                          reduction                      op) override;
     std::unique_ptr<request> iall_reduce_impl(const void* input,
         void*                                             output,
         std::size_t                                       count,
         scalar_type                                       type,
         reduction                                         op) override;
     status                   reduce_scatter_impl(const void* input,
-        void*                              output,
-        std::size_t                        count,
-        scalar_type                        type,
-        reduction                          op) override;
+                          void*                              output,
+                          std::size_t                        count,
+                          scalar_type                        type,
+                          reduction                          op) override;
     std::unique_ptr<request> ireduce_scatter_impl(const void* input,
         void*                                                 output,
         std::size_t                                           count,
         scalar_type                                           type,
         reduction                                             op) override;
     status                   all_to_all_impl(
-        const void* input, void* output, std::size_t chunk, scalar_type type) override;
+                          const void* input, void* output, std::size_t chunk, scalar_type type) override;
     std::unique_ptr<request> iall_to_all_impl(
         const void* input, void* output, std::size_t chunk, scalar_type type) override;
     std::unique_ptr<request> ibarrier_impl() override;

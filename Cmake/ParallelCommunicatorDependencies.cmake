@@ -4,7 +4,8 @@
 # =============================================================================
 # ParallelCommunicator — test dependency resolution (standalone + embedded)
 # =============================================================================
-# Resolves Google Test and Google Benchmark without requiring an ParallelCommunicator tree.
+# Resolves Google Test and Google Benchmark without requiring an
+# ParallelCommunicator tree.
 #
 # fmt / loguru / glog / spdlog / magic_enum are intentionally NOT handled here:
 # they are set up by this repo's CMakeLists.txt "Third-party dependencies"
@@ -22,7 +23,8 @@ include(third_party_helpers)
 get_filename_component(
   _parallel_communicator_repo_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE
 )
-set(PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR "${_parallel_communicator_repo_root}/ThirdParty"
+set(PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR
+    "${_parallel_communicator_repo_root}/ThirdParty"
     CACHE PATH "Root of ParallelCommunicator's bundled third-party sources"
 )
 
@@ -32,7 +34,9 @@ set(PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR "${_parallel_communicator_repo_root}/T
 function(parallel_communicator_setup_gtest)
   if(TARGET gtest_main OR TARGET GTest::gtest_main)
     # Fall through to alias normalization below.
-  elseif(EXISTS "${PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR}/googletest/CMakeLists.txt")
+  elseif(EXISTS
+         "${PARALLEL_COMMUNICATOR_THIRD_PARTY_DIR}/googletest/CMakeLists.txt"
+  )
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
@@ -57,7 +61,8 @@ function(parallel_communicator_setup_gtest)
   if(TARGET gtest_main AND NOT TARGET GTest::gtest_main)
     add_library(GTest::gtest_main ALIAS gtest_main)
   endif()
-  # ParallelCommunicator-style namespaced aliases used by this repo's test targets.
+  # ParallelCommunicator-style namespaced aliases used by this repo's test
+  # targets.
   _create_third_party_interface_targets(
     "Gtest::gtest=GTest::gtest|gtest"
     "Gtest::gtest_main=GTest::gtest_main|gtest_main"

@@ -17,8 +17,8 @@ function(parallel_communicator_apply_target target_name)
   )
   if(PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY)
     include(clang_tidy)
-    parallel_communicator_target_clang_tidy("${target_name}"
-                             "${PARALLEL_COMMUNICATOR_ENABLE_FIX}"
+    parallel_communicator_target_clang_tidy(
+      "${target_name}" "${PARALLEL_COMMUNICATOR_ENABLE_FIX}"
     )
   endif()
   if(PARALLEL_COMMUNICATOR_ENABLE_IWYU)
@@ -41,8 +41,8 @@ endfunction()
 # export the library being compiled and import every other module.
 function(parallel_communicator_export_definitions target_name)
   if(NOT BUILD_SHARED_LIBS)
-    target_compile_definitions("${target_name}" PUBLIC
-                               PARALLEL_COMMUNICATOR_STATIC_DEFINE
+    target_compile_definitions(
+      "${target_name}" PUBLIC PARALLEL_COMMUNICATOR_STATIC_DEFINE
     )
     return()
   endif()
@@ -68,7 +68,7 @@ function(parallel_communicator_export_definitions target_name)
     message(FATAL_ERROR "No export define for ${target_name}")
   endif()
   target_compile_definitions(
-    "${target_name}" PUBLIC PARALLEL_COMMUNICATOR_SHARED_DEFINE PRIVATE
-                            "${_building}"
+    "${target_name}" PUBLIC PARALLEL_COMMUNICATOR_SHARED_DEFINE
+    PRIVATE "${_building}"
   )
 endfunction()

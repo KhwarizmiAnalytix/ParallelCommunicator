@@ -14,7 +14,7 @@ from pathlib import Path
 ACTIONS = {"config", "build", "test", "coverage", "clean"}
 
 
-def boolean(value):
+def boolean(value) -> bool:
     if value.lower() in ("on", "true", "1", "yes"):
         return True
     if value.lower() in ("off", "false", "0", "no"):
@@ -152,7 +152,7 @@ def valid_lcov(text):
 
 
 class BazelBuild:
-    def __init__(self, arguments, root=None):
+    def __init__(self, arguments, root=None) -> None:
         self.options, self.settings, self.actions = parse_arguments(arguments)
         self.root = Path(root or Path(__file__).resolve().parents[2]).resolve()
         executable = shutil.which("bazelisk") or shutil.which("bazel")
@@ -228,7 +228,7 @@ class BazelBuild:
             raise RuntimeError(f"{name} is required to collect Clang coverage")
         return tool
 
-    def coverage(self):
+    def coverage(self) -> None:
         clang = "clang" in self.settings["compiler"].lower()
         extra = [
             "--combined_report=lcov",
@@ -289,7 +289,7 @@ class BazelBuild:
                 check=True,
             )
 
-    def execute(self):
+    def execute(self) -> int:
         if "clean" in self.actions:
             self.run("clean", targets=False)
         if "coverage" in self.actions:

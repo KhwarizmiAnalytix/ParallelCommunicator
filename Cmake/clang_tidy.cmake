@@ -64,8 +64,10 @@ function(parallel_communicator_target_clang_tidy target_name enable_fix)
        "--header-filter=${PARALLEL_COMMUNICATOR_CLANG_TIDY_HEADER_FILTER}"
   )
   if(CLANG_TIDY_VERSION_MAJOR GREATER_EQUAL 19)
-    list(APPEND _tidy_args
-         "--exclude-header-filter=${PARALLEL_COMMUNICATOR_CLANG_TIDY_EXCLUDE_FILTER}"
+    list(
+      APPEND
+      _tidy_args
+      "--exclude-header-filter=${PARALLEL_COMMUNICATOR_CLANG_TIDY_EXCLUDE_FILTER}"
     )
   endif()
 

@@ -132,8 +132,8 @@ void mpi_controller::InitializeRMICommunicator() {}
 void mpi_controller::connect_world_rmi()
 {
 #ifdef PARALLEL_COMMUNICATOR_ENABLE_GRPC
-    const char* host = ProcessorName[0] != '\0' ? ProcessorName : nullptr;
-    const std::string endpoint = this->listen_rmi(host);
+    const char*       host      = ProcessorName[0] != '\0' ? ProcessorName : nullptr;
+    const std::string endpoint  = this->listen_rmi(host);
     constexpr int     kCapacity = 256;
     if (endpoint.size() >= static_cast<std::size_t>(kCapacity))
     {
@@ -144,7 +144,8 @@ void mpi_controller::connect_world_rmi()
     std::memcpy(mine, endpoint.data(), endpoint.size());
 
     const int         size = this->GetNumberOfProcesses();
-    std::vector<char> gathered(static_cast<std::size_t>(kCapacity) * static_cast<std::size_t>(size));
+    std::vector<char> gathered(
+        static_cast<std::size_t>(kCapacity) * static_cast<std::size_t>(size));
     mpi_communicator* mpi_comm = mpi_communicator::SafeDownCast(parallel_communicator_);
     if (mpi_comm == nullptr || mpi_comm->GetMPIComm() == nullptr ||
         mpi_comm->GetMPIComm()->GetHandle() == nullptr)

@@ -542,8 +542,7 @@ std::unique_ptr<request> mpi_facade_communicator::ibroadcast_impl(
     // Read the request after the call. Passing it in the same expression leaves
     // the evaluation order unspecified, and GCC then waits on MPI_REQUEST_NULL.
     MPI_Request req = MPI_REQUEST_NULL;
-    const int   err =
-        MPI_Ibcast(data, static_cast<int>(count), datatype, root, comm_of(mpi_), &req);
+    const int err = MPI_Ibcast(data, static_cast<int>(count), datatype, root, comm_of(mpi_), &req);
     return post_collective(err, req);
 }
 

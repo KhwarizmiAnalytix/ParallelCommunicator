@@ -249,9 +249,9 @@ if(NOT COMMAND add_third_party_library)
   # creates alias directly 3. Multiple possible target names - tries each in
   # order
   #
-  # Parameters: parallel_communicator_targets - List of namespaced target specifications in
-  # format: "Xxx::name=target1|target2|..." where target1, target2, etc. are
-  # tried in order
+  # Parameters: parallel_communicator_targets - List of namespaced target
+  # specifications in format: "Xxx::name=target1|target2|..." where target1,
+  # target2, etc. are tried in order
   #
   # Example: _create_third_party_interface_targets( "Fmt::fmt=fmt::fmt|fmt"
   # "Gtest::gtest=GTest::gtest|gtest;Gtest::gtest_main=GTest::gtest_main|gtest_main"
@@ -281,7 +281,9 @@ if(NOT COMMAND add_third_party_library)
 
       # Check if namespaced target already exists
       if(TARGET ${parallel_communicator_name})
-        message(STATUS "Target ${parallel_communicator_name} already exists, skipping")
+        message(
+          STATUS "Target ${parallel_communicator_name} already exists, skipping"
+        )
         continue()
       endif()
 
@@ -298,7 +300,9 @@ if(NOT COMMAND add_third_party_library)
             # For IMPORTED targets, create an INTERFACE library that links to it
             # (ALIAS targets cannot alias IMPORTED targets)
             add_library(${parallel_communicator_name} INTERFACE IMPORTED GLOBAL)
-            target_link_libraries(${parallel_communicator_name} INTERFACE ${source_target})
+            target_link_libraries(
+              ${parallel_communicator_name} INTERFACE ${source_target}
+            )
             message(
               STATUS
                 "Created ${parallel_communicator_name} -> ${source_target} (INTERFACE wrapper "
@@ -319,7 +323,10 @@ if(NOT COMMAND add_third_party_library)
             else()
               # Source is a real target, create alias directly
               add_library(${parallel_communicator_name} ALIAS ${source_target})
-              message(STATUS "Created ${parallel_communicator_name} -> ${source_target}")
+              message(
+                STATUS
+                  "Created ${parallel_communicator_name} -> ${source_target}"
+              )
             endif()
           endif()
 
@@ -354,30 +361,31 @@ if(NOT COMMAND add_third_party_library)
   # CMake variable that must be true to add the library LIBRARY_TYPE <type> -
   # Type of library: STATIC, SHARED, DEFAULT, or HEADER_ONLY HEADER_ONLY:
   # Creates INTERFACE library target with include dirs Supports ALIASES and
-  # PARALLEL_COMMUNICATOR_TARGETS for header-only libraries LIBRARY_TYPE_VAR <var>      - CMake
-  # variable name for library-specific control Example: MI_BUILD_STATIC for
-  # mimalloc Note: Not applicable for HEADER_ONLY libraries FILTER_FLAGS
-  # <flags...>     - List of compiler/linker flags to filter out Example:
-  # "-fno-exceptions" "-Werror" Note: Not applicable for HEADER_ONLY libraries
-  # (no compilation) DISABLE_WARNINGS            - Boolean flag to disable all
-  # compiler warnings Adds -w for Clang/GCC and /w for MSVC Note: Not applicable
-  # for HEADER_ONLY libraries (no compilation) EXTRA_FLAGS <flags...>      -
-  # List of additional compiler flags to add Example: "-flto=thin"
-  # "-march=native" Note: Not applicable for HEADER_ONLY libraries (no
-  # compilation) ALIASES <aliases...>        - List of alias names to create for
-  # the library Example: "fmt::fmt-header-only" for fmt library Supported for
-  # all library types including HEADER_ONLY PARALLEL_COMMUNICATOR_TARGETS <specs...>   - List
-  # of namespaced target specifications Format: "Xxx::name=target1|target2|..."
-  # Example: "Fmt::fmt=fmt::fmt-header-only|fmt" Supported for all library types
-  # including HEADER_ONLY INCLUDE_DIR <path> - Include directory path to add to
-  # PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS Path is relative to CMAKE_CURRENT_SOURCE_DIR
-  # (ThirdParty/) Example: "fmt/include" for fmt library
-  # AUTO_ADD_TO_DEPENDENCIES    - Boolean flag to automatically add to
-  # PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS Default: ON (automatically adds Xxx::name target)
-  # EXCLUDE_FROM_ALL            - If set, add_subdirectory(... EXCLUDE_FROM_ALL)
-  # for the bundled lib BINARY_DIR <path>           - Out-of-tree build dir for
-  # add_subdirectory (absolute, or relative to CMAKE_BINARY_DIR). Default:
-  # ${CMAKE_CURRENT_BINARY_DIR}/${name}_build
+  # PARALLEL_COMMUNICATOR_TARGETS for header-only libraries LIBRARY_TYPE_VAR
+  # <var>      - CMake variable name for library-specific control Example:
+  # MI_BUILD_STATIC for mimalloc Note: Not applicable for HEADER_ONLY libraries
+  # FILTER_FLAGS <flags...>     - List of compiler/linker flags to filter out
+  # Example: "-fno-exceptions" "-Werror" Note: Not applicable for HEADER_ONLY
+  # libraries (no compilation) DISABLE_WARNINGS            - Boolean flag to
+  # disable all compiler warnings Adds -w for Clang/GCC and /w for MSVC Note:
+  # Not applicable for HEADER_ONLY libraries (no compilation) EXTRA_FLAGS
+  # <flags...>      - List of additional compiler flags to add Example:
+  # "-flto=thin" "-march=native" Note: Not applicable for HEADER_ONLY libraries
+  # (no compilation) ALIASES <aliases...>        - List of alias names to create
+  # for the library Example: "fmt::fmt-header-only" for fmt library Supported
+  # for all library types including HEADER_ONLY PARALLEL_COMMUNICATOR_TARGETS
+  # <specs...>   - List of namespaced target specifications Format:
+  # "Xxx::name=target1|target2|..." Example: "Fmt::fmt=fmt::fmt-header-only|fmt"
+  # Supported for all library types including HEADER_ONLY INCLUDE_DIR <path> -
+  # Include directory path to add to
+  # PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS Path is relative to
+  # CMAKE_CURRENT_SOURCE_DIR (ThirdParty/) Example: "fmt/include" for fmt
+  # library AUTO_ADD_TO_DEPENDENCIES    - Boolean flag to automatically add to
+  # PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS Default: ON (automatically adds
+  # Xxx::name target) EXCLUDE_FROM_ALL            - If set, add_subdirectory(...
+  # EXCLUDE_FROM_ALL) for the bundled lib BINARY_DIR <path>           -
+  # Out-of-tree build dir for add_subdirectory (absolute, or relative to
+  # CMAKE_BINARY_DIR). Default: ${CMAKE_CURRENT_BINARY_DIR}/${name}_build
   #
   # Example Usage: add_third_party_library(fmt LIBRARY_TYPE STATIC FILTER_FLAGS
   # "-fno-exceptions" "-Werror" ALIASES "fmt::fmt" PARALLEL_COMMUNICATOR_TARGETS
@@ -396,7 +404,8 @@ if(NOT COMMAND add_third_party_library)
                                                                    # flags)
       "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;INCLUDE_DIR;BINARY_DIR" # One-value
                                                                                                 # keywords
-      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;PARALLEL_COMMUNICATOR_TARGETS" # Multi-value keywords
+      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;PARALLEL_COMMUNICATOR_TARGETS" # Multi-value
+                                                                       # keywords
       ${ARGN} # Arguments to parse
     )
 
@@ -445,7 +454,8 @@ if(NOT COMMAND add_third_party_library)
     # Step 1: Check if already processed to avoid duplicates
     # -------------------------------------------------------------------------
     get_property(
-      PARALLEL_COMMUNICATOR_${name}_PROCESSED GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED
+      PARALLEL_COMMUNICATOR_${name}_PROCESSED GLOBAL
+      PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED
     )
     if(PARALLEL_COMMUNICATOR_${name}_PROCESSED)
       message(STATUS "Third-party library ${name} already processed, skipping")
@@ -500,24 +510,32 @@ if(NOT COMMAND add_third_party_library)
       endif()
 
       # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS so it can be linked against
-      get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
+      get_property(
+        _temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
+      )
       list(APPEND _temp_libs ${name}::${name})
-      set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
+      set_property(
+        GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}"
+      )
       message(
-        STATUS "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
-               "(header-only)"
+        STATUS
+          "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
+          "(header-only)"
       )
 
       # Add include directory to global include paths for project-wide access
       get_property(
-        _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+        _temp_includes GLOBAL
+        PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
       )
       list(APPEND _temp_includes "${_tpl_abs_include_dir}")
       set_property(
-        GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+        GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+                        "${_temp_includes}"
       )
-      message(STATUS "Dependency: ${TPL_INCLUDE_DIR} added to "
-                     "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (header-only)"
+      message(
+        STATUS "Dependency: ${TPL_INCLUDE_DIR} added to "
+               "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (header-only)"
       )
 
       # =====================================================================
@@ -528,11 +546,13 @@ if(NOT COMMAND add_third_party_library)
       endif()
 
       # =====================================================================
-      # Create ParallelCommunicator:: namespace interface targets if requested (supported for
-      # HEADER_ONLY)
+      # Create ParallelCommunicator:: namespace interface targets if requested
+      # (supported for HEADER_ONLY)
       # =====================================================================
       if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
-        _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
+        _create_third_party_interface_targets(
+          "${TPL_PARALLEL_COMMUNICATOR_TARGETS}"
+        )
       endif()
 
       # Early return - no further processing needed for header-only libraries
@@ -584,10 +604,12 @@ if(NOT COMMAND add_third_party_library)
             "================================================================"
         )
 
-        # Create namespaced target using PARALLEL_COMMUNICATOR_TARGETS if provided, otherwise
-        # use default pattern
+        # Create namespaced target using PARALLEL_COMMUNICATOR_TARGETS if
+        # provided, otherwise use default pattern
         if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
-          _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
+          _create_third_party_interface_targets(
+            "${TPL_PARALLEL_COMMUNICATOR_TARGETS}"
+          )
         else()
           _create_third_party_interface_targets(
             "${name}::${name}=${name}::${name}-header-only||${name}::${name}|${name}|${name}-static"
@@ -597,9 +619,14 @@ if(NOT COMMAND add_third_party_library)
         # Automatically populate dependency lists if requested (default: ON)
         if(TARGET ${name}::${name})
           # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS using global property
-          get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
+          get_property(
+            _temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
+          )
           list(APPEND _temp_libs ${name}::${name})
-          set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
+          set_property(
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
+                            "${_temp_libs}"
+          )
           message(
             STATUS
               "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
@@ -611,18 +638,23 @@ if(NOT COMMAND add_third_party_library)
         if(DEFINED ${name}_INCLUDE_DIR)
           # Fall back to the include directory set by find_package
           get_property(
-            _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+            _temp_includes GLOBAL
+            PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
           )
           list(APPEND _temp_includes ${${name}_INCLUDE_DIR})
           set_property(
-            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+                            "${_temp_includes}"
           )
-          message(STATUS "Dependency: ${${name}_INCLUDE_DIR} added to "
-                         "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (external)"
+          message(
+            STATUS "Dependency: ${${name}_INCLUDE_DIR} added to "
+                   "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS (external)"
           )
         endif()
 
-        set_property(GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED TRUE)
+        set_property(
+          GLOBAL PROPERTY PARALLEL_COMMUNICATOR_${name}_PROCESSED TRUE
+        )
         return()
       endif()
     endif()
@@ -821,24 +853,33 @@ if(NOT COMMAND add_third_party_library)
       # Step 11: Create namespaced interface targets if requested
       # ------------------------------------------------------------------------
       if(TPL_PARALLEL_COMMUNICATOR_TARGETS)
-        _create_third_party_interface_targets("${TPL_PARALLEL_COMMUNICATOR_TARGETS}")
+        _create_third_party_interface_targets(
+          "${TPL_PARALLEL_COMMUNICATOR_TARGETS}"
+        )
       endif()
 
       # ------------------------------------------------------------------------
       # Step 12: Automatically populate dependency lists
       # ------------------------------------------------------------------------
-      # This step automatically adds the library to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS and
+      # This step automatically adds the library to
+      # PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS and
       # PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS if requested (default: ON)
 
       if(TPL_AUTO_ADD_TO_DEPENDENCIES)
         # Check if the namespaced target was created
         if(TARGET ${name}::${name})
-          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS using global property We use global
-          # properties because PARENT_SCOPE doesn't update the variable in the
-          # current scope, so subsequent function calls wouldn't see the changes
-          get_property(_temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS)
+          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS using global property
+          # We use global properties because PARENT_SCOPE doesn't update the
+          # variable in the current scope, so subsequent function calls wouldn't
+          # see the changes
+          get_property(
+            _temp_libs GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
+          )
           list(APPEND _temp_libs ${name}::${name})
-          set_property(GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}")
+          set_property(
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
+                            "${_temp_libs}"
+          )
           message(
             STATUS
               "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS"
@@ -847,13 +888,16 @@ if(NOT COMMAND add_third_party_library)
 
         # Add include directory if specified
         if(DEFINED TPL_INCLUDE_DIR)
-          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS using global property
+          # Add to PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS using global
+          # property
           get_property(
-            _temp_includes GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+            _temp_includes GLOBAL
+            PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
           )
           list(APPEND _temp_includes "${_tpl_abs_include_dir}")
           set_property(
-            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS "${_temp_includes}"
+            GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS
+                            "${_temp_includes}"
           )
           message(STATUS "Dependency: ${_tpl_abs_include_dir} added to "
                          "PARALLEL_COMMUNICATOR_DEPENDENCY_INCLUDE_DIRS"

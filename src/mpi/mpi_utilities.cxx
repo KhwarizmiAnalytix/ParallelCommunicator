@@ -42,7 +42,7 @@ void synchronized_print(mpi_controller* comm, const char* format, ...)
     int numRanks = comm->GetNumberOfProcesses();
 
     mpi_communicator::Request rqst;
-    int*                          nullmsg = nullptr;
+    int*                      nullmsg = nullptr;
 
     if (rank == 0)
     {
@@ -61,7 +61,7 @@ void synchronized_print(mpi_controller* comm, const char* format, ...)
         {
             comm->NoBlockSend(nullmsg, 0, rank + 1, 0, rqst);
         }  // END if
-    }      // END first rank
+    }  // END first rank
     else if (rank == numRanks - 1)
     {
         // STEP 0: Block until previous process completes

@@ -45,7 +45,7 @@ public:
 
 private:
     mpi4py_communicator(const mpi4py_communicator&) = delete;
-    void operator=(const mpi4py_communicator&) = delete;
+    void operator=(const mpi4py_communicator&)      = delete;
 };
 }  // namespace parallel_communicator
 #endif

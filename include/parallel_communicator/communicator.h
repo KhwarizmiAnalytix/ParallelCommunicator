@@ -494,21 +494,21 @@ private:
         void* data, std::size_t count, scalar_type type, int source, int tag)                = 0;
     virtual status broadcast_impl(void* data, std::size_t count, scalar_type type, int root) = 0;
     virtual std::unique_ptr<request> ibroadcast_impl(
-        void* data, std::size_t count, scalar_type type, int root)  = 0;
+        void* data, std::size_t count, scalar_type type, int root) = 0;
     virtual status                   reduce_impl(const void* input,
-        void*                              output,
-        std::size_t                        count,
-        scalar_type                        type,
-        reduction                          op,
-        int                                root)                    = 0;
+                          void*                              output,
+                          std::size_t                        count,
+                          scalar_type                        type,
+                          reduction                          op,
+                          int                                root)                                = 0;
     virtual std::unique_ptr<request> ireduce_impl(const void* input,
         void*                                                 output,
         std::size_t                                           count,
         scalar_type                                           type,
         reduction                                             op,
-        int                                                   root) = 0;
+        int                                                   root)                                                  = 0;
     virtual status                   gather_impl(
-        const void* input, void* output, std::size_t count, scalar_type type, int root) = 0;
+                          const void* input, void* output, std::size_t count, scalar_type type, int root) = 0;
     virtual std::unique_ptr<request> igather_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) = 0;
     virtual status all_gather_impl(

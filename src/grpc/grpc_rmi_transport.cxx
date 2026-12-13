@@ -115,7 +115,7 @@ grpc_rmi_transport::~grpc_rmi_transport()
     {
         this->shutdown();
     }
-    catch (...) // NOLINT(bugprone-empty-catch) -- a destructor must not throw
+    catch (...)  // NOLINT(bugprone-empty-catch) -- a destructor must not throw
     {
     }
 }
@@ -261,7 +261,7 @@ void grpc_rmi_transport::shutdown()
                 }
             }
         }
-        catch (...) // NOLINT(bugprone-empty-catch) -- still complete the remaining calls
+        catch (...)  // NOLINT(bugprone-empty-catch) -- still complete the remaining calls
         {
         }
     }
@@ -271,7 +271,7 @@ void grpc_rmi_transport::shutdown()
         {
             server->Shutdown();
         }
-        catch (...) // NOLINT(bugprone-empty-catch) -- the server is already being destroyed
+        catch (...)  // NOLINT(bugprone-empty-catch) -- the server is already being destroyed
         {
         }
     }

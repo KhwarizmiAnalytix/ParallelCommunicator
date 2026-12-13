@@ -39,9 +39,9 @@ public:
     class rmi_callback
     {
     public:
-        unsigned long         Id;
-        rmi_function Function;
-        void*                 LocalArgument;
+        unsigned long Id;
+        rmi_function  Function;
+        void*         LocalArgument;
     };
 
     typedef std::vector<rmi_callback> RMICallbackVector;
@@ -188,7 +188,7 @@ void parallel_multi_process_controller::SetMultipleMethod(
     if (index >= this->GetNumberOfProcesses())
     {
         MACRO_THROW("Can't set method " << index << " with a processes count of "
-                                         << this->GetNumberOfProcesses());
+                                        << this->GetNumberOfProcesses());
     }
     else
     {
@@ -370,8 +370,7 @@ int parallel_multi_process_controller::RemoveRMI(unsigned long id)
 }
 
 //----------------------------------------------------------------------------
-unsigned long parallel_multi_process_controller::AddRMI(
-    rmi_function f, void* localArg, int tag)
+unsigned long parallel_multi_process_controller::AddRMI(rmi_function f, void* localArg, int tag)
 {
     // Remove any previously registered RMI handler for the tag.
     this->RemoveAllRMICallbacks(tag);
@@ -519,9 +518,9 @@ std::string dialable_rmi_host(const std::string& host)
         return host;
     }
 
-    addrinfo hints = {};
-    hints.ai_family   = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
+    addrinfo hints     = {};
+    hints.ai_family    = AF_INET;
+    hints.ai_socktype  = SOCK_STREAM;
     addrinfo*   result = nullptr;
     const char* query  = host.empty() ? nullptr : host.c_str();
     std::string chosen = "127.0.0.1";
@@ -533,8 +532,8 @@ std::string dialable_rmi_host(const std::string& host)
             {
                 continue;
             }
-            char text[INET_ADDRSTRLEN] = {};
-            const auto* address       = reinterpret_cast<sockaddr_in*>(it->ai_addr);
+            char        text[INET_ADDRSTRLEN] = {};
+            const auto* address               = reinterpret_cast<sockaddr_in*>(it->ai_addr);
             if (inet_ntop(AF_INET, &address->sin_addr, text, sizeof(text)) == nullptr)
             {
                 continue;
@@ -642,8 +641,8 @@ int parallel_multi_process_controller::service_rmi(int report_errors, int dont_l
     (void)dont_loop;
     if (report_errors)
     {
-        MACRO_THROW(
-            "Remote method invocation uses gRPC. Configure with PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
+        MACRO_THROW("Remote method invocation uses gRPC. Configure with "
+                    "PARALLEL_COMMUNICATOR_ENABLE_GRPC=ON.");
     }
     return RMI_TAG_ERROR;
 #else
@@ -679,13 +678,13 @@ int parallel_multi_process_controller::service_rmi(int report_errors, int dont_l
         } guard{ticket};
 
         unsigned char* arg = invocation.argument.empty() ? nullptr : invocation.argument.data();
-        const int arg_length = static_cast<int>(invocation.argument.size());
+        const int      arg_length = static_cast<int>(invocation.argument.size());
         if (invocation.propagate && this->GetNumberOfProcesses() > 3)
         {
             this->TriggerRMIOnAllChildren(arg, arg_length, invocation.tag);
         }
         this->ProcessRMI(invocation.source_rank, arg, arg_length, invocation.tag);
-        guard.status = 0; // cppcheck-suppress unreadVariable
+        guard.status = 0;  // cppcheck-suppress unreadVariable
 
         if (this->BreakFlag)
         {

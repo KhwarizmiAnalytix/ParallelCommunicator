@@ -55,28 +55,28 @@
 // This macro wraps a system function call(_call),
 // restarting the call in case it was interrupted
 // by a signal (EINTR).
-#define MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(_call, _ret) \
-    do                                                     \
-    {                                                      \
-        (_ret) = (_call);                                  \
-    } while (((_ret) == MACRO_SYSTEM_ERROR_RETURN) &&      \
+#define MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(_call, _ret)                                         \
+    do                                                                                             \
+    {                                                                                              \
+        (_ret) = (_call);                                                                          \
+    } while (((_ret) == MACRO_SYSTEM_ERROR_RETURN) &&                                              \
              (MACRO_SYSTEM_ERROR == MACRO_SYSTEM_ERROR_ID(EINTR)));
 
 // use when _str may be a null pointer but _fallback is not.
 #define MACRO_SYSTEM_SAFE_STR(_str, _fallback) ((_str) ? (_str) : (_fallback))
 
 // convert error number to string and report via MACRO_THROW.
-#define MACRO_SYSTEM_SOCKET_ERROR(_eno, _message)                                                 \
-    MACRO_THROW(                                                                                 \
-        (_message) << " " << MACRO_SYSTEM_SAFE_STR(MACRO_SYSTEM_STR_ERROR(_eno), "unknown error") \
-                   << ".");
+#define MACRO_SYSTEM_SOCKET_ERROR(_eno, _message)                                                  \
+    MACRO_THROW((_message) << " "                                                                  \
+                           << MACRO_SYSTEM_SAFE_STR(MACRO_SYSTEM_STR_ERROR(_eno), "unknown error") \
+                           << ".");
 
 // convert error number to string and report via MACRO_LOG_WARNING
-#define MACRO_SYSTEM_SOCKET_GENERIC_ERROR(_message)                                    \
-    MACRO_LOG_WARNING(                                                                \
-        (_message) << " "                                                              \
-                   << MACRO_SYSTEM_SAFE_STR(                                           \
-                          MACRO_SYSTEM_STR_ERROR(MACRO_SYSTEM_ERROR), "unknown error") \
+#define MACRO_SYSTEM_SOCKET_GENERIC_ERROR(_message)                                                \
+    MACRO_LOG_WARNING(                                                                             \
+        (_message) << " "                                                                          \
+                   << MACRO_SYSTEM_SAFE_STR(                                                       \
+                          MACRO_SYSTEM_STR_ERROR(MACRO_SYSTEM_ERROR), "unknown error")             \
                    << ".");
 
 // on windows strerror doesn't handle socket error codes
@@ -285,8 +285,8 @@ int system_socket::SelectSocket(int socketdescriptor, unsigned long msec)
 
         // block until socket is readable.
         res = select(socketdescriptor + 1, &rset, nullptr, nullptr, tvalptr);
-    } while ((res == MACRO_SYSTEM_ERROR_RETURN) &&
-             (MACRO_SYSTEM_ERROR == MACRO_SYSTEM_ERROR_ID(EINTR)));
+    } while (
+        (res == MACRO_SYSTEM_ERROR_RETURN) && (MACRO_SYSTEM_ERROR == MACRO_SYSTEM_ERROR_ID(EINTR)));
 
     if (res == 0)
     {
@@ -354,8 +354,8 @@ int system_socket::SelectSockets(
 
         // block until one socket is ready to read.
         res = select(max_fd + 1, &rset, nullptr, nullptr, tvalptr);
-    } while ((res == MACRO_SYSTEM_ERROR_RETURN) &&
-             (MACRO_SYSTEM_ERROR == MACRO_SYSTEM_ERROR_ID(EINTR)));
+    } while (
+        (res == MACRO_SYSTEM_ERROR_RETURN) && (MACRO_SYSTEM_ERROR == MACRO_SYSTEM_ERROR_ID(EINTR)));
 
     if (res == 0)
     {
@@ -439,12 +439,11 @@ int system_socket::Connect(int socketdescriptor, const char* hostName, int port)
             int       pendingErr;
             socklen_t pendingErrLen = sizeof(pendingErr);
 
-            MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
-                getsockopt(socketdescriptor,
-                    SOL_SOCKET,
-                    SO_ERROR,
-                    reinterpret_cast<char*>(&pendingErr),
-                    &pendingErrLen),
+            MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(getsockopt(socketdescriptor,
+                                                      SOL_SOCKET,
+                                                      SO_ERROR,
+                                                      reinterpret_cast<char*>(&pendingErr),
+                                                      &pendingErrLen),
                 iErr);
             if (iErr == MACRO_SYSTEM_ERROR_RETURN)
             {

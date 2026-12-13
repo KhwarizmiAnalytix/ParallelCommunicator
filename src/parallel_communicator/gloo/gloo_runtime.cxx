@@ -21,13 +21,13 @@
 
 #include <algorithm>
 #include <chrono>
-#include <iterator>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
 #include <deque>
 #include <functional>
 #include <future>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -81,7 +81,8 @@ public:
         }
     }
 
-    void wait(const std::vector<std::string>& keys, const std::chrono::milliseconds& timeout) override
+    void wait(
+        const std::vector<std::string>& keys, const std::chrono::milliseconds& timeout) override
     {
         if (keys.empty())
         {
@@ -120,16 +121,16 @@ struct session
     std::shared_ptr<gloo::transport::Device>   device;
     std::shared_ptr<store>                     backing;
     std::string                                prefix;
-    int                                        rank = 0;
-    int                                        size = 1;
-    std::uint32_t                              tag  = 1;
+    int                                        rank      = 0;
+    int                                        size      = 1;
+    std::uint32_t                              tag       = 1;
     std::uint32_t                              split_seq = 0;
 
-    std::mutex                             queue_mu;
-    std::condition_variable                queue_cv;
-    std::deque<std::function<void()>>      queue;
-    bool                                   stopping = false;
-    std::thread                            worker;
+    std::mutex                        queue_mu;
+    std::condition_variable           queue_cv;
+    std::deque<std::function<void()>> queue;
+    bool                              stopping = false;
+    std::thread                       worker;
 
     session() = default;
 
@@ -151,11 +152,7 @@ struct session
 
     void start()
     {
-        worker = std::thread(
-            [this]
-            {
-                this->loop();
-            });
+        worker = std::thread([this] { this->loop(); });
     }
 
     void post(std::function<void()> job)
@@ -177,11 +174,7 @@ private:
             std::function<void()> job;
             {
                 std::unique_lock<std::mutex> lock(queue_mu);
-                queue_cv.wait(lock,
-                    [this]
-                    {
-                        return stopping || !queue.empty();
-                    });
+                queue_cv.wait(lock, [this] { return stopping || !queue.empty(); });
                 if (queue.empty())
                 {
                     return;
@@ -269,11 +262,11 @@ protected:
 
 struct p2p_shared
 {
-    std::mutex                                         mu;
-    std::unique_ptr<gloo::transport::UnboundBuffer>    buffer;
-    bool                                               is_send   = false;
-    bool                                               cancelled = false;
-    bool                                               finished  = false;
+    std::mutex                                      mu;
+    std::unique_ptr<gloo::transport::UnboundBuffer> buffer;
+    bool                                            is_send   = false;
+    bool                                            cancelled = false;
+    bool                                            finished  = false;
 };
 
 class p2p_request final : public queued_request
@@ -368,8 +361,8 @@ template <typename T> T combine(reduction op, T left, T right)
         case reduction::BITWISE_XOR:
         {
             using unsigned_type = std::make_unsigned_t<T>;
-            const auto        a = static_cast<unsigned_type>(left);
-            const auto        b = static_cast<unsigned_type>(right);
+            const auto    a     = static_cast<unsigned_type>(left);
+            const auto    b     = static_cast<unsigned_type>(right);
             unsigned_type bits  = 0;
             if (op == reduction::BITWISE_AND)
             {
@@ -480,36 +473,40 @@ public:
 
     const capabilities& get_capabilities() const noexcept override { return capabilities_; }
 
-    void barrier() override { (void)this->call_status([this] { return this->barrier_body(); }); }
+    void barrier() override
+    {
+        (void)this->call_status([this] { return this->barrier_body(); });
+    }
 
     std::unique_ptr<communicator> split(int color, int key) override
     {
-        return this->call_communicator(
-            [this, color, key]
-            {
-                return this->split_body(color, key);
-            });
+        return this->call_communicator([this, color, key] { return this->split_body(color, key); });
     }
 
 private:
     status send_impl(
         const void* data, std::size_t count, scalar_type type, int destination, int tag) override
     {
-        return this->p2p_call(
-            true, const_cast<void*>(data), count, type, destination, tag, std::make_shared<p2p_shared>());
+        return this->p2p_call(true,
+            const_cast<void*>(data),
+            count,
+            type,
+            destination,
+            tag,
+            std::make_shared<p2p_shared>());
     }
 
     status receive_impl(
         void* data, std::size_t count, scalar_type type, int source, int tag) override
     {
-        return this->p2p_call(false, data, count, type, source, tag, std::make_shared<p2p_shared>());
+        return this->p2p_call(
+            false, data, count, type, source, tag, std::make_shared<p2p_shared>());
     }
 
     std::unique_ptr<request> isend_impl(
         const void* data, std::size_t count, scalar_type type, int destination, int tag) override
     {
-        return this->p2p_post(
-            true, const_cast<void*>(data), count, type, destination, tag);
+        return this->p2p_post(true, const_cast<void*>(data), count, type, destination, tag);
     }
 
     std::unique_ptr<request> ireceive_impl(
@@ -521,20 +518,14 @@ private:
     status broadcast_impl(void* data, std::size_t count, scalar_type type, int root) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->broadcast_body(data, count, type, root);
-            });
+            [=, this] { return this->broadcast_body(data, count, type, root); });
     }
 
     std::unique_ptr<request> ibroadcast_impl(
         void* data, std::size_t count, scalar_type type, int root) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->broadcast_body(data, count, type, root);
-            });
+            [=, this] { return this->broadcast_body(data, count, type, root); });
     }
 
     status reduce_impl(const void* input,
@@ -545,10 +536,7 @@ private:
         int                        root) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->reduce_body(input, output, count, type, op, root);
-            });
+            [=, this] { return this->reduce_body(input, output, count, type, op, root); });
     }
 
     std::unique_ptr<request> ireduce_impl(const void* input,
@@ -559,142 +547,91 @@ private:
         int                                           root) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->reduce_body(input, output, count, type, op, root);
-            });
+            [=, this] { return this->reduce_body(input, output, count, type, op, root); });
     }
 
     status gather_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->gather_body(input, output, count, type, root);
-            });
+            [=, this] { return this->gather_body(input, output, count, type, root); });
     }
 
     std::unique_ptr<request> igather_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->gather_body(input, output, count, type, root);
-            });
+            [=, this] { return this->gather_body(input, output, count, type, root); });
     }
 
     status all_gather_impl(
         const void* input, void* output, std::size_t count, scalar_type type) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->all_gather_body(input, output, count, type);
-            });
+            [=, this] { return this->all_gather_body(input, output, count, type); });
     }
 
     std::unique_ptr<request> iall_gather_impl(
         const void* input, void* output, std::size_t count, scalar_type type) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->all_gather_body(input, output, count, type);
-            });
+            [=, this] { return this->all_gather_body(input, output, count, type); });
     }
 
     status scatter_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->scatter_body(input, output, count, type, root);
-            });
+            [=, this] { return this->scatter_body(input, output, count, type, root); });
     }
 
     std::unique_ptr<request> iscatter_impl(
         const void* input, void* output, std::size_t count, scalar_type type, int root) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->scatter_body(input, output, count, type, root);
-            });
+            [=, this] { return this->scatter_body(input, output, count, type, root); });
     }
 
-    status all_reduce_impl(const void* input,
-        void*                          output,
-        std::size_t                    count,
-        scalar_type                    type,
-        reduction                      op) override
+    status all_reduce_impl(
+        const void* input, void* output, std::size_t count, scalar_type type, reduction op) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->all_reduce_body(input, output, count, type, op);
-            });
+            [=, this] { return this->all_reduce_body(input, output, count, type, op); });
     }
 
-    std::unique_ptr<request> iall_reduce_impl(const void* input,
-        void*                                             output,
-        std::size_t                                       count,
-        scalar_type                                       type,
-        reduction                                         op) override
+    std::unique_ptr<request> iall_reduce_impl(
+        const void* input, void* output, std::size_t count, scalar_type type, reduction op) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->all_reduce_body(input, output, count, type, op);
-            });
+            [=, this] { return this->all_reduce_body(input, output, count, type, op); });
     }
 
-    status reduce_scatter_impl(const void* input,
-        void*                              output,
-        std::size_t                        count,
-        scalar_type                        type,
-        reduction                          op) override
+    status reduce_scatter_impl(
+        const void* input, void* output, std::size_t count, scalar_type type, reduction op) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->reduce_scatter_body(input, output, count, type, op);
-            });
+            [=, this] { return this->reduce_scatter_body(input, output, count, type, op); });
     }
 
-    std::unique_ptr<request> ireduce_scatter_impl(const void* input,
-        void*                                                 output,
-        std::size_t                                           count,
-        scalar_type                                           type,
-        reduction                                             op) override
+    std::unique_ptr<request> ireduce_scatter_impl(
+        const void* input, void* output, std::size_t count, scalar_type type, reduction op) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->reduce_scatter_body(input, output, count, type, op);
-            });
+            [=, this] { return this->reduce_scatter_body(input, output, count, type, op); });
     }
 
     status all_to_all_impl(
         const void* input, void* output, std::size_t chunk, scalar_type type) override
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->all_to_all_body(input, output, chunk, type);
-            });
+            [=, this] { return this->all_to_all_body(input, output, chunk, type); });
     }
 
     std::unique_ptr<request> iall_to_all_impl(
         const void* input, void* output, std::size_t chunk, scalar_type type) override
     {
         return this->post_status(
-            [=, this]
-            {
-                return this->all_to_all_body(input, output, chunk, type);
-            });
+            [=, this] { return this->all_to_all_body(input, output, chunk, type); });
     }
 
     std::unique_ptr<request> ibarrier_impl() override
@@ -747,7 +684,8 @@ private:
         return std::make_unique<queued_request>(std::move(future));
     }
 
-    std::unique_ptr<communicator> call_communicator(std::function<std::unique_ptr<communicator>()> body)
+    std::unique_ptr<communicator> call_communicator(
+        std::function<std::unique_ptr<communicator>()> body)
     {
         auto promise = std::make_shared<std::promise<std::unique_ptr<communicator>>>();
         auto future  = promise->get_future();
@@ -773,14 +711,16 @@ private:
         }
     }
 
-    status p2p_call(bool send, void* data, std::size_t count, scalar_type type, int peer, int tag,
+    status p2p_call(bool            send,
+        void*                       data,
+        std::size_t                 count,
+        scalar_type                 type,
+        int                         peer,
+        int                         tag,
         std::shared_ptr<p2p_shared> shared)
     {
         return this->call_status(
-            [=, this]
-            {
-                return this->p2p_body(send, data, count, type, peer, tag, shared);
-            });
+            [=, this] { return this->p2p_body(send, data, count, type, peer, tag, shared); });
     }
 
     std::unique_ptr<request> p2p_post(
@@ -804,7 +744,12 @@ private:
         return std::unique_ptr<request>(new p2p_request(std::move(future), shared));
     }
 
-    status p2p_body(bool send, void* data, std::size_t count, scalar_type type, int peer, int tag,
+    status p2p_body(bool                   send,
+        void*                              data,
+        std::size_t                        count,
+        scalar_type                        type,
+        int                                peer,
+        int                                tag,
         const std::shared_ptr<p2p_shared>& shared)
     {
         if (peer < 0 || peer >= mesh_->size || tag < 0)
@@ -871,8 +816,12 @@ private:
             });
     }
 
-    status reduce_body(
-        const void* input, void* output, std::size_t count, scalar_type type, reduction op, int root)
+    status reduce_body(const void* input,
+        void*                      output,
+        std::size_t                count,
+        scalar_type                type,
+        reduction                  op,
+        int                        root)
     {
         return with_scalar(type,
             [&](auto identity) -> status
@@ -993,8 +942,8 @@ private:
         return with_scalar(type,
             [&](auto identity) -> status
             {
-                using value_type = typename decltype(identity)::type;
-                const std::size_t total = chunk * static_cast<std::size_t>(mesh_->size);
+                using value_type            = typename decltype(identity)::type;
+                const std::size_t     total = chunk * static_cast<std::size_t>(mesh_->size);
                 gloo::AlltoallOptions options(mesh_->context);
                 options.setInput(static_cast<value_type*>(const_cast<void*>(input)), total);
                 options.setOutput(static_cast<value_type*>(output), total);
@@ -1012,10 +961,9 @@ private:
         {
             return status::UNSUPPORTED_OPERATION;
         }
-        const std::size_t total = count * static_cast<std::size_t>(mesh_->size);
+        const std::size_t         total = count * static_cast<std::size_t>(mesh_->size);
         std::vector<std::uint8_t> reduced(total * width);
-        const status              reduced_status =
-            this->all_reduce_body(input, reduced.data(), total, type, op);
+        const status reduced_status = this->all_reduce_body(input, reduced.data(), total, type, op);
         if (reduced_status != status::SUCCESS)
         {
             return reduced_status;
@@ -1035,11 +983,10 @@ private:
 
     std::unique_ptr<communicator> split_body(int color, int key)
     {
-        const int         world = mesh_->size;
-        std::vector<int>  packed(static_cast<std::size_t>(world) * 3);
-        const int         mine[3] = {color, key, mesh_->rank};
-        const status      gathered =
-            this->all_gather_body(mine, packed.data(), 3, scalar_type::INT);
+        const int        world = mesh_->size;
+        std::vector<int> packed(static_cast<std::size_t>(world) * 3);
+        const int        mine[3]  = {color, key, mesh_->rank};
+        const status     gathered = this->all_gather_body(mine, packed.data(), 3, scalar_type::INT);
         const std::uint32_t sequence = mesh_->split_seq++;
         if (gathered != status::SUCCESS || color < 0)
         {
@@ -1080,14 +1027,15 @@ private:
         }
         const int new_rank = static_cast<int>(std::distance(group.begin(), found));
 
-        auto child          = std::make_shared<session>();
-        child->device       = mesh_->device;
-        child->backing      = mesh_->backing;
-        child->prefix       = mesh_->prefix + "s" + std::to_string(sequence) + "c" + std::to_string(color) + "/";
-        child->rank         = new_rank;
-        child->size         = static_cast<int>(group.size());
-        child->context      = std::make_shared<gloo::rendezvous::Context>(child->rank, child->size);
-        auto bridge         = std::make_shared<store_bridge>(child->backing, child->prefix);
+        auto child     = std::make_shared<session>();
+        child->device  = mesh_->device;
+        child->backing = mesh_->backing;
+        child->prefix =
+            mesh_->prefix + "s" + std::to_string(sequence) + "c" + std::to_string(color) + "/";
+        child->rank    = new_rank;
+        child->size    = static_cast<int>(group.size());
+        child->context = std::make_shared<gloo::rendezvous::Context>(child->rank, child->size);
+        auto bridge    = std::make_shared<store_bridge>(child->backing, child->prefix);
         child->context->connectFullMesh(bridge, child->device);
         child->context->setTimeout(std::chrono::hours(1));
         return std::make_unique<gloo_communicator>(std::move(child), capabilities_);
@@ -1097,8 +1045,11 @@ private:
     capabilities             capabilities_{};
 };
 
-std::shared_ptr<session> connect_mesh(
-    std::shared_ptr<store> rendezvous, int rank, int size, const std::string& hostname, const std::string& prefix)
+std::shared_ptr<session> connect_mesh(std::shared_ptr<store> rendezvous,
+    int                                                      rank,
+    int                                                      size,
+    const std::string&                                       hostname,
+    const std::string&                                       prefix)
 {
     if (!rendezvous || rank < 0 || size < 1 || rank >= size)
     {
@@ -1151,6 +1102,9 @@ std::unique_ptr<gloo_runtime> gloo_runtime::create(
 
 gloo_runtime::~gloo_runtime() = default;
 
-communicator& gloo_runtime::world() { return *world_; }
+communicator& gloo_runtime::world()
+{
+    return *world_;
+}
 
 }  // namespace parallel_communicator

@@ -5,8 +5,8 @@
 #include <iostream>
 
 #include "macros.h"
-#include "parallel_process.h"
 #include "mpi_controller.h"
+#include "parallel_process.h"
 
 namespace parallel_communicator
 {

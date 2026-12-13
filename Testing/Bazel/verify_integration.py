@@ -19,7 +19,7 @@ def run(command, **kwargs):
     return subprocess.run(list(map(str, command)), check=True, **kwargs)
 
 
-def verify_package(package, work):
+def verify_package(package, work) -> None:
     original = work / "installation-original"
     original.mkdir()
     with tarfile.open(package) as archive:
@@ -48,7 +48,7 @@ def verify_package(package, work):
     run(["ctest", "--test-dir", build, "--output-on-failure"], env=environment)
 
 
-def verify_relocation(work, output_root=None):
+def verify_relocation(work, output_root=None) -> None:
     executable = shutil.which("bazelisk") or shutil.which("bazel")
     if not executable:
         raise RuntimeError("Bazel is required for the relocation check")
@@ -89,10 +89,12 @@ def verify_relocation(work, output_root=None):
             raise RuntimeError("The vendored repository lock was not populated")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--package", type=Path, help="Tarball produced by //:parallel_communicator_pkg_tar"
+        "--package",
+        type=Path,
+        help="Tarball produced by //:parallel_communicator_pkg_tar",
     )
     parser.add_argument(
         "--relocation",

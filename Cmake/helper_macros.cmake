@@ -5,8 +5,8 @@
 # ParallelCommunicator Helper Macros Module
 
 # This module provides utility macros for common CMake operations used
-# throughout the ParallelCommunicator build system, including source file filtering and
-# organization.
+# throughout the ParallelCommunicator build system, including source file
+# filtering and organization.
 
 # Include guard to prevent multiple inclusions
 include_guard(GLOBAL)
@@ -56,12 +56,13 @@ function(parallel_communicator_target_optional_icecc target_name enable_var)
   endif()
   if(PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE)
     set_property(
-      TARGET "${target_name}" PROPERTY CXX_COMPILER_LAUNCHER
-                                       "${PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE}"
+      TARGET "${target_name}"
+      PROPERTY CXX_COMPILER_LAUNCHER
+               "${PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE}"
     )
     set_property(
-      TARGET "${target_name}" PROPERTY C_COMPILER_LAUNCHER
-                                       "${PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE}"
+      TARGET "${target_name}"
+      PROPERTY C_COMPILER_LAUNCHER "${PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE}"
     )
     message(STATUS "Icecream compiler launcher for ${target_name}: "
                    "${PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE}"

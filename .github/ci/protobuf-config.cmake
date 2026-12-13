@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
 
 # Ubuntu's libprotobuf-dev does not install a CMake package. gRPC's package
-# still asks for Protobuf via find_dependency(CONFIG), so this file supplies
-# the two targets this repository uses.
+# still asks for Protobuf via find_dependency(CONFIG), so this file supplies the
+# two targets this repository uses.
 if(NOT TARGET protobuf::libprotobuf)
   find_library(_pc_protobuf_library NAMES protobuf REQUIRED)
   find_path(_pc_protobuf_include NAMES google/protobuf/message.h REQUIRED)
