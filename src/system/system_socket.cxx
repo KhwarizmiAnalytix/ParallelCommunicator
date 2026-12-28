@@ -174,7 +174,7 @@ int system_socket::BindSocket(int socketdescriptor, int port)
     server.sin_port        = htons(port);
     // Allow the socket to be bound to an address that is already in use
     int opt  = 1;
-    int iErr = ~MACRO_SYSTEM_ERROR_RETURN;
+    int iErr = 0;  // any value other than MACRO_SYSTEM_ERROR_RETURN
 #if defined(_WIN32) || defined(SO_REUSEADDR)
     MACRO_RESTART_INTERRUPTED_SYSTEM_CALL(
         setsockopt(

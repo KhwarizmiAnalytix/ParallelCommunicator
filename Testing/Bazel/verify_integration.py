@@ -3,23 +3,27 @@
 
 """Exercise installed consumers and lockfile relocation outside the source tree."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import shutil
 import subprocess
 import tarfile
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run(command, **kwargs):
+def run(command: Sequence[str | Path], **kwargs: Any) -> None:
     print("Running:", subprocess.list2cmdline(list(map(str, command))), flush=True)
-    return subprocess.run(list(map(str, command)), check=True, **kwargs)
+    subprocess.run(list(map(str, command)), check=True, **kwargs)
 
 
-def verify_package(package, work) -> None:
+def verify_package(package: Path, work: Path) -> None:
     original = work / "installation-original"
     original.mkdir()
     with tarfile.open(package) as archive:
@@ -48,7 +52,7 @@ def verify_package(package, work) -> None:
     run(["ctest", "--test-dir", build, "--output-on-failure"], env=environment)
 
 
-def verify_relocation(work, output_root=None) -> None:
+def verify_relocation(work: Path, output_root: Path | None = None) -> None:
     executable = shutil.which("bazelisk") or shutil.which("bazel")
     if not executable:
         raise RuntimeError("Bazel is required for the relocation check")

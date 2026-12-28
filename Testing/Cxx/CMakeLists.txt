@@ -19,8 +19,8 @@ if(MPIEXEC_EXECUTABLE)
   )
   string(CONCAT _pc_mpiexec_version "${_pc_mpiexec_out}" "${_pc_mpiexec_err}")
 endif()
-set(_pc_mpi_identity
-    "${_pc_mpiexec_version} ${MPIEXEC_EXECUTABLE} ${MPI_CXX_COMPILER_INCLUDE_DIRS} ${MPI_C_HEADER_DIR}"
+set(_pc_mpi_identity "${_pc_mpiexec_version} ${MPIEXEC_EXECUTABLE} \
+${MPI_CXX_COMPILER_INCLUDE_DIRS} ${MPI_C_HEADER_DIR}"
 )
 if(_pc_mpi_identity MATCHES "Open MPI|[Oo]pen-?mpi")
   set(_pc_mpiexec_extra "--oversubscribe")
@@ -34,9 +34,9 @@ function(parallel_communicator_add_legacy_test source_file entrypoint)
   get_filename_component(_name "${source_file}" NAME_WE)
   set(_sources "${CMAKE_CURRENT_SOURCE_DIR}/${source_file}")
   set(_driver "${_pc_test_dir}/${_name}_main.cxx")
-  file(
-    WRITE "${_driver}"
-    "extern int ${entrypoint}(int, char*[]);\nint main(int argc, char** argv)\n{\n  return ${entrypoint}(argc, argv);\n}\n"
+  file(WRITE "${_driver}"
+       "extern int ${entrypoint}(int, char*[]);\nint main(int argc, char** \
+argv)\n{\n  return ${entrypoint}(argc, argv);\n}\n"
   )
   list(APPEND _sources "${_driver}")
   if(ARG_EXTRA_SOURCES)
@@ -113,10 +113,10 @@ if(PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS
   add_library(Logging::Logging SHARED IMPORTED GLOBAL)
   set_target_properties(
     Logging::Logging
-    PROPERTIES
-      IMPORTED_LOCATION "${PARALLEL_COMMUNICATOR_LOGGING_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES
-      "${PARALLEL_COMMUNICATOR_LOGGING_ROOT};${PARALLEL_COMMUNICATOR_LOGGING_ROOT}/include"
+    PROPERTIES IMPORTED_LOCATION "${PARALLEL_COMMUNICATOR_LOGGING_LIBRARY}"
+               INTERFACE_INCLUDE_DIRECTORIES
+               "${PARALLEL_COMMUNICATOR_LOGGING_ROOT};\
+${PARALLEL_COMMUNICATOR_LOGGING_ROOT}/include"
   )
 endif()
 if(PARALLEL_COMMUNICATOR_ENABLE_ADAPTERS)

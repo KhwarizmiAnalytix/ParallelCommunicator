@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
 
-"""One configuration and execution path for ParallelCommunicator's Bazel setup commands."""
+"""One configuration and execution path for the Bazel setup commands."""
+
+from __future__ import annotations
 
 import argparse
 import os
@@ -9,12 +11,14 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 ACTIONS = {"config", "build", "test", "coverage", "clean"}
 
 
-def boolean(value) -> bool:
+def boolean(value: str) -> bool:
     if value.lower() in ("on", "true", "1", "yes"):
         return True
     if value.lower() in ("off", "false", "0", "no"):
@@ -22,10 +26,12 @@ def boolean(value) -> bool:
     raise argparse.ArgumentTypeError("expected on or off")
 
 
-def argument_parser():
+def argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build ParallelCommunicator with Bazel. Named options override dotted shortcuts.",
-        epilog="Examples: build.test.release; config.shared --target //:ParallelCommunicator; coverage --compiler clang",
+        description="Build ParallelCommunicator with Bazel. Named options override "
+        "dotted shortcuts.",
+        epilog="Examples: build.test.release; config.shared --target "
+        "//:ParallelCommunicator; coverage --compiler clang",
         allow_abbrev=False,
     )
     parser.add_argument(
@@ -53,10 +59,12 @@ def argument_parser():
     return parser
 
 
-def parse_arguments(arguments):
+def parse_arguments(
+    arguments: list[str],
+) -> tuple[argparse.Namespace, dict[str, Any], set[str]]:
     parser = argument_parser()
     named, remaining = parser.parse_known_args(arguments)
-    legacy = dict(
+    legacy: dict[str, Any] = dict(
         compiler="default",
         mode="dbg",
         standard="20",
@@ -117,7 +125,7 @@ def parse_arguments(arguments):
     return named, legacy, actions
 
 
-def compiler_pair(compiler):
+def compiler_pair(compiler: str) -> tuple[str, str] | None:
     if compiler == "default":
         return None
     if compiler == "msvc":
@@ -145,14 +153,16 @@ def compiler_pair(compiler):
     raise ValueError(f"Unsupported compiler {compiler!r}")
 
 
-def valid_lcov(text):
+def valid_lcov(text: str) -> bool:
     return any(line.startswith("SF:") for line in text.splitlines()) and any(
         re.fullmatch(r"DA:\d+,\d+(?:,.*)?", line) for line in text.splitlines()
     )
 
 
 class BazelBuild:
-    def __init__(self, arguments, root=None) -> None:
+    """Translate setup options into Bazel commands and run them."""
+
+    def __init__(self, arguments: list[str], root: Path | None = None) -> None:
         self.options, self.settings, self.actions = parse_arguments(arguments)
         self.root = Path(root or Path(__file__).resolve().parents[2]).resolve()
         executable = shutil.which("bazelisk") or shutil.which("bazel")
@@ -194,7 +204,13 @@ class BazelBuild:
             self.flags.append(f"--define={key}={str(value).lower()}")
         self.targets = self.options.target or ["//..."]
 
-    def run(self, action, extra=(), targets=True, capture=False):
+    def run(
+        self,
+        action: str,
+        extra: Sequence[str] = (),
+        targets: bool = True,
+        capture: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
         command = (
             self.prefix
             + [action]
@@ -208,12 +224,12 @@ class BazelBuild:
             command, cwd=self.root, check=True, text=True, capture_output=capture
         )
 
-    def info(self, key):
+    def info(self, key: str) -> str:
         return self.run("info", [key], targets=False, capture=True).stdout.strip()
 
-    def llvm_tool(self, name):
-        compiler = compiler_pair(self.settings["compiler"])[0]
-        resolved = shutil.which(compiler)
+    def llvm_tool(self, name: str) -> str:
+        pair = compiler_pair(self.settings["compiler"])
+        resolved = shutil.which(pair[0]) if pair else None
         if resolved:
             sibling = Path(resolved).resolve().with_name(name)
             if sibling.is_file():
@@ -224,9 +240,9 @@ class BazelBuild:
             )
             return result.stdout.strip()
         tool = shutil.which(name)
-        if not tool:
-            raise RuntimeError(f"{name} is required to collect Clang coverage")
-        return tool
+        if tool is not None:
+            return tool
+        raise RuntimeError(f"{name} is required to collect Clang coverage")
 
     def coverage(self) -> None:
         clang = "clang" in self.settings["compiler"].lower()
@@ -304,8 +320,9 @@ class BazelBuild:
         return 0
 
 
-def dispatch(arguments, root=None):
-    # Keep the existing explicit raw-command escape hatch, with normal failure propagation.
+def dispatch(arguments: list[str], root: Path | None = None) -> int | None:
+    # Keep the existing explicit raw-command escape hatch, with normal failure
+    # propagation.
     if arguments[:1] == ["--"]:
         executable = shutil.which("bazelisk") or shutil.which("bazel")
         if not executable:

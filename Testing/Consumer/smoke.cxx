@@ -13,10 +13,12 @@
 #include "types.h"
 
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <vector>
 
 int main()
+try
 {
     parallel_communicator::local_runtime runtime;
     parallel_communicator::communicator& comm = runtime.world();
@@ -53,4 +55,9 @@ int main()
 
     std::cout << "consumer smoke: ok\n";
     return 0;
+}
+catch (const std::exception& error)
+{
+    std::cerr << "consumer smoke: " << error.what() << '\n';
+    return 1;
 }

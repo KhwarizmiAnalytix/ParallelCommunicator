@@ -6,6 +6,7 @@
 #include "type_traits.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <vector>
 
@@ -59,15 +60,15 @@ STANDARD_OPERATION_DEFINITION(Product, A[i] * B[i]);
 STANDARD_OPERATION_FLOAT_OVERRIDE(LogicalAnd);
 STANDARD_OPERATION_DEFINITION(LogicalAnd, A[i] && B[i]);
 STANDARD_OPERATION_FLOAT_OVERRIDE(BitwiseAnd);
-STANDARD_OPERATION_DEFINITION(BitwiseAnd, A[i] & B[i]);
+STANDARD_OPERATION_DEFINITION(BitwiseAnd, std::bit_and<>{}(A[i], B[i]));
 STANDARD_OPERATION_FLOAT_OVERRIDE(LogicalOr);
 STANDARD_OPERATION_DEFINITION(LogicalOr, A[i] || B[i]);
 STANDARD_OPERATION_FLOAT_OVERRIDE(BitwiseOr);
-STANDARD_OPERATION_DEFINITION(BitwiseOr, A[i] | B[i]);
+STANDARD_OPERATION_DEFINITION(BitwiseOr, std::bit_or<>{}(A[i], B[i]));
 STANDARD_OPERATION_FLOAT_OVERRIDE(LogicalXor);
 STANDARD_OPERATION_DEFINITION(LogicalXor, (!A[i] && B[i]) || (A[i] && !B[i]));
 STANDARD_OPERATION_FLOAT_OVERRIDE(BitwiseXor);
-STANDARD_OPERATION_DEFINITION(BitwiseXor, A[i] ^ B[i]);
+STANDARD_OPERATION_DEFINITION(BitwiseXor, std::bit_xor<>{}(A[i], B[i]));
 
 //=============================================================================
 parallel_communicator::parallel_communicator()
@@ -141,7 +142,10 @@ int parallel_communicator::BroadcastVoidArray(
         {
             if (i != this->local_process_id_)
             {
-                result &= this->SendVoidArray(data, length, type, i, BROADCAST_TAG);
+                if (this->SendVoidArray(data, length, type, i, BROADCAST_TAG) == 0)
+                {
+                    result = 0;
+                }
             }
         }
         return result;
@@ -173,8 +177,11 @@ int parallel_communicator::GatherVoidArray(
         {
             if (this->local_process_id_ != i)
             {
-                result &= this->ReceiveVoidArray(
-                    dest + i * length * typeSize, length, type, i, GATHER_TAG);
+                if (this->ReceiveVoidArray(
+                        dest + i * length * typeSize, length, type, i, GATHER_TAG) == 0)
+                {
+                    result = 0;
+                }
             }
         }
         return result;
@@ -213,8 +220,11 @@ int parallel_communicator::GatherVVoidArray(const void* sendBuffer,
         {
             if (this->local_process_id_ != i)
             {
-                result &= this->ReceiveVoidArray(
-                    dest + offsets[i] * typeSize, recvLengths[i], type, i, GATHERV_TAG);
+                if (this->ReceiveVoidArray(
+                        dest + offsets[i] * typeSize, recvLengths[i], type, i, GATHERV_TAG) == 0)
+                {
+                    result = 0;
+                }
             }
         }
         return result;
@@ -250,8 +260,11 @@ int parallel_communicator::ScatterVoidArray(
             }
             else
             {
-                result &=
-                    this->SendVoidArray(src + i * length * typeSize, length, type, i, SCATTER_TAG);
+                if (this->SendVoidArray(
+                        src + i * length * typeSize, length, type, i, SCATTER_TAG) == 0)
+                {
+                    result = 0;
+                }
             }
         }
         return result;
@@ -287,8 +300,11 @@ int parallel_communicator::ScatterVVoidArray(const void* sendBuffer,
         {
             if (this->local_process_id_ != i)
             {
-                result &= this->SendVoidArray(
-                    src + offsets[i] * typeSize, sendLengths[i], type, i, SCATTERV_TAG);
+                if (this->SendVoidArray(
+                        src + offsets[i] * typeSize, sendLengths[i], type, i, SCATTERV_TAG) == 0)
+                {
+                    result = 0;
+                }
             }
         }
         // Send to myself last in case send and receive buffers are the same.
@@ -307,8 +323,14 @@ int parallel_communicator::AllGatherVoidArray(
     const void* sendBuffer, void* recvBuffer, int64_t length, int type)
 {
     int result = 1;
-    result &= this->GatherVoidArray(sendBuffer, recvBuffer, length, type, 0);
-    result &= this->BroadcastVoidArray(recvBuffer, length * this->number_of_processes_, type, 0);
+    if (this->GatherVoidArray(sendBuffer, recvBuffer, length, type, 0) == 0)
+    {
+        result = 0;
+    }
+    if (this->BroadcastVoidArray(recvBuffer, length * this->number_of_processes_, type, 0) == 0)
+    {
+        result = 0;
+    }
     return result;
 }
 //-----------------------------------------------------------------------------
@@ -320,8 +342,11 @@ int parallel_communicator::AllGatherVVoidArray(const void* sendBuffer,
     int                                                    type)
 {
     int result = 1;
-    result &=
-        this->GatherVVoidArray(sendBuffer, recvBuffer, sendLength, recvLengths, offsets, type, 0);
+    if (this->GatherVVoidArray(sendBuffer, recvBuffer, sendLength, recvLengths, offsets, type, 0) ==
+        0)
+    {
+        result = 0;
+    }
     // Find the maximum place in the array that contains data.
     int64_t maxIndex = 0;
     for (int i = 0; i < this->number_of_processes_; i++)
@@ -329,7 +354,10 @@ int parallel_communicator::AllGatherVVoidArray(const void* sendBuffer,
         int64_t index = recvLengths[i] + offsets[i];
         maxIndex      = (maxIndex < index) ? index : maxIndex;
     }
-    result &= this->BroadcastVoidArray(recvBuffer, maxIndex, type, 0);
+    if (this->BroadcastVoidArray(recvBuffer, maxIndex, type, 0) == 0)
+    {
+        result = 0;
+    }
     return result;
 }
 

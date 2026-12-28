@@ -16,7 +16,7 @@ public:
     static MyProcess* New();
     MACRO_CORE_TYPE(MyProcess, parallel_process);
 
-    virtual void Execute() override;
+    void Execute() override;
 
     void SetArgs(int anArgc, char* anArgv[]);
 

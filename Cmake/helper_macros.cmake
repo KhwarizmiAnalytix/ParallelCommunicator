@@ -48,7 +48,8 @@ function(parallel_communicator_target_optional_icecc target_name enable_var)
   if(NOT TARGET "${target_name}")
     message(
       FATAL_ERROR
-        "parallel_communicator_target_optional_icecc: target '${target_name}' does not exist"
+        "parallel_communicator_target_optional_icecc: target '${target_name}' \
+does not exist"
     )
   endif()
   if(NOT PARALLEL_COMMUNICATOR_ICECC_EXECUTABLE)

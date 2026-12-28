@@ -4,6 +4,7 @@
 #include "parallel_dummy_controller.h"
 
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <stdexcept>

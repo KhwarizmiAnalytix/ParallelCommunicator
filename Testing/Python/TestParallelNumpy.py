@@ -37,12 +37,15 @@
 # print('-----------------------')
 # PRINT( "SUM ones:", algs.sum(rtData / rtData) - total_npts )
 
-# PRINT( "SUM sin:", (algs.sum(algs.sin(rtData) + 1) - numpy.sum(numpy.sin(rtData2) + 1)) / numpy.sum(numpy.sin(rtData2) + 1) )
+# PRINT( "SUM sin:", (algs.sum(algs.sin(rtData) + 1) - numpy.sum(numpy.sin(rtData2) +
+# 1)) / numpy.sum(numpy.sin(rtData2) + 1) )
 
 # PRINT( "rtData min:", algs.min(rtData) - numpy.min(rtData2) )
 # PRINT( "rtData max:", algs.max(rtData) - numpy.max(rtData2) )
-# PRINT( "rtData sum:", (algs.sum(rtData) - numpy.sum(rtData2)) / (2*numpy.sum(rtData2)) )
-# PRINT( "rtData mean:", (algs.mean(rtData) - numpy.mean(rtData2)) / (2*numpy.mean(rtData2)) )
+# PRINT( "rtData sum:", (algs.sum(rtData) - numpy.sum(rtData2)) / (2*numpy.sum(rtData2))
+# )
+# PRINT( "rtData mean:", (algs.mean(rtData) - numpy.mean(rtData2)) /
+# (2*numpy.mean(rtData2)) )
 # PRINT( "rtData var:", (algs.var(rtData) - numpy.var(rtData2)) / numpy.var(rtData2) )
 # PRINT( "rtData std:", (algs.std(rtData) - numpy.std(rtData2)) / numpy.std(rtData2) )
 
@@ -54,7 +57,8 @@
 # PRINT( "grad max 1:", algs.sum(algs.max(grad, 1)) - numpy.sum(numpy.max(grad2, 1)) )
 # PRINT( "grad sum 1:", algs.sum(algs.sum(grad, 1)) - numpy.sum(numpy.sum(grad2, 1)) )
 # PRINT( "grad var:", (algs.var(grad) - numpy.var(grad2)) / numpy.var(grad2) )
-# PRINT( "grad var 0:", (algs.var(grad, 0) - numpy.var(grad2, 0)) / numpy.var(grad2, 0) )
+# PRINT( "grad var 0:", (algs.var(grad, 0) - numpy.var(grad2, 0)) / numpy.var(grad2, 0)
+# )
 
 # w = parallel_communicator.RTAnalyticSource()
 # # Update with ghost level because gradient needs it
@@ -73,7 +77,9 @@
 # # Crop the any ghost points out
 # org_ext = w.GetOutput().GetExtent()
 # ext = list(org_ext)
-# wext = w.GetOutputInformation(0).Get(parallel_communicator.StreamingDemandDrivenPipeline.WHOLE_EXTENT())
+# wext =
+# w.GetOutputInformation(0).Get(parallel_communicator.
+#     StreamingDemandDrivenPipeline.WHOLE_EXTENT())
 # for i in range(3):
 # if ext[2*i] != wext[2*i]:
 # ext[2*i] = ext[2*i] + 2
@@ -82,7 +88,7 @@
 # if ext != list(org_ext):
 # w.GetOutput().Crop(ext)
 
-# # Croppped arrays
+# # Cropped arrays
 # rtData = ds.PointData['RTData']
 # grad = ds.PointData['gradient']
 
@@ -104,7 +110,8 @@
 
 # # Check that we can disable parallelism by using a dummy controller
 # # even when a global controller is set
-# assert algs.sum(rtData / rtData, controller=parallel_communicator.parallel_dummy_controller()) != total_npts
+# assert algs.sum(rtData / rtData,
+#     controller=parallel_communicator.parallel_dummy_controller()) != total_npts
 
 # # Test where arrays are NoneArray on one of the ranks.
 # if size > 1:
@@ -159,8 +166,10 @@
 
 # datasets.append(dsa.WrapDataObject(image))
 
-# rtData3 = dsa.CompositeDataArray([datasets[0].PointData['RTData'], datasets[1].PointData['RTData']])
-# grad3 = dsa.CompositeDataArray([datasets[0].PointData['gradient'], datasets[1].PointData['gradient']])
+# rtData3 = dsa.CompositeDataArray([datasets[0].PointData['RTData'],
+#     datasets[1].PointData['RTData']])
+# grad3 = dsa.CompositeDataArray([datasets[0].PointData['gradient'],
+#     datasets[1].PointData['gradient']])
 
 # testArrays(rtData3, rtData2, grad3, grad2, total_npts)
 
@@ -204,24 +213,28 @@
 # min = algs.min_per_block(array2, axis=axis)
 # res &= numpy.all(min.Arrays[NUM_BLOCKS - 1] == numpy.min(array, axis=axis))
 # all_min = algs.min(min, controller=dummy)
-# all_min_true = numpy.min([algs.min(array, controller=dummy), algs.min(array2, controller=dummy)])
+# all_min_true = numpy.min([algs.min(array, controller=dummy), algs.min(array2,
+#     controller=dummy)])
 # res &= all_min == all_min_true
 # max = algs.max_per_block(array2, axis=axis)
 # res &= numpy.all(max.Arrays[NUM_BLOCKS - 1] == numpy.max(array, axis=axis))
 # all_max = algs.max(max, controller=dummy)
-# all_max_true = numpy.max([algs.max(array, controller=dummy), algs.max(array2, controller=dummy)])
+# all_max_true = numpy.max([algs.max(array, controller=dummy), algs.max(array2,
+#     controller=dummy)])
 # res &= all_max == all_max_true
 # sum = algs.sum_per_block(array2, axis=axis)
 # sum_true = numpy.sum(array2.Arrays[0]) * (NUM_BLOCKS-1)
 # sum_true += numpy.sum(array.Arrays[0]) * 3
-# res &= numpy.sum(algs.sum(sum, controller=dummy) - algs.sum(sum_true, controller=dummy)) == 0
+# res &= numpy.sum(algs.sum(sum, controller=dummy) - algs.sum(sum_true,
+#     controller=dummy)) == 0
 # mean = algs.mean_per_block(array2, axis=axis)
 # res &= numpy.sum(mean.Arrays[0] - numpy.mean(array2.Arrays[0], axis=axis)) < 1E-6
 # if len(array.Arrays[0].shape) == 1:
 # stk = numpy.hstack
 # else:
 # stk = numpy.vstack
-# res &= numpy.sum(mean.Arrays[NUM_BLOCKS-2] - numpy.mean(stk((array.Arrays[0], array2.Arrays[0])), axis=axis)) < 1E-4
+# res &= numpy.sum(mean.Arrays[NUM_BLOCKS-2] - numpy.mean(stk((array.Arrays[0],
+#     array2.Arrays[0])), axis=axis)) < 1E-4
 # elif rank == 2:
 # min = algs.min_per_block(dsa.NoneArray, axis=axis)
 # max = algs.max_per_block(dsa.NoneArray, axis=axis)

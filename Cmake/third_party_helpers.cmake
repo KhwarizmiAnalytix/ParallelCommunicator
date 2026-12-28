@@ -254,8 +254,8 @@ if(NOT COMMAND add_third_party_library)
   # target2, etc. are tried in order
   #
   # Example: _create_third_party_interface_targets( "Fmt::fmt=fmt::fmt|fmt"
-  # "Gtest::gtest=GTest::gtest|gtest;Gtest::gtest_main=GTest::gtest_main|gtest_main"
-  # )
+  # "Gtest::gtest=GTest::gtest|gtest;
+  # Gtest::gtest_main=GTest::gtest_main|gtest_main" )
   #
   function(_create_third_party_interface_targets)
     set(parallel_communicator_targets ${ARGN})
@@ -305,8 +305,8 @@ if(NOT COMMAND add_third_party_library)
             )
             message(
               STATUS
-                "Created ${parallel_communicator_name} -> ${source_target} (INTERFACE wrapper "
-                "for IMPORTED target)"
+                "Created ${parallel_communicator_name} -> ${source_target} \
+(INTERFACE wrapper " "for IMPORTED target)"
             )
           else()
             # Check if source target is an alias and resolve it
@@ -317,8 +317,8 @@ if(NOT COMMAND add_third_party_library)
               add_library(${parallel_communicator_name} ALIAS ${aliased_target})
               message(
                 STATUS
-                  "Created ${parallel_communicator_name} -> ${source_target} (resolved to "
-                  "${aliased_target})"
+                  "Created ${parallel_communicator_name} -> ${source_target} \
+(resolved to " "${aliased_target})"
               )
             else()
               # Source is a real target, create alias directly
@@ -338,8 +338,8 @@ if(NOT COMMAND add_third_party_library)
       if(NOT target_created)
         message(
           WARNING
-            "Could not create alias ${parallel_communicator_name}: none of the source targets "
-            "exist (${source_targets})"
+            "Could not create alias ${parallel_communicator_name}: none of the \
+source targets " "exist (${source_targets})"
         )
       endif()
     endforeach()
@@ -402,10 +402,11 @@ if(NOT COMMAND add_third_party_library)
       "DISABLE_WARNINGS;AUTO_ADD_TO_DEPENDENCIES;EXCLUDE_FROM_ALL" # Options
                                                                    # (boolean
                                                                    # flags)
-      "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;INCLUDE_DIR;BINARY_DIR" # One-value
-                                                                                                # keywords
-      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;PARALLEL_COMMUNICATOR_TARGETS" # Multi-value
-                                                                       # keywords
+      # One-value keywords
+      "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;\
+INCLUDE_DIR;BINARY_DIR"
+      # Multi-value keywords
+      "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;PARALLEL_COMMUNICATOR_TARGETS"
       ${ARGN} # Arguments to parse
     )
 
@@ -517,10 +518,8 @@ if(NOT COMMAND add_third_party_library)
       set_property(
         GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "${_temp_libs}"
       )
-      message(
-        STATUS
-          "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
-          "(header-only)"
+      message(STATUS "Dependency: ${name}::${name} added to \
+PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS " "(header-only)"
       )
 
       # Add include directory to global include paths for project-wide access
@@ -612,7 +611,8 @@ if(NOT COMMAND add_third_party_library)
           )
         else()
           _create_third_party_interface_targets(
-            "${name}::${name}=${name}::${name}-header-only||${name}::${name}|${name}|${name}-static"
+            "${name}::${name}=${name}::${name}-header-only||\
+${name}::${name}|${name}|${name}-static"
           )
         endif()
 
@@ -627,10 +627,8 @@ if(NOT COMMAND add_third_party_library)
             GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
                             "${_temp_libs}"
           )
-          message(
-            STATUS
-              "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS "
-              "(external)"
+          message(STATUS "Dependency: ${name}::${name} added to \
+PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS " "(external)"
           )
         endif()
 
@@ -880,9 +878,8 @@ if(NOT COMMAND add_third_party_library)
             GLOBAL PROPERTY _PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS
                             "${_temp_libs}"
           )
-          message(
-            STATUS
-              "Dependency: ${name}::${name} added to PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS"
+          message(STATUS "Dependency: ${name}::${name} added to \
+PARALLEL_COMMUNICATOR_DEPENDENCY_LIBS"
           )
         endif()
 

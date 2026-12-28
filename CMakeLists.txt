@@ -279,7 +279,8 @@ if(PARALLEL_COMMUNICATOR_ENABLE_GRPC)
   if(NOT _pc_protoc OR NOT _pc_grpc_plugin)
     message(
       FATAL_ERROR
-        "PARALLEL_COMMUNICATOR_ENABLE_GRPC could not locate protoc or grpc_cpp_plugin"
+        "PARALLEL_COMMUNICATOR_ENABLE_GRPC could not locate protoc or \
+grpc_cpp_plugin"
     )
   endif()
   set(_pc_grpc_gen "${CMAKE_CURRENT_BINARY_DIR}/grpc")
@@ -753,8 +754,8 @@ message("  Sanitizers          : ${PARALLEL_COMMUNICATOR_ENABLE_SANITIZER}")
 message("  Coverage            : ${PARALLEL_COMMUNICATOR_ENABLE_COVERAGE}")
 message("  Clang-tidy          : ${PARALLEL_COMMUNICATOR_ENABLE_CLANGTIDY}")
 message("  IWYU                : ${PARALLEL_COMMUNICATOR_ENABLE_IWYU}")
-message(
-  "  Cache               : ${PARALLEL_COMMUNICATOR_ENABLE_CACHE} (${PARALLEL_COMMUNICATOR_CACHE_BACKEND})"
+message("  Cache               : ${PARALLEL_COMMUNICATOR_ENABLE_CACHE} \
+(${PARALLEL_COMMUNICATOR_CACHE_BACKEND})"
 )
 message("  Icecc               : ${PARALLEL_COMMUNICATOR_ENABLE_ICECC}")
 message("  LTO mode            : ${PARALLEL_COMMUNICATOR_LTO_MODE}")

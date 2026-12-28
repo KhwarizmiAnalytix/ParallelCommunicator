@@ -41,7 +41,7 @@ inline std::uint64_t take_u64(const std::uint8_t* at)
     std::uint64_t value = 0;
     for (int i = 0; i < 8; ++i)
     {
-        value = (value << 8) | at[i];
+        value = (value << 8U) | at[i];
     }
     return value;
 }
@@ -62,10 +62,10 @@ template <typename T> status send_object(communicator& comm, const T& obj, int d
     codec.save(writer, obj);
 
     std::uint8_t header[8] = {};
-    for (int i = 0; i < 8; ++i)
+    for (unsigned int i = 0; i < 8U; ++i)
     {
-        header[i] =
-            static_cast<std::uint8_t>(static_cast<std::uint64_t>(payload.size()) >> ((7 - i) * 8));
+        header[i] = static_cast<std::uint8_t>(
+            static_cast<std::uint64_t>(payload.size()) >> ((7U - i) * 8U));
     }
     if (comm.send_bytes(header, sizeof(header), destination, tag) != status::SUCCESS)
     {

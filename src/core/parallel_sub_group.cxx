@@ -3,6 +3,7 @@
 #include "parallel_sub_group.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <iostream>
 
@@ -68,9 +69,10 @@ int parallel_sub_group::computeFanInTargets()
     this->nTo   = 0;
     this->nFrom = 0;
 
-    for (i = 1; i < this->nmembers; i <<= 1)
+    for (i = 1; i < this->nmembers; i *= 2)
     {
-        int other = this->myLocalRank ^ i;
+        int other = static_cast<int>(
+            static_cast<unsigned int>(this->myLocalRank) ^ static_cast<unsigned int>(i));
 
         if (other >= this->nmembers)
         {
@@ -157,10 +159,11 @@ void parallel_sub_group::setGatherPattern(int root, int length)
     this->gatherRoot   = root;
     this->gatherLength = length;
 
-    int clogn;  // ceiling(log2(this->nmembers))
-    for (clogn = 0; 1 << clogn < this->nmembers; clogn++)
-    {
-    }
+    // ceiling(log2(this->nmembers))
+    int const clogn =
+        (this->nmembers <= 1)
+            ? 0
+            : static_cast<int>(std::bit_width(static_cast<unsigned int>(this->nmembers - 1)));
 
     int left  = 0;
     int right = this->nmembers - 1;

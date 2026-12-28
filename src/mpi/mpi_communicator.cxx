@@ -142,38 +142,66 @@ inline MPI_Datatype mpi_communicator_get_mpi_type(int scalar_type)
 inline int mpi_communicator_get_scalar_type(MPI_Datatype type)
 {
     if (type == MPI_FLOAT)
+    {
         return SCALAR_FLOAT;
+    }
     if (type == MPI_DOUBLE)
+    {
         return SCALAR_DOUBLE;
+    }
     if (type == MPI_BYTE)
+    {
         return SCALAR_CHAR;
+    }
     if (type == MPI_CHAR)
+    {
         return SCALAR_CHAR;
+    }
     if (type == MPI_UNSIGNED_CHAR)
+    {
         return SCALAR_UNSIGNED_CHAR;
+    }
 #ifdef MPI_SIGNED_CHAR
     if (type == MPI_SIGNED_CHAR)
+    {
         return SCALAR_SIGNED_CHAR;
+    }
 #endif
     if (type == MPI_SHORT)
+    {
         return SCALAR_SHORT;
+    }
     if (type == MPI_UNSIGNED_SHORT)
+    {
         return SCALAR_UNSIGNED_SHORT;
+    }
     if (type == MPI_INT)
+    {
         return SCALAR_INT;
+    }
     if (type == MPI_UNSIGNED)
+    {
         return SCALAR_UNSIGNED_INT;
+    }
     if (type == MPI_LONG)
+    {
         return SCALAR_LONG;
+    }
     if (type == MPI_UNSIGNED_LONG)
+    {
         return SCALAR_UNSIGNED_LONG;
+    }
 #ifdef MPI_LONG_LONG
     if (type == MPI_LONG_LONG)
+    {
         return SCALAR_LONG_LONG;
+    }
 #endif
 #ifdef MPI_UNSIGNED_LONG_LONG
     if (type == MPI_UNSIGNED_LONG_LONG)
+    {
         return SCALAR_UNSIGNED_LONG_LONG;
+    }
 #endif
 
     MACRO_LOG_WARNING("Received unrecognized MPI type.");
@@ -320,7 +348,9 @@ int mpi_communicator_reduce_data(const void* sendBuffer,
     MPI_Comm*                                comm)
 {
     if (!mpi_communicator_check_size(length))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     return MPI_Reduce(const_cast<void*>(sendBuffer),
         recvBuffer,
@@ -339,7 +369,9 @@ int mpi_communicator_all_reduce_data(const void* sendBuffer,
     MPI_Comm*                                    comm)
 {
     if (!mpi_communicator_check_size(length))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     return MPI_Allreduce(
         const_cast<void*>(sendBuffer), recvBuffer, length, mpiType, operation, *comm);
@@ -577,7 +609,9 @@ int mpi_communicator::Initialize(parallel_process_group* group)
 int mpi_communicator::SplitInitialize(parallel_communicator* oldcomm, int color, int key)
 {
     if (this->Initialized)
+    {
         return 0;
+    }
 
     mpi_communicator* mpiComm = mpi_communicator::SafeDownCast(oldcomm);
     if (!mpiComm)
@@ -1083,7 +1117,9 @@ int mpi_communicator::BroadcastVoidArray(void* data, int64_t length, int type, i
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(length))
+    {
         return 0;
+    }
     return CheckForMPIError(
         MPI_Bcast(data, length, mpi_communicator_get_mpi_type(type), root, *this->MPIComm->Handle));
 }
@@ -1096,7 +1132,9 @@ int mpi_communicator::GatherVoidArray(
     int numProc;
     MPI_Comm_size(*this->MPIComm->Handle, &numProc);
     if (!mpi_communicator_check_size(length * numProc))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     return CheckForMPIError(MPI_Gather(const_cast<void*>(sendBuffer),
         length,
@@ -1119,7 +1157,9 @@ int mpi_communicator::GatherVVoidArray(const void* sendBuffer,
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(sendLength))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     // We have to jump through several hoops to make sure int64_t arrays
     // become int arrays.
@@ -1186,7 +1226,9 @@ int mpi_communicator::ScatterVoidArray(
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(length))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     return CheckForMPIError(MPI_Scatter(const_cast<void*>(sendBuffer),
         length,
@@ -1209,7 +1251,9 @@ int mpi_communicator::ScatterVVoidArray(const void* sendBuffer,
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(recvLength))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     // We have to jump through several hoops to make sure int64_t arrays
     // become int arrays.
@@ -1279,7 +1323,9 @@ int mpi_communicator::AllGatherVoidArray(
     int numProc;
     MPI_Comm_size(*this->MPIComm->Handle, &numProc);
     if (!mpi_communicator_check_size(length * numProc))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     return CheckForMPIError(MPI_Allgather(const_cast<void*>(sendBuffer),
         length,
@@ -1300,7 +1346,9 @@ int mpi_communicator::AllGatherVVoidArray(const void* sendBuffer,
 {
     mpi_communicator_debug_barrier(this->MPIComm->Handle);
     if (!mpi_communicator_check_size(sendLength))
+    {
         return 0;
+    }
     MPI_Datatype mpiType = mpi_communicator_get_mpi_type(type);
     // We have to jump through several hoops to make sure int64_t arrays
     // become int arrays.

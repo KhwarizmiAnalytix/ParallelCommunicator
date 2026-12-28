@@ -4,6 +4,7 @@
 #include <string.h>
 #include <time.h>
 
+#include <exception>
 #include <iostream>
 #include <vector>
 
@@ -18,13 +19,14 @@
 // Update progress only on root node.
 #define COUT(msg)                                                                                  \
     if (controller->GetLocalProcessId() == 0)                                                      \
-        std::cout << "" msg << std::endl;
+        std::cout << "" msg << '\n';
 
 #include <random>
 
 double Random(double min, double max)
 {
-    std::mt19937                       rng(34265);
+    std::seed_seq                      seed{34265};  // fixed, so every process agrees
+    std::mt19937                       rng(seed);
     std::uniform_int_distribution<int> gen(0, 10000);  // uniform, unbiased
 
     double w = gen(rng) / 10000.0;
@@ -42,7 +44,7 @@ struct ExerciseMultiProcessControllerArgs
 
 //-----------------------------------------------------------------------------
 // A class to throw in the case of an error.
-class ExerciseMultiProcessControllerError
+class ExerciseMultiProcessControllerError : public std::exception
 {
 };
 
@@ -85,14 +87,16 @@ template <> void MatrixMultArray(const float* A, float* B, int64_t length)
 class MatrixMultOperation : public parallel_communicator::Operation
 {
 public:
-    void Function(const void* A, void* B, int64_t length, int type)
+    void Function(const void* A, void* B, int64_t length, int type) override
     {
         switch (type)
         {
             MACRO_PARALLEL_TEMPLATE(MatrixMultArray((const scalar_tag*)A, (scalar_tag*)B, length));
+        default:
+            break;
         }
     }
-    int Commutative() { return 0; }
+    int Commutative() override { return 0; }
 };
 
 //=============================================================================
@@ -190,9 +194,9 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
         {
             for (int j = 0; j < arraySize; j++)
             {
-                std::cout << sourceArrays[i][j];
+                std::cout << +sourceArrays[i][j];
             }
-            std::cout << std::endl;
+            std::cout << '\n';
         }
     }
 
@@ -205,14 +209,20 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
         if (i < rank)
         {
             controller->Receive(&buffer[0], arraySize, i, 9876);
-            result &= CompareArrays(&sourceArrays[i][0], &buffer[0], arraySize);
+            if (CompareArrays(&sourceArrays[i][0], &buffer[0], arraySize) == 0)
+            {
+                result = 0;
+            }
             controller->Send(&sourceArrays[rank][0], arraySize, i, 5432);
         }
         else if (i > rank)
         {
             controller->Send(&sourceArrays[rank][0], arraySize, i, 9876);
             controller->Receive(&buffer[0], arraySize, i, 5432);
-            result &= CompareArrays(&sourceArrays[i][0], &buffer[0], arraySize);
+            if (CompareArrays(&sourceArrays[i][0], &buffer[0], arraySize) == 0)
+            {
+                result = 0;
+            }
         }
     }
     CheckSuccess(controller, result);
@@ -411,11 +421,13 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
             {
                 baseType total = static_cast<baseType>(0);
                 for (int j = 0; j < numProc; j++)
+                {
                     total += sourceArrays[j][i];
+                }
                 if (!AreEqual(total, buffer[i]))
                 {
                     MACRO_LOG_WARNING(
-                        "Unequal computation in reduce: " << total << " vs. " << buffer[i]);
+                        "Unequal computation in reduce: " << +total << " vs. " << +buffer[i]);
                     result = 0;
                     break;
                 }
@@ -443,7 +455,7 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
             if (!AreEqual(totalArray[i], buffer[i]))
             {
                 MACRO_LOG_WARNING(
-                    "Unequal computation in reduce: " << totalArray[i] << " vs. " << buffer[i]);
+                    "Unequal computation in reduce: " << +totalArray[i] << " vs. " << +buffer[i]);
                 result = 0;
                 break;
             }
@@ -463,11 +475,13 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
         {
             baseType total = static_cast<baseType>(0);
             for (int j = 0; j < numProc; j++)
+            {
                 total += sourceArrays[j][i];
+            }
             if (!AreEqual(total, buffer[i]))
             {
                 MACRO_LOG_WARNING(
-                    "Unequal computation in reduce: " << total << " vs. " << buffer[i]);
+                    "Unequal computation in reduce: " << +total << " vs. " << +buffer[i]);
                 result = 0;
                 break;
             }
@@ -484,7 +498,7 @@ template <class baseType> void ExerciseType(parallel_multi_process_controller* c
         if (!AreEqual(totalArray[i], buffer[i]))
         {
             MACRO_LOG_WARNING(
-                "Unequal computation in reduce: " << totalArray[i] << " vs. " << buffer[i]);
+                "Unequal computation in reduce: " << +totalArray[i] << " vs. " << +buffer[i]);
             result = 0;
             break;
         }
@@ -499,8 +513,7 @@ static void Run(parallel_multi_process_controller* controller, void* _args)
         reinterpret_cast<ExerciseMultiProcessControllerArgs*>(_args);
     args->retval = 0;
 
-    COUT(<< std::endl
-         << "Exercising "
+    COUT(<< "\nExercising "
          << ", " << controller->GetNumberOfProcesses() << " processes");
 
     try
@@ -513,7 +526,7 @@ static void Run(parallel_multi_process_controller* controller, void* _args)
         ExerciseType<double>(controller);
         ExerciseType<int64_t>(controller);
     }
-    catch (ExerciseMultiProcessControllerError)
+    catch (const ExerciseMultiProcessControllerError&)
     {
         args->retval = 1;
     }
@@ -535,7 +548,9 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
     controller->SingleMethodExecute();
 
     if (args.retval)
+    {
         return args.retval;
+    }
 
     // Run the same tests, except this time on a subgroup of processes.
     // We make sure that each subgroup has at least one process in it.
@@ -560,7 +575,7 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
     if (subcontroller1 && subcontroller2)
     {
         std::cout << "**** ERROR: Process " << controller->GetLocalProcessId()
-                  << " belongs to both subgroups! ****" << std::endl;
+                  << " belongs to both subgroups! ****\n";
         subcontroller1->Delete();
         subcontroller2->Delete();
         return 1;
@@ -580,13 +595,13 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
     else
     {
         std::cout << "**** Error: Process " << controller->GetLocalProcessId()
-                  << " does not belong to either subgroup! ****" << std::endl;
+                  << " does not belong to either subgroup! ****\n";
     }
     try
     {
         CheckSuccess(controller, !args.retval);
     }
-    catch (ExerciseMultiProcessControllerError)
+    catch (const ExerciseMultiProcessControllerError&)
     {
         args.retval = 1;
     }
@@ -601,7 +616,7 @@ int ExerciseMultiProcessController(parallel_multi_process_controller* controller
     {
         CheckSuccess(controller, !args.retval);
     }
-    catch (ExerciseMultiProcessControllerError)
+    catch (const ExerciseMultiProcessControllerError&)
     {
         args.retval = 1;
     }

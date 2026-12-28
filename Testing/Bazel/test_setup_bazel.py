@@ -3,6 +3,8 @@
 
 """Regression checks for the public Bazel helper and failure handling."""
 
+from __future__ import annotations
+
 import contextlib
 import io
 import os
@@ -10,20 +12,24 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib import import_module
 from pathlib import Path
+from typing import Any
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Scripts"))
-from helpers import bazel
+bazel = import_module("helpers.bazel")
 
 
 class BazelSetupTests(unittest.TestCase):
+    """Check the Bazel commands that each documented option produces."""
+
     def setUp(self) -> None:
         self.output = contextlib.redirect_stdout(io.StringIO())
         self.output.__enter__()
         self.addCleanup(self.output.__exit__, None, None, None)
 
-    def build(self, args, root=None):
+    def build(self, args: list[str], root: Path | None = None) -> Any:
         with patch.object(bazel.shutil, "which", return_value="bazel"):
             return bazel.BazelBuild(args, root)
 
@@ -55,7 +61,7 @@ class BazelSetupTests(unittest.TestCase):
 
     def test_checkout_basename_does_not_select_project(self) -> None:
         with tempfile.TemporaryDirectory(prefix="parallel-copy-") as root:
-            b = self.build(["build", "--mpi", "on"], root)
+            b = self.build(["build", "--mpi", "on"], Path(root))
         self.assertIn("--define=parallel_communicator_enable_mpi=true", b.flags)
 
     def test_mpi_shortcut(self) -> None:
@@ -176,7 +182,7 @@ class BazelSetupTests(unittest.TestCase):
             report.write_text("stale exported report")
             b = self.build(["coverage", "--compiler", "clang"], root)
 
-            def run(action, extra) -> None:
+            def run(action: str, extra: list[str]) -> None:
                 self.assertEqual(action, "coverage")
                 self.assertFalse(combined.exists())
                 self.assertFalse(report.exists())
@@ -225,7 +231,7 @@ class BazelSetupTests(unittest.TestCase):
                         report.write_text(stale)
                         b = self.build(["coverage", "--compiler", compiler])
 
-                        def run(*args) -> None:
+                        def run(*args: str) -> None:
                             if content is not None:
                                 combined.write_text(content)
 
@@ -247,7 +253,7 @@ class BazelSetupTests(unittest.TestCase):
             content = "SF:src/logger.cpp\nDA:1,1\nend_of_record\n"
             b = self.build(["coverage", "--compiler", "gcc"])
 
-            def run(action, extra) -> None:
+            def run(action: str, extra: list[str]) -> None:
                 self.assertEqual(action, "coverage")
                 combined.write_text(content)
 

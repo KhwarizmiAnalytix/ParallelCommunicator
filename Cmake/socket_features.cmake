@@ -27,9 +27,8 @@ if(NOT DEFINED HAVE_GETSOCKNAME_WITH_SOCKLEN_T)
     set(parallel_communicator_getsockname_with_socklen_t_detection "failed")
     set(parallel_communicator_have_getsockname_with_socklen_t 0)
   endif()
-  message(
-    STATUS
-      "Checking for getsockname with socklen_t -- ${parallel_communicator_have_getsockname_with_socklen_t}"
+  message(STATUS "Checking for getsockname with socklen_t -- \
+${parallel_communicator_have_getsockname_with_socklen_t}"
   )
   set(HAVE_GETSOCKNAME_WITH_SOCKLEN_T
       ${parallel_communicator_have_getsockname_with_socklen_t}

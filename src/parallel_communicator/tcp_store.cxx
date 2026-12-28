@@ -48,22 +48,22 @@ constexpr std::uint8_t kOpHas       = 4;
 constexpr std::uint8_t kStatusOk    = 0;
 constexpr std::uint8_t kStatusNoKey = 1;
 
-constexpr std::size_t   kMaxKeyLength   = 1 << 20;
-constexpr std::size_t   kMaxValueLength = 1 << 30;
+constexpr std::size_t   kMaxKeyLength   = 1U << 20U;
+constexpr std::size_t   kMaxValueLength = 1U << 30U;
 constexpr std::uint32_t kServePollMsec  = 50;
 
 void put_u32(std::vector<std::uint8_t>& out, std::uint32_t value)
 {
-    out.push_back(static_cast<std::uint8_t>((value >> 24) & 0xFF));
-    out.push_back(static_cast<std::uint8_t>((value >> 16) & 0xFF));
-    out.push_back(static_cast<std::uint8_t>((value >> 8) & 0xFF));
-    out.push_back(static_cast<std::uint8_t>(value & 0xFF));
+    out.push_back(static_cast<std::uint8_t>((value >> 24U) & 0xFFU));
+    out.push_back(static_cast<std::uint8_t>((value >> 16U) & 0xFFU));
+    out.push_back(static_cast<std::uint8_t>((value >> 8U) & 0xFFU));
+    out.push_back(static_cast<std::uint8_t>(value & 0xFFU));
 }
 
 void put_i64(std::vector<std::uint8_t>& out, std::int64_t value)
 {
     put_u32(
-        out, static_cast<std::uint32_t>((static_cast<std::uint64_t>(value) >> 32) & 0xFFFFFFFF));
+        out, static_cast<std::uint32_t>((static_cast<std::uint64_t>(value) >> 32U) & 0xFFFFFFFFU));
     put_u32(out, static_cast<std::uint32_t>(static_cast<std::uint64_t>(value) & 0xFFFFFFFF));
 }
 
@@ -90,9 +90,9 @@ bool recv_u32(system_socket* socket, std::uint32_t& value)
     {
         return false;
     }
-    value = static_cast<std::uint32_t>(bytes[0]) << 24 |
-            static_cast<std::uint32_t>(bytes[1]) << 16 | static_cast<std::uint32_t>(bytes[2]) << 8 |
-            static_cast<std::uint32_t>(bytes[3]);
+    value = static_cast<std::uint32_t>(bytes[0]) << 24U |
+            static_cast<std::uint32_t>(bytes[1]) << 16U |
+            static_cast<std::uint32_t>(bytes[2]) << 8U | static_cast<std::uint32_t>(bytes[3]);
     return true;
 }
 
@@ -216,15 +216,16 @@ std::unique_ptr<tcp_store> tcp_store::create_server(int port)
                     else if (op == kOpAdd)
                     {
                         std::uint8_t delta_bytes[8];
-                        ok                 = recv_all(client, delta_bytes, sizeof(delta_bytes));
-                        std::int64_t delta = 0;
-                        std::int64_t next  = 0;
+                        ok = recv_all(client, delta_bytes, sizeof(delta_bytes));
+                        std::uint64_t delta_bits = 0;
+                        std::int64_t  next       = 0;
                         if (ok)
                         {
                             for (int i = 0; i < 8; ++i)
                             {
-                                delta = (delta << 8) | static_cast<std::int64_t>(delta_bytes[i]);
+                                delta_bits = (delta_bits << 8U) | std::uint64_t{delta_bytes[i]};
                             }
+                            auto const delta = static_cast<std::int64_t>(delta_bits);
                             {
                                 std::lock_guard<std::mutex> lock(s.mutex);
                                 std::int64_t                current = 0;
@@ -484,12 +485,11 @@ std::int64_t tcp_store::add(const std::string& key, std::int64_t delta)
     request.insert(request.end(), key.begin(), key.end());
     put_i64(request, delta);
     std::vector<std::uint8_t> response = roundtrip(state_->host, state_->port, request);
-    const std::int64_t        next     = std::accumulate(response.begin() + 1,
+    const std::uint64_t       next     = std::accumulate(response.begin() + 1,
         response.begin() + 9,
-        std::int64_t{0},
-        [](std::int64_t value, std::uint8_t byte)
-        { return (value << 8) | static_cast<std::int64_t>(byte); });
-    return next;
+        std::uint64_t{0},
+        [](std::uint64_t value, std::uint8_t byte) { return (value << 8U) | std::uint64_t{byte}; });
+    return static_cast<std::int64_t>(next);
 }
 
 bool tcp_store::check(const std::vector<std::string>& keys)

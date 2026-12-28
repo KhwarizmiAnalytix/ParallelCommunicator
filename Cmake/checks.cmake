@@ -42,8 +42,8 @@ if(_parallel_communicator_checks_min_standard STREQUAL "23")
   # estimate — verify against CI before relying on it.
   set(_parallel_communicator_checks_min_appleclang 15.0)
   # /std:c++23preview from VS 17.0 (19.30); stable /std:c++23 only in very
-  # recent toolsets.
-  # https://learn.microsoft.com/en-us/cpp/build/reference/std-specify-language-standard-version
+  # recent toolsets. See "/std (Specify Language Standard Version)" in the MSVC
+  # documentation.
   set(_parallel_communicator_checks_min_msvc 19.34)
 else()
   # -std=c++20 (previously only -std=c++2a).
@@ -82,8 +82,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
 )
   message(
     FATAL_ERROR
-      "LLVM Clang ${_parallel_communicator_checks_min_clang} or later is required for "
-      "C++${_parallel_communicator_checks_min_standard}. "
+      "LLVM Clang ${_parallel_communicator_checks_min_clang} or later is \
+required for " "C++${_parallel_communicator_checks_min_standard}. "
       "Found: ${CMAKE_CXX_COMPILER_VERSION}"
   )
 endif()
@@ -94,8 +94,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
 )
   message(
     FATAL_ERROR
-      "Apple Clang ${_parallel_communicator_checks_min_appleclang} or later is required for "
-      "C++${_parallel_communicator_checks_min_standard}. "
+      "Apple Clang ${_parallel_communicator_checks_min_appleclang} or later is \
+required for " "C++${_parallel_communicator_checks_min_standard}. "
       "Found: ${CMAKE_CXX_COMPILER_VERSION}"
   )
 endif()
@@ -118,8 +118,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Intel"
 )
   message(
     FATAL_ERROR
-      "Intel C++ ${_parallel_communicator_checks_min_intel} or later is required. "
-      "Found: ${CMAKE_CXX_COMPILER_VERSION}"
+      "Intel C++ ${_parallel_communicator_checks_min_intel} or later is \
+required. " "Found: ${CMAKE_CXX_COMPILER_VERSION}"
   )
 endif()
 
@@ -139,7 +139,8 @@ set(TEMP_CHECKS_CONFIGURED TRUE CACHE INTERNAL "Checks module loaded")
 
 # Create cache key for validation results
 set(TEMP_VALIDATION_CACHE_KEY
-    "${CMAKE_CXX_COMPILER_ID}_${CMAKE_CXX_COMPILER_VERSION}_${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_VERSION}"
+    "${CMAKE_CXX_COMPILER_ID}_${CMAKE_CXX_COMPILER_VERSION}_\
+${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_VERSION}"
     CACHE INTERNAL "Validation cache key"
 )
 
@@ -201,8 +202,8 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
                                            "Apple Clang compiler detected"
   )
   message(
-    STATUS
-      "ParallelCommunicator: Apple Clang ${CMAKE_CXX_COMPILER_VERSION} validated"
+    STATUS "ParallelCommunicator: Apple Clang ${CMAKE_CXX_COMPILER_VERSION} \
+validated"
   )
   set(TEMP_COMPILER_ID "clang" CACHE INTERNAL "Compiler ID")
 
@@ -226,7 +227,8 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Intel")
 else()
   message(
     WARNING
-      "ParallelCommunicator: Unknown compiler '${CMAKE_CXX_COMPILER_ID}'. Build may fail."
+      "ParallelCommunicator: Unknown compiler '${CMAKE_CXX_COMPILER_ID}'. \
+Build may fail."
   )
 endif()
 
@@ -366,7 +368,8 @@ if(_parallel_communicator_checks_min_standard STREQUAL "20"
     )
       message(
         FATAL_ERROR
-          "ParallelCommunicator requires C++20 compiler and standard library features"
+          "ParallelCommunicator requires C++20 compiler and standard library \
+features"
       )
     endif()
 
@@ -398,9 +401,8 @@ if(NOT DEFINED TEMP_EXCEPTION_HANDLING_VALIDATED)
 
   if(NOT TEMP_HAS_EXCEPTION_HANDLING)
     message(
-      WARNING
-        "ParallelCommunicator: Exception handling not available - some features may be "
-        "limited"
+      WARNING "ParallelCommunicator: Exception handling not available - some \
+features may be " "limited"
     )
   endif()
 
@@ -457,7 +459,8 @@ set(TEMP_VALIDATION_COMPLETED "${TEMP_VALIDATION_CACHE_KEY}"
 
 # Store validation summary
 set(TEMP_VALIDATION_SUMMARY
-    "Platform: ${TEMP_PLATFORM}, Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}, C++: ${PARALLEL_COMMUNICATOR_CXX_STANDARD}"
+    "Platform: ${TEMP_PLATFORM}, Compiler: ${CMAKE_CXX_COMPILER_ID} \
+${CMAKE_CXX_COMPILER_VERSION}, C++: ${PARALLEL_COMMUNICATOR_CXX_STANDARD}"
     CACHE INTERNAL "Validation summary"
 )
 
