@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+# SPDX-License-Identifier: MIT
 
 # Installed-package consumer smoke test. Not part of the main build: after
 # `python3 Scripts/setup.py install --install-prefix <prefix>`, configure it

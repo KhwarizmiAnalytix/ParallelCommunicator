@@ -3,7 +3,7 @@
 [![CI](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
 [![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/actions/workflows/ci.yml)
-[![License: noncommercial or commercial](https://img.shields.io/badge/license-noncommercial%20%2F%20commercial-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Quick start](#how-to-use-it) · [Documentation](docs) · [Examples](Examples) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/KhwarizmiAnalytix/ParallelCommunicator/issues)
 
@@ -447,15 +447,8 @@ project: bind it to `Logging`'s logger when that library is linked.
 
 ## License
 
-<!-- license:begin (managed by lint-tool license) -->
-Dual licensed:
+ParallelCommunicator is under the [MIT License](LICENSE).
 
-- **Free for noncommercial use**, including research, study and academic work, under [PolyForm-Noncommercial-1.0.0](LICENSE).
-- **Commercial use requires a commercial licence** from XSigma: <licensing@xsigma.co.uk>.
-
-Third-party material keeps its own licence.
-<!-- license:end -->
-
-VTK-derived sources in this tree are under the BSD-3-Clause terms in `LICENSE`. Keep that notice with any redistribution.
+Sources derived from VTK stay under the BSD-3-Clause terms, also in `LICENSE`. Their file headers say so, and [NOTICE](NOTICE) lists where they are. Keep both notices with any redistribution.
 
 The typed API under `include/parallel_communicator/` and `src/parallel_communicator/` is original work. Its design follows PyTorch's c10d layer (BSD-3-Clause) as a reference; no PyTorch code is copied. See `NOTICE` for provenance and the rule that applies if PyTorch code is ever copied in the future.

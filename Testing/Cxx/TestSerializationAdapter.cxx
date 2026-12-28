@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 // Object transfer over the typed API through the Serialization adapter:
 // a record with scalar and string members round-trips between two ranks,

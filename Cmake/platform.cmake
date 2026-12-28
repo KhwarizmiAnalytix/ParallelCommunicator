@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+# SPDX-License-Identifier: MIT
 
 # Make sure Crun is linked in with the native compiler; it is not used by
 # default for shared libraries and is required for things like Java to work.

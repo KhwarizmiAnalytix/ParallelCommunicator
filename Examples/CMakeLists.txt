@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+# SPDX-License-Identifier: MIT
 
 add_executable(european_call european_call.cxx european_call_pricing.cxx)
 target_include_directories(european_call PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

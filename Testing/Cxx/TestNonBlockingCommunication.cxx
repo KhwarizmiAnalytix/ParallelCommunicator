@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: BSD-3-Clause
+
 // .NAME TestNonBlockingCommunication.cxx -- Tests non-blocking MPI comm.
 //
 // .SECTION Description

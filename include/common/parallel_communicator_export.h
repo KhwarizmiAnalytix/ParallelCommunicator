@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: BSD-3-Clause
+
 #ifndef PARALLEL_COMMUNICATOR_COMMON_PARALLEL_COMMUNICATOR_EXPORT_H
 #define PARALLEL_COMMUNICATOR_COMMON_PARALLEL_COMMUNICATOR_EXPORT_H
 

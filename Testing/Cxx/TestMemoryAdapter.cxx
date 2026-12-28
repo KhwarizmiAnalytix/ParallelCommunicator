@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+// SPDX-License-Identifier: MIT
 
 // The Memory adapter: a data_ptr allocation drives the typed API through
 // buffer_view_from, with the local backend copying it through all_reduce.

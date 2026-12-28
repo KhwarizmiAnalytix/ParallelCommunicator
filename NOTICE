@@ -10,6 +10,8 @@ from the Visualization Toolkit (VTK) and remain under the BSD-3-Clause
 terms in LICENSE.
 
     Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen.
+    Copyright (c) Kitware, Inc.
+    Copyright (c) Sandia Corporation
 
 The controller tests derived from VTK's tests are under the same terms. The
 exact files left under VTK's terms are listed in .license.toml.

@@ -1,3 +1,6 @@
+# MIT, not the shared dual licence, so `lint-tool license sync` must not run here.
+hold = "MIT licensed; VTK-derived sources stay BSD-3-Clause"
+
 # VTK-derived sources and tests keep VTK's BSD-3-Clause terms (see NOTICE).
 exclude = [
     "include/common/*",
