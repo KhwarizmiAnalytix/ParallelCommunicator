@@ -259,7 +259,7 @@ class BazelBuild:
         coverage_dir = Path(self.info("output_path")) / "_coverage"
         coverage_dir.mkdir(parents=True, exist_ok=True)
         combined = coverage_dir / "_coverage_report.dat"
-        report = coverage_dir / "logging.lcov" if clang else combined
+        report = coverage_dir / "parallel_communicator.lcov" if clang else combined
         # Never accept a report left by an earlier invocation.
         combined.unlink(missing_ok=True)
         report.unlink(missing_ok=True)
